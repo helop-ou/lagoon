@@ -20,6 +20,12 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+## 1.1.1 (125)
+
+November 2026
+
+**Dispatching a quick fix for audio issues and player scrubber navigation!**
+
 ### Bug fixes
 
 - In the Apple TV player, Up on the remote reaches the buttons above the scrubber.
