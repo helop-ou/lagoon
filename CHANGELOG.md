@@ -20,6 +20,10 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+### Bug fixes
+
+- In the Apple TV player, Up on the remote reaches the buttons above the scrubber.
+
 ## 1.1.0 (124)
 
 November 2026

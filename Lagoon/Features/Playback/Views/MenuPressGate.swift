@@ -93,6 +93,13 @@ final class MenuGateHostingController<Content: View>: UIHostingController<Conten
     private var selectArming = SelectArming()
     private(set) var remoteTouchTapRecognizer: UITapGestureRecognizer?
 
+    /// The row's menu buttons are UIKit, outside SwiftUI's `FocusState`, so
+    /// Up from the surface reaches one only by being named here.
+    override var preferredFocusEnvironments: [UIFocusEnvironment] {
+        if let pending = PlayerRowMenus.pendingFocus { return [pending] }
+        return super.preferredFocusEnvironments
+    }
+
     // On hardware, UIKit's dismissal gesture recognizer takes Menu before
     // the responder chain, so the presses overrides never see it (the
     // simulator's Escape does). Our own recognizer preempts the system's.
