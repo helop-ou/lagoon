@@ -23,6 +23,8 @@ report. One marketing version spans many builds.
 ### Bug fixes
 
 - In the Apple TV player, Up on the remote reaches the buttons above the scrubber.
+- Films with 5.1 AAC sound play with their sound. They were silent, and the picture stopped every few seconds. HE-AAC sound, which failed at the start, plays too.
+- Dolby Digital Plus sound with Atmos plays on a device that cannot decode Atmos. It used to fail at the start.
 
 ## 1.1.0 (124)
 
