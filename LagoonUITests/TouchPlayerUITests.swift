@@ -210,6 +210,97 @@ final class TouchPlayerUITests: PlayerUITestCase {
 
     // MARK: - Helpers
 
+    /// Pinching out fills the screen and pinching in fits the picture again,
+    /// the toolbar button does the same without a gesture, and the choice
+    /// is still there when the player opens again.
+    func testAPinchFillsTheScreenAndTheChoiceIsKept() throws {
+        // Upright, filling a phone would cut most of a 16:9 picture, so
+        // nothing is on offer there.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let fixture = [
+            "-debug.regressionFindEpisodeWithSuccessor", "YES",
+            "-debug.regressionRequireDirectH264Successor", "YES",
+        ]
+        let app = launchPlayer(title: "picture-scale-regression", extraArguments: fixture)
+        try requireRegressionFixture(in: app)
+        waitForState(in: app, timeout: 45) { $0.int("ready") == 1 && $0.int("buffering") == 0 }
+
+        func surface(of app: XCUIApplication) -> XCUIElement {
+            app.windows.allElementsBoundByIndex.first { $0.frame.width > 100 && $0.frame.height > 100 }!
+        }
+        func revealTransportIfNeeded() {
+            guard state(in: app).int("transport") != 1 else { return }
+            surface(of: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            waitForState(in: app, timeout: 3) { $0.int("transport") == 1 }
+        }
+        /// XCTest starts a pinch in from the window's corners. With the
+        /// controls up those are the toolbar's own buttons, which keep their
+        /// touches, so the bare picture is where a whole-window pinch in goes.
+        func pinchInOnBarePicture(in app: XCUIApplication) {
+            waitForState(in: app, timeout: 8) { $0.int("transport") == 0 }
+            surface(of: app).pinch(withScale: 0.5, velocity: -2)
+            waitForState(in: app, timeout: 5) { $0.string("scale") == "fit" }
+        }
+
+        // The choice belongs to the device, so the lane's reset keeps it,
+        // and a run that failed midway may have left the screen filled.
+        if state(in: app).string("scale") == "fill" {
+            pinchInOnBarePicture(in: app)
+        }
+        XCTAssertEqual(state(in: app).string("scale"), "fit")
+        attachFullScreenshot(named: "picture-scale-fit")
+
+        // With the controls up, where two fingers land on the transport.
+        revealTransportIfNeeded()
+        surface(of: app).pinch(withScale: 2, velocity: 2)
+        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" }
+        attachFullScreenshot(named: "picture-scale-fill")
+        // A pinch is not the swipe down that minimizes: the player is still
+        // here and still playing.
+        let filledAt = state(in: app).double("time")
+        waitForState(in: app, timeout: 8) { $0.double("time") > filledAt + 1 && $0.int("paused") == 0 }
+
+        // Back in over the centre buttons, still with the controls up.
+        revealTransportIfNeeded()
+        app.buttons["player.playPause"].pinch(withScale: 0.5, velocity: -2)
+        waitForState(in: app, timeout: 5) { $0.string("scale") == "fit" && $0.int("paused") == 0 }
+
+        // And both ways on the bare picture.
+        waitForState(in: app, timeout: 8) { $0.int("transport") == 0 }
+        surface(of: app).pinch(withScale: 2, velocity: 2)
+        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" }
+        pinchInOnBarePicture(in: app)
+        attachFullScreenshot(named: "picture-scale-fit-again")
+
+        revealTransportIfNeeded()
+        let button = app.buttons["player.pictureScale"]
+        XCTAssertTrue(button.waitForExistence(timeout: 3))
+        XCTAssertEqual(button.label, "Zoom to Fill")
+        button.tap()
+        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" }
+        revealTransportIfNeeded()
+        XCTAssertEqual(app.buttons["player.pictureScale"].label, "Fit to Screen")
+        attachFullScreenshot(named: "picture-scale-button")
+
+        // Again without the reset the lane starts from, as a viewer's next
+        // title would find it.
+        app.terminate()
+        let again = XCUIApplication.regression(
+            extra: ["-debug.playbackHUD", "NO", "-debug.simulatorTranscode", "YES",
+                    "-debug.benchSearchTerm", "picture-scale-regression"] + fixture,
+            forwardFixtureServer: true
+        )
+        let reset = try XCTUnwrap(again.launchArguments.firstIndex(of: "-debug.regressionResetState"))
+        again.launchArguments.removeSubrange(reset...reset + 1)
+        again.launch()
+        try requireRegressionFixture(in: again)
+        waitForState(in: again, timeout: 45) { $0.int("ready") == 1 && $0.string("scale") == "fill" }
+
+        // Leave the simulator as the other journeys expect it.
+        pinchInOnBarePicture(in: again)
+    }
+
     private func tapCenter(of button: XCUIElement) {
         // XCTest's activation point can fall outside a circular contentShape.
         button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
