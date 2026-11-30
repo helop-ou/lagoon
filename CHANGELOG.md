@@ -20,6 +20,10 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+### New features
+
+- Pinch out on the picture on iPhone and iPad to fill the screen, and pinch in to see the whole picture again. A button in the player does the same, and your choice is remembered.
+
 ### Improvements
 
 - Sentry diagnostic reports say which version of Jellyfin your server runs, so a failure on the server's side can be traced. Nothing else about the server is sent, this helps me figure out issues that may be related to certain Jellyfin server versions and their API-s. You can disable diagnostics completely if you feel uncomfortable having your server Jellyfin version being reported.
