@@ -129,6 +129,22 @@ struct PlayerPictureScaleTests {
         #expect(PlayerPictureScale(rawValue: "stretch") == nil)
     }
 
+    @Test func theChoiceComesBackAsStoredAndFitWhereNoneIs() throws {
+        let suite = "PlayerPictureScaleTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        #expect(PlayerPictureScale.stored(in: defaults) == .fit)
+        PlayerPictureScale.fill.store(in: defaults)
+        #expect(defaults.string(forKey: "playback.pictureScale") == "fill")
+        #expect(PlayerPictureScale.stored(in: defaults) == .fill)
+        PlayerPictureScale.fit.store(in: defaults)
+        #expect(PlayerPictureScale.stored(in: defaults) == .fit)
+        // A value from a build that knew another size.
+        defaults.set("stretch", forKey: "playback.pictureScale")
+        #expect(PlayerPictureScale.stored(in: defaults) == .fit)
+    }
+
     @Test func theButtonOffersTheOtherScaleAndHidesWhereFillIsNot() {
         let fitted = PlayerPictureScaleButton.state(choice: .fit, video: hd, surface: phone, isAvailable: true)
         #expect(fitted == .zoomToFill)

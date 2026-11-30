@@ -8,6 +8,16 @@ nonisolated enum PlayerPictureScale: String, Equatable {
 
     static let defaultsKey = "playback.pictureScale"
 
+    /// The choice kept on this device: fit until someone fills, and for a
+    /// value this build does not know.
+    static func stored(in defaults: UserDefaults = .standard) -> PlayerPictureScale {
+        defaults.string(forKey: defaultsKey).flatMap(PlayerPictureScale.init(rawValue:)) ?? .fit
+    }
+
+    func store(in defaults: UserDefaults = .standard) {
+        defaults.set(rawValue, forKey: Self.defaultsKey)
+    }
+
     /// Past this, fill would show less than half the picture: a 16:9 title on
     /// a phone held upright keeps a quarter. The choice is remembered, so a
     /// rotation must not land in that.
