@@ -25,7 +25,6 @@ struct SampleBufferVideoSurface: UIViewRepresentable {
 
     func makeUIView(context: Context) -> SampleBufferVideoView {
         let view = SampleBufferVideoView()
-        view.apply(context.environment.playerPictureScale, animated: false)
         guard let engine else { return view }
         engine.attach(displayLayer: view.displayLayer)
         context.coordinator.engine = engine
@@ -34,10 +33,6 @@ struct SampleBufferVideoSurface: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: SampleBufferVideoView, context: Context) {
-        uiView.apply(
-            context.environment.playerPictureScale,
-            animated: !context.environment.accessibilityReduceMotion
-        )
         guard let engine, context.coordinator.engine !== engine else { return }
         // The controller detaches the old renderers before publishing the
         // successor, so the layer never has two synchronizers.
@@ -64,24 +59,4 @@ final class SampleBufferVideoView: UIView {
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
     }
-
-    /// A backing layer animates nothing by itself, so the zoom is a view
-    /// animation.
-    func apply(_ scale: PlayerPictureScale, animated: Bool) {
-        let gravity = scale.videoGravity
-        guard displayLayer.videoGravity != gravity else { return }
-        guard animated else {
-            displayLayer.videoGravity = gravity
-            return
-        }
-        UIView.animate(withDuration: Motion.fast) { [displayLayer] in
-            displayLayer.videoGravity = gravity
-        }
-    }
-}
-
-extension EnvironmentValues {
-    /// What the touch player asks of the picture. The surface reads it, so
-    /// the hosts that build one need not pass it along.
-    @Entry var playerPictureScale: PlayerPictureScale = .fit
 }

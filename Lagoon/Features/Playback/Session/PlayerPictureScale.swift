@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 /// How the picture sits in the touch player: whole, with bars where the
@@ -39,24 +38,71 @@ nonisolated enum PlayerPictureScale: String, Equatable {
         self == .fill && Self.canFill(video: video, surface: surface) ? .fill : .fit
     }
 
-    var toggled: PlayerPictureScale { self == .fit ? .fill : .fit }
-
-    /// A pinch that ends wider than it began fills, a narrower one fits.
-    /// Two fingers that barely moved change nothing.
-    func after(pinchMagnification magnification: Double) -> PlayerPictureScale {
-        if magnification >= Self.pinchOutThreshold { return .fill }
-        if magnification <= Self.pinchInThreshold { return .fit }
-        return self
+    /// How much larger the filled picture is than the fitted one: 1 where
+    /// the shapes match or the picture is not known yet.
+    static func fillMagnification(video: CGSize?, surface: CGSize) -> Double {
+        1 / (1 - crop(video: video, surface: surface))
     }
 
-    static let pinchOutThreshold = 1.1
-    static let pinchInThreshold = 0.9
+    /// The size the picture rests at, as a multiple of the fitted one. The
+    /// layer always fits, and fill is that picture scaled up, so a pinch can
+    /// move it through every size between the two.
+    func magnification(video: CGSize?, surface: CGSize) -> Double {
+        applied(video: video, surface: surface) == .fill
+            ? Self.fillMagnification(video: video, surface: surface)
+            : 1
+    }
+}
 
-    var videoGravity: AVLayerVideoGravity {
-        switch self {
-        case .fit: .resizeAspect
-        case .fill: .resizeAspectFill
+/// One pinch on the picture, from the first movement to the lift. The
+/// picture follows the fingers between its two sizes and settles on one of
+/// them when they let go.
+nonisolated struct PlayerPicturePinch: Equatable {
+    /// What the picture showed when the fingers landed.
+    let start: PlayerPictureScale
+    /// The filled size, as a multiple of the fitted one.
+    let fillMagnification: Double
+
+    /// Nil where fill is not on offer: there is nothing to pinch between.
+    init?(start: PlayerPictureScale, video: CGSize?, surface: CGSize) {
+        guard PlayerPictureScale.canFill(video: video, surface: surface) else { return nil }
+        self.start = start
+        fillMagnification = PlayerPictureScale.fillMagnification(video: video, surface: surface)
+    }
+
+    /// Past either size the picture still gives a little, so the ends feel
+    /// like ends and not like a gesture that stopped listening.
+    static let give = 0.2
+    static let maximumGive = 0.05
+
+    /// How far towards the other size a pinch must carry the picture for it
+    /// to settle there. Less than half: a short, sure pinch should be enough.
+    static let settleShare = 0.35
+
+    /// The picture's size for where the fingers are now.
+    func magnification(pinch: Double) -> Double {
+        let asked = startMagnification * pinch
+        if asked < 1 {
+            return 1 - min(Self.maximumGive, (1 - asked) * Self.give)
         }
+        if asked > fillMagnification {
+            return fillMagnification + min(Self.maximumGive, (asked - fillMagnification) * Self.give)
+        }
+        return asked
+    }
+
+    /// Where the picture settles when the fingers lift here.
+    func settled(pinch: Double) -> PlayerPictureScale {
+        let asked = min(max(startMagnification * pinch, 1), fillMagnification)
+        let towardsFill = (asked - 1) / (fillMagnification - 1)
+        switch start {
+        case .fit: return towardsFill >= Self.settleShare ? .fill : .fit
+        case .fill: return towardsFill <= 1 - Self.settleShare ? .fit : .fill
+        }
+    }
+
+    private var startMagnification: Double {
+        start == .fill ? fillMagnification : 1
     }
 }
 

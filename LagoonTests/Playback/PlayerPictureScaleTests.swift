@@ -1,13 +1,9 @@
-import AVFoundation
 import Foundation
-import LagoonEngine
-import SwiftUI
 import Testing
-import UIKit
 @testable import Lagoon
 
-/// Fit and fill in the touch player: when fill is on offer, what a pinch
-/// asks for, and what the toolbar button says.
+/// Fit and fill in the touch player: when fill is on offer, how the picture
+/// follows a pinch and where it settles, and what the toolbar button says.
 @Suite("Player picture scale")
 struct PlayerPictureScaleTests {
     private let hd = CGSize(width: 1_920, height: 1_080)
@@ -15,6 +11,7 @@ struct PlayerPictureScaleTests {
     private let phone = CGSize(width: 874, height: 402)
     private let phoneUpright = CGSize(width: 402, height: 874)
     private let tablet = CGSize(width: 1_366, height: 1_024)
+    private let sameShape = CGSize(width: 1_280, height: 720)
 
     @Test func fillCutsOffTheShareThatDoesNotFit() {
         // 16:9 on a phone on its side: the bars left and right become picture.
@@ -22,7 +19,7 @@ struct PlayerPictureScaleTests {
         // The same phone upright would keep a quarter of the picture.
         #expect(abs(PlayerPictureScale.crop(video: hd, surface: phoneUpright) - 0.741) < 0.005)
         #expect(abs(PlayerPictureScale.crop(video: scope, surface: tablet) - 0.441) < 0.005)
-        #expect(PlayerPictureScale.crop(video: hd, surface: CGSize(width: 1_280, height: 720)) == 0)
+        #expect(PlayerPictureScale.crop(video: hd, surface: sameShape) == 0)
     }
 
     @Test func aPictureNotYetKnownCutsOffNothing() {
@@ -30,13 +27,14 @@ struct PlayerPictureScaleTests {
         #expect(PlayerPictureScale.crop(video: .zero, surface: phone) == 0)
         #expect(PlayerPictureScale.crop(video: hd, surface: .zero) == 0)
         #expect(!PlayerPictureScale.canFill(video: nil, surface: phone))
+        #expect(PlayerPictureScale.fillMagnification(video: nil, surface: phone) == 1)
     }
 
     @Test func fillIsOnOfferWhereItChangesThePictureAndKeepsMostOfIt() {
         #expect(PlayerPictureScale.canFill(video: hd, surface: phone))
         #expect(PlayerPictureScale.canFill(video: scope, surface: tablet))
         // The same shape: nothing would move.
-        #expect(!PlayerPictureScale.canFill(video: hd, surface: CGSize(width: 1_280, height: 720)))
+        #expect(!PlayerPictureScale.canFill(video: hd, surface: sameShape))
         // Half a percent apart is the same shape to the eye.
         #expect(!PlayerPictureScale.canFill(video: hd, surface: CGSize(width: 1_286, height: 720)))
         #expect(!PlayerPictureScale.canFill(video: hd, surface: phoneUpright))
@@ -49,23 +47,78 @@ struct PlayerPictureScaleTests {
         #expect(PlayerPictureScale.fit.applied(video: hd, surface: phone) == .fit)
     }
 
-    @Test func aPinchOutFillsAndAPinchInFits() {
-        #expect(PlayerPictureScale.fit.after(pinchMagnification: 1.4) == .fill)
-        #expect(PlayerPictureScale.fill.after(pinchMagnification: 0.6) == .fit)
-        #expect(PlayerPictureScale.fill.after(pinchMagnification: 1.4) == .fill)
-        #expect(PlayerPictureScale.fit.after(pinchMagnification: 0.6) == .fit)
+    /// The layer always fits, so this number is the whole of fill: scaled by
+    /// it, the fitted picture has to cover the surface exactly.
+    @Test func theFilledPictureIsTheFittedOneScaledUntilItCovers() {
+        let magnification = PlayerPictureScale.fillMagnification(video: hd, surface: phone)
+        let fitted = CGSize(width: phone.height * 16 / 9, height: phone.height)
+        #expect(abs(fitted.width * magnification - phone.width) < 0.001)
+        #expect(fitted.height * magnification > phone.height)
+        #expect(PlayerPictureScale.fillMagnification(video: hd, surface: sameShape) == 1)
     }
 
-    @Test func twoFingersThatBarelyMovedChangeNothing() {
-        #expect(PlayerPictureScale.fit.after(pinchMagnification: 1.05) == .fit)
-        #expect(PlayerPictureScale.fill.after(pinchMagnification: 0.95) == .fill)
-        #expect(PlayerPictureScale.fit.after(pinchMagnification: PlayerPictureScale.pinchOutThreshold) == .fill)
-        #expect(PlayerPictureScale.fill.after(pinchMagnification: PlayerPictureScale.pinchInThreshold) == .fit)
+    @Test func thePictureRestsAtOneOfItsTwoSizes() {
+        let filled = PlayerPictureScale.fillMagnification(video: hd, surface: phone)
+        #expect(PlayerPictureScale.fit.magnification(video: hd, surface: phone) == 1)
+        #expect(PlayerPictureScale.fill.magnification(video: hd, surface: phone) == filled)
+        // A remembered fill that is not on offer rests fitted.
+        #expect(PlayerPictureScale.fill.magnification(video: hd, surface: phoneUpright) == 1)
     }
 
-    @Test func eachScaleIsTheLayerGravityAppleNamesForIt() {
-        #expect(PlayerPictureScale.fit.videoGravity == .resizeAspect)
-        #expect(PlayerPictureScale.fill.videoGravity == .resizeAspectFill)
+    @Test func aPinchHasNothingToMoveWhereFillIsNotOnOffer() {
+        #expect(PlayerPicturePinch(start: .fit, video: hd, surface: phoneUpright) == nil)
+        #expect(PlayerPicturePinch(start: .fit, video: hd, surface: sameShape) == nil)
+        #expect(PlayerPicturePinch(start: .fit, video: nil, surface: phone) == nil)
+        #expect(PlayerPicturePinch(start: .fit, video: hd, surface: phone) != nil)
+    }
+
+    @Test func thePictureFollowsTheFingersBetweenItsTwoSizes() throws {
+        let fromFit = try #require(PlayerPicturePinch(start: .fit, video: hd, surface: phone))
+        let filled = fromFit.fillMagnification
+        #expect(fromFit.magnification(pinch: 1) == 1)
+        #expect(abs(fromFit.magnification(pinch: 1.1) - 1.1) < 0.0001)
+        #expect(abs(fromFit.magnification(pinch: filled) - filled) < 0.0001)
+
+        // From fill the same fingers start at the filled size.
+        let fromFill = try #require(PlayerPicturePinch(start: .fill, video: hd, surface: phone))
+        #expect(abs(fromFill.magnification(pinch: 1) - filled) < 0.0001)
+        #expect(abs(fromFill.magnification(pinch: 0.9) - filled * 0.9) < 0.0001)
+        #expect(abs(fromFill.magnification(pinch: 1 / filled) - 1) < 0.0001)
+    }
+
+    @Test func pastEitherSizeThePictureGivesALittleAndNoMore() throws {
+        let pinch = try #require(PlayerPicturePinch(start: .fit, video: hd, surface: phone))
+        let filled = pinch.fillMagnification
+        // A fifth of what was asked beyond the end.
+        #expect(abs(pinch.magnification(pinch: 0.9) - 0.98) < 0.0001)
+        #expect(abs(pinch.magnification(pinch: filled + 0.1) - (filled + 0.02)) < 0.0001)
+        // And never more than the cap, however far the fingers go.
+        #expect(abs(pinch.magnification(pinch: 0.2) - (1 - PlayerPicturePinch.maximumGive)) < 0.0001)
+        #expect(abs(pinch.magnification(pinch: 5) - (filled + PlayerPicturePinch.maximumGive)) < 0.0001)
+    }
+
+    @Test func aPinchSettlesOnTheOtherSizeOnceItIsAThirdOfTheWay() throws {
+        let fromFit = try #require(PlayerPicturePinch(start: .fit, video: hd, surface: phone))
+        let span = fromFit.fillMagnification - 1
+        #expect(fromFit.settled(pinch: 1 + span * 0.2) == .fit)
+        #expect(fromFit.settled(pinch: 1 + span * 0.4) == .fill)
+        #expect(fromFit.settled(pinch: 3) == .fill)
+        // Pinching in from fit is still fit.
+        #expect(fromFit.settled(pinch: 0.5) == .fit)
+
+        let fromFill = try #require(PlayerPicturePinch(start: .fill, video: hd, surface: phone))
+        let filled = fromFill.fillMagnification
+        #expect(fromFill.settled(pinch: (1 + span * 0.8) / filled) == .fill)
+        #expect(fromFill.settled(pinch: (1 + span * 0.6) / filled) == .fit)
+        #expect(fromFill.settled(pinch: 0.3) == .fit)
+        #expect(fromFill.settled(pinch: 2) == .fill)
+    }
+
+    @Test func twoFingersThatBarelyMovedChangeNothing() throws {
+        let fromFit = try #require(PlayerPicturePinch(start: .fit, video: hd, surface: phone))
+        let fromFill = try #require(PlayerPicturePinch(start: .fill, video: hd, surface: phone))
+        #expect(fromFit.settled(pinch: 1.02) == .fit)
+        #expect(fromFill.settled(pinch: 0.98) == .fill)
     }
 
     /// The choice is kept on the device, so a rename would forget it.
@@ -99,63 +152,5 @@ struct PlayerPictureScaleTests {
         #expect(pinch.suppressesSwipe(at: start))
         #expect(pinch.suppressesSwipe(at: start.addingTimeInterval(PlayerPinchGuard.window - 0.1)))
         #expect(!pinch.suppressesSwipe(at: start.addingTimeInterval(PlayerPinchGuard.window)))
-    }
-
-    /// The player hands the scale down through the environment, so the
-    /// surface it hosts has to read it there, at first and on a change.
-    @MainActor @Test func aHostedSurfaceFollowsTheScaleThePlayerSets() async throws {
-        let engine = SampleBufferPlayerEngine()
-        defer { engine.shutdown() }
-        let choice = PictureScaleChoice(.fill)
-        let seen = SeenDisplayLayer()
-        let controller = UIHostingController(rootView: HostedSurface(engine: engine, choice: choice, seen: seen))
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        controller.view.layoutIfNeeded()
-
-        try await Polling.untilMainActor(timeout: .seconds(2), pollInterval: .milliseconds(10)) {
-            seen.layer?.videoGravity == .resizeAspectFill
-        }
-        #expect(seen.layer?.videoGravity == .resizeAspectFill)
-
-        choice.scale = .fit
-        try await Polling.untilMainActor(timeout: .seconds(2), pollInterval: .milliseconds(10)) {
-            seen.layer?.videoGravity == .resizeAspect
-        }
-        #expect(seen.layer?.videoGravity == .resizeAspect)
-    }
-
-    @MainActor @Test func theSurfaceTakesTheGravityOfTheScale() {
-        let view = SampleBufferVideoView()
-        #expect(view.displayLayer.videoGravity == .resizeAspect)
-        view.apply(.fill, animated: false)
-        #expect(view.displayLayer.videoGravity == .resizeAspectFill)
-        view.apply(.fit, animated: false)
-        #expect(view.displayLayer.videoGravity == .resizeAspect)
-    }
-}
-
-@MainActor @Observable
-private final class PictureScaleChoice {
-    var scale: PlayerPictureScale
-    init(_ scale: PlayerPictureScale) { self.scale = scale }
-}
-
-@MainActor
-private final class SeenDisplayLayer {
-    var layer: AVSampleBufferDisplayLayer?
-}
-
-private struct HostedSurface: View {
-    let engine: SampleBufferPlayerEngine
-    let choice: PictureScaleChoice
-    let seen: SeenDisplayLayer
-
-    var body: some View {
-        SampleBufferVideoSurface(engine: engine) { [seen] layer in seen.layer = layer }
-            .environment(\.playerPictureScale, choice.scale)
     }
 }
