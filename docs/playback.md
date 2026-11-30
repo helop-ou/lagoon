@@ -436,7 +436,10 @@ beside what its children take, since two fingers land on the transport as
 often as on free picture, and it holds the swipe down off for a moment
 (`PlayerPinchGuard`): one finger of a pinch can travel far enough to look
 like the swipe that minimizes. The choice is kept on the device
-(`playback.pictureScale`), not per account, because it suits the screen. Fill
+(`playback.pictureScale`), not per account, because it suits the screen. The
+player holds it as view state and stores it by hand: `@AppStorage` delivers
+a change after the animation that made it, so the button's zoom jumped and a
+pinch let go halfway snapped the rest. Fill
 is on offer only where it changes the picture and still shows at least half
 of it, so a remembered fill waits while a phone is held upright, and the
 button hides there. Subtitles keep the layout they have in fit: a cropped
