@@ -1,10 +1,10 @@
 {
   "scope": "All declared native framework slices, including non-shipped macOS slices. Import presence is not runtime-use proof.",
   "engine": {
-    "version": "2.1.1",
-    "revision": "bc0720d69c05897d2c6c41e52014d39c2f118374"
+    "version": "2.1.2",
+    "revision": "090aecc946f587400b88aed88adfdf0837f5fbd9"
   },
-  "package_sha256": "7205ab3bfb06753bb423d5cfced53a8cbf50ddaeaca0b487709726a7923f454d",
+  "package_sha256": "5e4e5298fb1f70335b229d76e326278636b98c9b9d1ed7c5968ccfa671fb1bb9",
   "dependencies": [
     {
       "name": "Libavcodec",
