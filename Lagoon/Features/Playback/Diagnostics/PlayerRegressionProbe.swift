@@ -31,6 +31,7 @@ struct PlayerRegressionValue: ViewModifier {
     let isNextUpSuppressed: Bool
     let isScrubbing: Bool
     let isTransportVisible: Bool
+    var pictureScale: PlayerPictureScale = .fit
     let lastCommittedScrubTarget: Double
     let panelOpen: Bool
     let selectedTab: PlayerPanelTab
@@ -134,6 +135,7 @@ struct PlayerRegressionValue: ViewModifier {
             "unclean=\(lifecycle.uncleanEngineDestructions)",
             "scrubbing=\(isScrubbing ? 1 : 0)",
             "transport=\(isTransportVisible ? 1 : 0)",
+            "scale=\(pictureScale.rawValue)",
             String(format: "lastScrub=%.1f", lastCommittedScrubTarget),
             "panel=\(panelOpen ? 1 : 0)",
             "tab=\(String(describing: selectedTab))",

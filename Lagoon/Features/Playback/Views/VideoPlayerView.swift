@@ -27,6 +27,9 @@ struct VideoPlayerView: View {
     /// Swipe down drags the player and past the threshold minimizes it into
     /// PiP. Swipe up opens the options panel.
     @State private var minimizeDrag: CGFloat = 0
+    @State private var pinchGuard = PlayerPinchGuard()
+    /// Kept on the device: it suits the screen, not the account.
+    @AppStorage(PlayerPictureScale.defaultsKey) private var pictureScale = PlayerPictureScale.fit
     #endif
     @State private var openPanelRequest = 0
     @Environment(\.scenePhase) private var scenePhase
@@ -247,11 +250,16 @@ struct VideoPlayerView: View {
     private var minimizeGesture: some Gesture {
         DragGesture(minimumDistance: 24, coordinateSpace: .local)
             .onChanged { value in
-                guard !panelOpen, abs(value.translation.height) > abs(value.translation.width) else { return }
+                guard !panelOpen, !pinchGuard.suppressesSwipe(at: value.time),
+                      abs(value.translation.height) > abs(value.translation.width) else { return }
                 minimizeDrag = max(0, value.translation.height)
             }
             .onEnded { value in
                 guard !panelOpen else { return }
+                guard !pinchGuard.suppressesSwipe(at: value.time) else {
+                    withAnimation(.spring(duration: Motion.standard)) { minimizeDrag = 0 }
+                    return
+                }
                 let vertical = value.translation.height
                 let predicted = value.predictedEndTranslation.height
                 guard abs(vertical) > abs(value.translation.width) else {
@@ -278,6 +286,34 @@ struct VideoPlayerView: View {
         }
     }
     #endif
+
+    private var touchPictureScale: PlayerPictureScale {
+        #if os(iOS)
+        pictureScale
+        #else
+        .fit
+        #endif
+    }
+
+    /// Nil on tvOS, where the picture always fits.
+    private var setTouchPictureScale: ((PlayerPictureScale) -> Void)? {
+        #if os(iOS)
+        { pictureScale = $0 }
+        #else
+        nil
+        #endif
+    }
+
+    private var notePinch: (() -> Void)? {
+        #if os(iOS)
+        {
+            pinchGuard.notePinch(at: .now)
+            minimizeDrag = 0
+        }
+        #else
+        nil
+        #endif
+    }
 
     private func closePlayer() {
         leftForPictureInPicture = false
@@ -389,7 +425,10 @@ struct VideoPlayerView: View {
                 // The group changes the item, so no list in Watch Together.
                 episodeList: togetherState == nil ? controller.neighbours.episodeList : nil,
                 onPlayEpisode: { row in Task { await controller.playEpisode(row) } },
-                transcodeNotice: controller.transcodeNotice
+                transcodeNotice: controller.transcodeNotice,
+                pictureScale: touchPictureScale,
+                onSetPictureScale: setTouchPictureScale,
+                onPinch: notePinch
             ) { [weak engine] in
                 // Weak, like `PlayerEngineRef`: SwiftUI keeps copies of this
                 // closure past an episode handoff, and a strong capture
