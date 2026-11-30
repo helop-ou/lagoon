@@ -22,7 +22,7 @@ report. One marketing version spans many builds.
 
 ### Improvements
 
-- Diagnostic reports say which version of Jellyfin your server runs, so a failure on the server's side can be traced. Nothing else about the server is sent.
+- Sentry diagnostic reports say which version of Jellyfin your server runs, so a failure on the server's side can be traced. Nothing else about the server is sent, this helps me figure out issues that may be related to certain Jellyfin server versions and their API-s. You can disable diagnostics completely if you feel uncomfortable having your server Jellyfin version being reported.
 
 ### Bug fixes
 
