@@ -36,4 +36,16 @@ struct PlayerSystemIntegrationTests {
         #expect(!PlaybackController.videoIsUnseen(inBackground: false, pictureInPicture: false))
     }
 
+    /// The system takes an Apple TV's decode session in the background as it
+    /// does a phone's, so the controller hears the app leave on both. Before
+    /// an engine exists too: the one made while away must be told.
+    @Test @MainActor func theControllerHearsTheAppLeaveAndReturn() {
+        let controller = PlaybackController()
+        #expect(!controller.isInBackground)
+        NotificationCenter.default.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        #expect(controller.isInBackground)
+        NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: nil)
+        #expect(!controller.isInBackground)
+    }
+
 }

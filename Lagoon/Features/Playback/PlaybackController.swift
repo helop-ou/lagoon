@@ -56,12 +56,12 @@ final class PlaybackController {
     /// Set before the autoplay hand-off runs, so the view's end-of-file
     /// handling does not close the player underneath it.
     private(set) var isAutoplayPending = false
-    /// iOS background with the picture off: every engine, including an
-    /// autoplay successor, plays audio only until the app returns.
+    /// In the background with the picture off: every engine, including an
+    /// autoplay successor, decodes no video until the app returns.
     private var videoOutputSuspended = false
-    /// iOS background, picture showing or not. Every engine is told, so a
+    /// In the background, picture showing or not. Every engine is told, so a
     /// decode session the system takes there waits for the foreground.
-    private var isInBackground = false
+    private(set) var isInBackground = false
     /// Fires each time the engine anchors its first frame after a load or
     /// seek. Rewired onto each successor, so a SyncPlay driver never holds an
     /// engine.
@@ -76,12 +76,10 @@ final class PlaybackController {
     @ObservationIgnored weak var groupTransport: (any GroupTransportRequests)?
     /// Extra HUD lines, such as SyncPlay's `Sync:` line.
     @ObservationIgnored var groupHUDLines: (() -> [String])?
-    #if os(iOS)
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
     /// Whether PiP is showing the picture, or about to. Answered by the
     /// player view, which owns the PiP coordinator.
     @ObservationIgnored var isPictureInPictureShowing: () -> Bool = { false }
-    #endif
 
     private(set) var hudLines: [String] = []
 
@@ -182,9 +180,10 @@ final class PlaybackController {
         transcodeNotice.onPlayOriginal = { [weak self] in
             Task { await self?.switchToOriginalQuality() }
         }
-        #if os(iOS)
         // Not `scenePhase`: under the UIKit-presented player
-        // (`PlayerPresentationHub`) it never changes.
+        // (`PlayerPresentationHub`) it never changes. The Apple TV too: the
+        // system takes its decode session in the background as it does a
+        // phone's.
         let center = NotificationCenter.default
         lifecycleObservers = [
             center.addObserver(
@@ -202,16 +201,13 @@ final class PlaybackController {
                 MainActor.assumeIsolated { self?.applicationWillEnterForeground() }
             },
         ]
-        #endif
     }
 
     deinit {
         PlaybackLifecycleDiagnostics.controllerDestroyed(lifecycleID)
-        #if os(iOS)
         for observer in lifecycleObservers {
             NotificationCenter.default.removeObserver(observer)
         }
-        #endif
     }
 
     @ObservationIgnored private let performanceSignpostID = OSSignpostID(log: PlaybackPerformance.log)
@@ -1248,12 +1244,14 @@ final class PlaybackController {
         inBackground && !pictureInPicture
     }
 
-    #if os(iOS)
-    /// Locked or backgrounded: audio carries on, cache fill stops, and the
-    /// picture is dropped unless PiP still shows it.
+    /// Locked or backgrounded: cache fill stops and the picture is dropped
+    /// unless PiP still shows it. A phone's audio carries on, and the Apple
+    /// TV's view pauses.
     private func applicationDidEnterBackground() {
-        guard !isClosed, engine != nil else { return }
+        guard !isClosed else { return }
+        // Before the engine check: one made while the app is away is told.
         isInBackground = true
+        guard engine != nil else { return }
         engine?.setHostInBackground(true)
         suspendBufferFill()
         suspendVideoIfUnseen()
@@ -1298,7 +1296,6 @@ final class PlaybackController {
             videoSuspended: videoOutputSuspended
         )
     }
-    #endif
 
     // MARK: - Group playback
 
