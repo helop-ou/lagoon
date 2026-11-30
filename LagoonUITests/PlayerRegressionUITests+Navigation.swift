@@ -4,6 +4,52 @@ import XCTest
 #if os(tvOS)
 
 extension PlayerRegressionUITests {
+    /// Home in the middle of a title pauses it and drops the picture, and
+    /// coming back restarts the picture where it stopped. The player must
+    /// return on the same rung, with its one engine, and play on.
+    func testAPlayerLeftForHomeComesBackAndPlaysOn() throws {
+        let app = launchPlayer(
+            title: "background-return-regression",
+            simulatorTranscode: false,
+            extraArguments: [
+                "-debug.regressionFindPlayable", "YES",
+                "-debug.regressionRequireAudio", "YES",
+                "-debug.regressionRequireDirectPlay", "YES",
+                "-playback.autoplayMode", "off",
+            ]
+        )
+        try requireRegressionFixture(in: app)
+        let playing = waitForState(in: app, timeout: 60) {
+            $0.int("ready") == 1 && $0.int("buffering") == 0 && $0.int("paused") == 0 && $0.double("time") > 2
+        }
+        attachScreenshot(of: app, named: "before-home")
+
+        remote.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
+        Thread.sleep(forTimeInterval: 8)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+
+        let returned = waitForState(in: app, timeout: 15) {
+            $0.int("ready") == 1 && $0.int("buffering") == 0 && $0.int("paused") == 1 && $0.int("videoQueued") > 0
+        }
+        attachScreenshot(of: app, named: "back-paused")
+        XCTAssertEqual(returned.string("item"), playing.string("item"))
+        XCTAssertEqual(returned.string("rung"), playing.string("rung"), "The return fell down the delivery ladder")
+        XCTAssertEqual(returned.int("engines"), 1)
+        XCTAssertLessThan(abs(returned.double("time") - playing.double("time")), 6)
+
+        remote.press(.playPause)
+        let resumed = waitForState(in: app, timeout: 15) {
+            $0.int("paused") == 0 && $0.int("buffering") == 0 && $0.double("time") > returned.double("time") + 3
+        }
+        attachScreenshot(of: app, named: "playing-again")
+        XCTAssertEqual(resumed.string("rung"), playing.string("rung"))
+        XCTAssertEqual(resumed.int("engines"), 1)
+        XCTAssertEqual(resumed.int("unclean"), 0)
+        XCTAssertLessThanOrEqual(resumed.int("stalls") - playing.int("stalls"), 1)
+    }
+
     func testHomeHeroLibraryAndNestedDetailBackStacks() throws {
         let app = launchNavigationRegressionApp()
         let homeTab = app.tabBars.buttons["Home"]
