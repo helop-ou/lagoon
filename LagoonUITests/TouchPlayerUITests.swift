@@ -240,7 +240,7 @@ final class TouchPlayerUITests: PlayerUITestCase {
         func pinchInOnBarePicture(in app: XCUIApplication) {
             waitForState(in: app, timeout: 8) { $0.int("transport") == 0 }
             surface(of: app).pinch(withScale: 0.5, velocity: -2)
-            waitForState(in: app, timeout: 5) { $0.string("scale") == "fit" }
+            waitForState(in: app, timeout: 5) { $0.string("scale") == "fit" && $0.double("zoom") == 1 }
         }
 
         // The choice belongs to the device, so the lane's reset keeps it,
@@ -254,8 +254,21 @@ final class TouchPlayerUITests: PlayerUITestCase {
         // With the controls up, where two fingers land on the transport.
         revealTransportIfNeeded()
         surface(of: app).pinch(withScale: 2, velocity: 2)
-        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" }
+        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" && $0.double("zoom") > 1.1 }
         attachFullScreenshot(named: "picture-scale-fill")
+        // Filled means out to the screen's edges, past the safe area: the
+        // layer is the whole window, and the picture is scaled to cover it.
+        let filled = state(in: app)
+        let window = surface(of: app).frame.size
+        let layer = filled.string("pictureSurface").split(separator: "x").compactMap { Double($0) }
+        let video = filled.string("video").split(separator: "x").compactMap { Double($0) }
+        XCTAssertEqual(layer.count, 2)
+        XCTAssertEqual(video.count, 2)
+        XCTAssertEqual(layer[0], window.width, accuracy: 1)
+        XCTAssertEqual(layer[1], window.height, accuracy: 1)
+        let across = window.width / video[0]
+        let down = window.height / video[1]
+        XCTAssertEqual(filled.double("zoom"), max(across, down) / min(across, down), accuracy: 0.005)
         // A pinch is not the swipe down that minimizes: the player is still
         // here and still playing.
         let filledAt = state(in: app).double("time")
@@ -264,12 +277,12 @@ final class TouchPlayerUITests: PlayerUITestCase {
         // Back in over the centre buttons, still with the controls up.
         revealTransportIfNeeded()
         app.buttons["player.playPause"].pinch(withScale: 0.5, velocity: -2)
-        waitForState(in: app, timeout: 5) { $0.string("scale") == "fit" && $0.int("paused") == 0 }
+        waitForState(in: app, timeout: 5) { $0.string("scale") == "fit" && $0.double("zoom") == 1 && $0.int("paused") == 0 }
 
         // And both ways on the bare picture.
         waitForState(in: app, timeout: 8) { $0.int("transport") == 0 }
         surface(of: app).pinch(withScale: 2, velocity: 2)
-        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" }
+        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" && $0.double("zoom") > 1.1 }
         pinchInOnBarePicture(in: app)
         attachFullScreenshot(named: "picture-scale-fit-again")
 
@@ -278,7 +291,7 @@ final class TouchPlayerUITests: PlayerUITestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 3))
         XCTAssertEqual(button.label, "Zoom to Fill")
         button.tap()
-        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" }
+        waitForState(in: app, timeout: 5) { $0.string("scale") == "fill" && $0.double("zoom") > 1.1 }
         revealTransportIfNeeded()
         XCTAssertEqual(app.buttons["player.pictureScale"].label, "Fit to Screen")
         attachFullScreenshot(named: "picture-scale-button")
@@ -295,7 +308,7 @@ final class TouchPlayerUITests: PlayerUITestCase {
         again.launchArguments.removeSubrange(reset...reset + 1)
         again.launch()
         try requireRegressionFixture(in: again)
-        waitForState(in: again, timeout: 45) { $0.int("ready") == 1 && $0.string("scale") == "fill" }
+        waitForState(in: again, timeout: 45) { $0.int("ready") == 1 && $0.string("scale") == "fill" && $0.double("zoom") > 1.1 }
 
         // Leave the simulator as the other journeys expect it.
         pinchInOnBarePicture(in: again)
