@@ -61,6 +61,9 @@ final class JellyfinClient {
     static let clientName = "Lagoon"
 
     private(set) var serverURL: URL?
+    /// The server's own version number, for failure reports and nothing
+    /// else. Nil until a connect probe or `refreshServerVersion` answers.
+    private(set) var serverVersion: String?
     private(set) var accessToken: String?
     private(set) var userId: String?
     let deviceId: String
@@ -148,8 +151,25 @@ final class JellyfinClient {
     // MARK: - Session state
 
     func configure(serverURL: URL) {
-        if self.serverURL != serverURL { clearSession() }
+        if self.serverURL != serverURL {
+            clearSession()
+            serverVersion = nil
+        }
         self.serverURL = serverURL
+    }
+
+    /// From the probe that found the server.
+    func setServerVersion(_ version: String?) {
+        serverVersion = version
+    }
+
+    /// Asks the server its version when a remembered session starts, which
+    /// probes nothing. Skipped while reporting is off: nothing else reads it.
+    func refreshServerVersion() async {
+        guard diagnostics.isReportingEnabled, let asked = serverURL,
+              let info: PublicSystemInfo = try? await get("System/Info/Public", probe: true),
+              serverURL == asked else { return }
+        serverVersion = info.version
     }
 
     func activateSession(token: String, userId: String, policy: UserPolicy? = nil) {
@@ -531,7 +551,7 @@ final class JellyfinClient {
             return try Self.decoder.decode(T.self, from: data)
         } catch {
             if !request.probe {
-                APIDiagnostics.decodeFailed(error, request: request.request, serverURL: serverURL, client: "jellyfin", hub: diagnostics)
+                APIDiagnostics.decodeFailed(error, request: request.request, serverURL: serverURL, client: "jellyfin", serverVersion: serverVersion, hub: diagnostics)
             }
             throw error
         }
@@ -542,7 +562,7 @@ final class JellyfinClient {
     private func throwTransportFailure(_ error: Error, request: PreparedRequest, startedAt: TimeInterval) throws -> Never {
         if let identity = request.session, identity != sessionIdentity { throw CancellationError() }
         if !request.probe {
-            APIDiagnostics.transportFailed(error, request: request.request, serverURL: serverURL, client: "jellyfin", startedAt: startedAt, hub: diagnostics)
+            APIDiagnostics.transportFailed(error, request: request.request, serverURL: serverURL, client: "jellyfin", serverVersion: serverVersion, startedAt: startedAt, hub: diagnostics)
         }
         throw error
     }
@@ -579,7 +599,7 @@ final class JellyfinClient {
             return data
         case 401:
             if let identity = request.session {
-                APIDiagnostics.statusFailed(status, request: request.request, serverURL: serverURL, client: "jellyfin", startedAt: startedAt, hub: diagnostics)
+                APIDiagnostics.statusFailed(status, request: request.request, serverURL: serverURL, client: "jellyfin", serverVersion: serverVersion, startedAt: startedAt, hub: diagnostics)
                 clearSession()
                 onSessionExpired?(identity)
                 throw JellyfinError.sessionExpired
@@ -587,7 +607,7 @@ final class JellyfinClient {
             throw JellyfinError.unauthorized
         default:
             if !request.probe {
-                APIDiagnostics.statusFailed(status, request: request.request, serverURL: serverURL, client: "jellyfin", startedAt: startedAt, hub: diagnostics)
+                APIDiagnostics.statusFailed(status, request: request.request, serverURL: serverURL, client: "jellyfin", serverVersion: serverVersion, startedAt: startedAt, hub: diagnostics)
             }
             throw JellyfinError.server(
                 status: status,

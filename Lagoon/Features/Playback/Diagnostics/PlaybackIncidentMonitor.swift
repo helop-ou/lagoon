@@ -294,7 +294,8 @@ final class PlaybackIncidentMonitor {
         cached: Bool,
         disc: Bool,
         resumeSeconds: Double,
-        offer: PlaybackOffer? = nil
+        offer: PlaybackOffer? = nil,
+        serverVersion: String? = nil
     ) {
         endSampling()
         samplingEngine = nil
@@ -313,6 +314,9 @@ final class PlaybackIncidentMonitor {
         sampledWholeAttempt = hub.isReportingEnabled
         facts = Self.facts(delivery: delivery, method: method, source: source, cached: cached, disc: disc)
             .merging(Self.offerFields(offer, source: source)) { _, offer in offer }
+        if let serverVersion {
+            facts["serverVersion"] = .string(serverVersion)
+        }
         var fields = facts
         fields["position"] = .double(resumeSeconds.rounded(toPlaces: 1))
         fields["network"] = .string(Self.networkName)

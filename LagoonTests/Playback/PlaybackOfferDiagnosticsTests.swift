@@ -75,4 +75,20 @@ struct PlaybackOfferDiagnosticsTests {
         #expect(stall.fields["transcodeReasons"] == .string("VideoResolutionNotSupported"))
         #expect(stall.fields["schemaRejected"] == nil)
     }
+
+    /// A transcode the server got wrong reads differently per server release.
+    @Test func everyIncidentOfTheAttemptCarriesTheServerVersion() throws {
+        let sink = PlaybackIncidentMonitorTests.CapturingSink()
+        let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
+        let monitor = PlaybackIncidentMonitor(hub: hub)
+        let source = try JellyfinClient.decoder.decode(MediaSource.self, from: Data(#"""
+        {"Id":"cc8d15","Container":"mkv","MediaStreams":[{"Type":"Video","Codec":"hevc"}]}
+        """#.utf8))
+        monitor.beginAttempt(
+            delivery: .negotiated, method: .directPlay, source: source, cached: false, disc: false,
+            resumeSeconds: 0, serverVersion: "10.11.4"
+        )
+        _ = hub.report(.playbackStall, level: .warning, fields: ["stallCause": .string("video")])
+        #expect(try #require(sink.incidents.first).fields["serverVersion"] == .string("10.11.4"))
+    }
 }

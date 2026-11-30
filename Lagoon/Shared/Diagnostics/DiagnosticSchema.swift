@@ -13,6 +13,9 @@ nonisolated enum DiagnosticFieldKind: Equatable, Sendable {
     case token
     /// `Users/{id}/Items/{id}`, produced only by `DiagnosticRouteTemplate`.
     case route
+    /// `10.11.4`: two or three numeric labels. A fourth would admit an IPv4
+    /// address, and a suffix would admit anything a server cares to say.
+    case version
     case choice(Set<String>)
     /// Comma-separated members of a closed set, each once.
     case choiceList(Set<String>)
@@ -172,6 +175,9 @@ nonisolated enum DiagnosticSchema {
         "httpMethod": .choice(httpMethodChoices),
         "route": .route,
         "client": .choice(clientChoices),
+        /// What the Jellyfin server calls its own version. Never its name,
+        /// id or address.
+        "serverVersion": .version,
         "decodingKey": .token,
         "track": .choice(trackChoices),
         "trackSource": .choice(trackSourceChoices),
@@ -225,6 +231,8 @@ nonisolated enum DiagnosticSchema {
             return isToken(text)
         case (.route, .string(let text)):
             return isRoute(text)
+        case (.version, .string(let text)):
+            return isVersion(text)
         case (.choice(let choices), .string(let text)):
             return choices.contains(text)
         case (.choiceList(let choices), .string(let text)):
@@ -278,6 +286,15 @@ nonisolated enum DiagnosticSchema {
                 default:
                     false
                 }
+            }
+        }
+    }
+
+    static func isVersion(_ text: String) -> Bool {
+        let labels = text.split(separator: ".", omittingEmptySubsequences: false)
+        return (2...3).contains(labels.count) && labels.allSatisfy { label in
+            (1...5).contains(label.utf8.count) && label.utf8.allSatisfy { byte in
+                (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
             }
         }
     }

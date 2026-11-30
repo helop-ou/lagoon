@@ -83,4 +83,47 @@ struct APIDiagnosticsTests {
         #expect(sink.all.isEmpty)
         #expect(hub.snapshot().isEmpty)
     }
+
+    /// A 404 or a 400 means little without knowing which Jellyfin sent it.
+    @Test func aFailedRequestSaysWhichServerVersionAnsweredIt() throws {
+        let sink = CapturingSink()
+        let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
+        APIDiagnostics.statusFailed(
+            404, request: Self.request("Years"), serverURL: Self.server, client: "jellyfin",
+            serverVersion: "10.11.4", startedAt: 0, hub: hub
+        )
+        let incident = try #require(sink.all.first)
+        #expect(incident.fields["serverVersion"] == .string("10.11.4"))
+        #expect(incident.fields["schemaRejected"] == nil)
+        // Outside the fingerprint: one issue per route, whatever the server.
+        #expect(incident.fingerprint == ["api.requestFailed", "jellyfin", "Years", "status404"])
+        let event = SentryEnvelope.eventJSONObject(incident: incident, context: DiagnosticPrivacyTests.context)
+        #expect((event["tags"] as? [String: String])?["serverVersion"] == "10.11.4")
+    }
+
+    /// The version is the server's own word. One that is not a version is
+    /// dropped whole, and the count says the server answered something odd.
+    @Test(arguments: ["jellyfin.example.com", "192.168.1.10", "Dad's NAS 10.11"])
+    func aServerVersionThatIsNotOneNeverLeaves(version: String) throws {
+        let sink = CapturingSink()
+        let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
+        APIDiagnostics.statusFailed(
+            500, request: Self.request("Items"), serverURL: Self.server, client: "jellyfin",
+            serverVersion: version, startedAt: 0, hub: hub
+        )
+        let incident = try #require(sink.all.first)
+        #expect(incident.fields["serverVersion"] == nil)
+        #expect(incident.fields["schemaRejected"] == .int(1))
+        let envelope = try #require(SentryEnvelope.make(incident: incident, context: DiagnosticPrivacyTests.context))
+        #expect(!String(decoding: envelope.data, as: UTF8.self).contains(version))
+    }
+
+    @Test func aRequestWithNoKnownVersionSaysNothing() throws {
+        let sink = CapturingSink()
+        let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
+        APIDiagnostics.statusFailed(500, request: Self.request("Items"), serverURL: Self.server, client: "seerr", startedAt: 0, hub: hub)
+        let incident = try #require(sink.all.first)
+        #expect(incident.fields["serverVersion"] == nil)
+        #expect(incident.fields["schemaRejected"] == nil)
+    }
 }

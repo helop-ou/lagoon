@@ -96,6 +96,8 @@ struct ServerAddressTests {
         #expect(store.client.serverURL?.absoluteString == "http://media.example:8096/jellyfin")
         #expect(store.phase == .needsSignIn)
         #expect(store.serverName == "Proxy fixture")
+        // The probe that found the server said its version: no second request.
+        #expect(store.client.serverVersion == "10.11.0")
     }
 
     @Test @MainActor func invalidInputDoesNotProbeAndHTTPSFailureDoesNotDowngrade() async throws {
