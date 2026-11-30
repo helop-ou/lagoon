@@ -40,6 +40,27 @@ struct DiagnosticSchemaTests {
         #expect(refused.rejected == 2)
     }
 
+    /// The engine's report of a jammed audio renderer, at each step.
+    @Test(arguments: ["replaced", "decodedLocally", "exhausted"])
+    func aJammedAudioRendererIsReportedWithItsStep(step: String) {
+        let fields: [String: DiagnosticValue] = [
+            "recovery": .string("rendererJammed"),
+            "step": .string(step),
+            "audioCodec": .string("aac"),
+            "audioChannels": .int(6),
+            "audioPath": .string("compressed"),
+        ]
+        let validated = DiagnosticSchema.validated(fields)
+        #expect(validated.rejected == 0)
+        #expect(validated.accepted == fields)
+    }
+
+    @Test func aStepTheEngineDoesNotTakeIsDropped() {
+        let validated = DiagnosticSchema.validated(["step": .string("restarted")])
+        #expect(validated.accepted.isEmpty)
+        #expect(validated.rejected == 1)
+    }
+
     @Test func tokensRejectAnythingThatCouldCarryContent() {
         #expect(DiagnosticSchema.isToken("hevc"))
         #expect(DiagnosticSchema.isToken("AVFoundationErrorDomain"))
