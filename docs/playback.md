@@ -418,6 +418,27 @@ does a Watch Together group, where the group changes the item.
 toolbar and the tvOS row, shown only while it can start or stop
 (`PlayerPictureInPictureButton`).
 
+**Zoom to fill** is touch only. The picture has two sizes, as in the system
+player: fit (`resizeAspect`), the whole picture with bars where the shapes
+differ, and fill (`resizeAspectFill`), scaled until it covers the screen with
+its edges cut off (`PlayerPictureScale`). Pinching out fills and pinching in
+fits, judged when the fingers lift, and a toolbar button does the same for
+someone who cannot pinch. The pinch sits on the whole player beside what its
+children take, since two fingers land on the transport as often as on free
+picture, and it holds the swipe down off for a moment
+(`PlayerPinchGuard`): one finger of a pinch can travel far enough to look
+like the swipe that minimizes. The choice is kept on the device
+(`playback.pictureScale`), not per account, because it suits the screen. Fill
+is on offer only where it changes the picture and still shows at least half
+of it, so a remembered fill waits while a phone is held upright, and the
+button hides there. Subtitles keep the layout they have in fit: a cropped
+picture must not take a subtitle off the screen with it, at the cost of an
+authored sign no longer sitting exactly on the zoomed picture. The player
+hands the scale to the surface through the environment
+(`playerPictureScale`), and the surface sets the layer's gravity inside a
+view animation, because a backing layer animates nothing by itself. tvOS
+always fits.
+
 **iPhone and iPad controls:**
 
 - A surface tap toggles the transport. Centre play/pause and ±10 s buttons use
@@ -430,8 +451,8 @@ toolbar and the tvOS row, shown only while it can start or stop
 - Double-tapping either half seeks 10 s without revealing controls. Repeats
   within the 700 ms feedback window add up, and changing direction resets.
 - Dragging the timeline previews trickplay and commits on release. Skip and Up
-  Next take direct taps. Close, Episodes, Sound, Picture in Picture and Info
-  are in the native toolbar. Episodes opens a native list in a popover (a
+  Next take direct taps. Close, Episodes, Sound, Zoom, Picture in Picture and
+  Info are in the native toolbar. Episodes opens a native list in a popover (a
   sheet on a phone), Sound a native menu. The options sheet suppresses surface
   interaction.
 - Previous and next sit outside the ±10 s buttons, in the same clear glass,
