@@ -20,6 +20,10 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+### Improvements
+
+- Diagnostic reports say which version of Jellyfin your server runs, so a failure on the server's side can be traced. Nothing else about the server is sent.
+
 ### Bug fixes
 
 - A film left paused while the Apple TV went Home or to sleep no longer comes back as a playback error.
