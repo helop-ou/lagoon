@@ -38,13 +38,16 @@ nonisolated enum DiagnosticSchema {
         "audioRenderer", "subtitle", "cache", "start", "handoff", "unknown",
     ]
     static let recoveryChoices: Set<String> = [
-        "rendererFailed", "mediaServicesReset", "requiresFlush", "restartPoint",
-        "stallReprime", "stallResume", "cacheFallback",
+        "rendererFailed", "rendererJammed", "mediaServicesReset", "requiresFlush",
+        "restartPoint", "stallReprime", "stallResume", "cacheFallback",
         // A VideoToolbox session rebuilt rather than read as undecodable, one
         // that left video suspended until the foreground, and one that needed
         // no rebuild.
         "decodeSessionRebuilt", "decodeSessionParked", "decodeSessionIgnored",
     ]
+    /// How far an audio renderer's recovery went: a fresh renderer, the
+    /// track decoded here, or neither held.
+    static let recoveryStepChoices: Set<String> = ["replaced", "decodedLocally", "exhausted"]
     static let outcomeChoices: Set<String> = [
         "recovered", "reprimed", "failed", "exhausted", "cancelled", "ready",
         "finished", "stopped", "handoff", "fallback", "quality",
@@ -163,6 +166,7 @@ nonisolated enum DiagnosticSchema {
         "stage": .choice(stageChoices),
         "cause": .choice(causeChoices),
         "recovery": .choice(recoveryChoices),
+        "step": .choice(recoveryStepChoices),
         "outcome": .choice(outcomeChoices),
         "from": .choice(deliveryChoices),
         "to": .choice(deliveryChoices),
