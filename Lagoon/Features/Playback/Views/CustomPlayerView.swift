@@ -115,9 +115,18 @@ struct CustomPlayerView<Surface: View>: View {
     @Environment(\.resetFocus) private var resetFocus
     #endif
     #if os(iOS)
-    /// Its width splits double-taps into back and forward halves, and its
-    /// shape decides whether filling it would change the picture.
-    @State private var surfaceSize: CGSize = .zero
+    /// Splits double-taps into back and forward halves.
+    @State private var surfaceWidth: CGFloat = 0
+    /// The layer the picture is drawn in, out to the screen's edges. Its
+    /// shape decides whether filling it would change the picture. Not the
+    /// size of the view around it, which stops at the safe area.
+    @State private var pictureSurfaceSize: CGSize = .zero
+    /// The pinch in progress, from its first movement to the lift.
+    @State private var picturePinch: PlayerPicturePinch?
+    @State private var pictureZoom = PlayerPictureZoom()
+    /// Falls back by itself when the system takes a pinch away, which never
+    /// reaches the gesture's end.
+    @GestureState private var isPinching = false
     /// A partly folded iPhone Duo: the picture takes one side of the fold
     /// and the controls the other.
     @State private var foldSplit: FoldSplit?
@@ -186,7 +195,9 @@ struct CustomPlayerView<Surface: View>: View {
                         )
                         if let pictureScaleButton {
                             Button(pictureScaleButton.title, systemImage: pictureScaleButton.systemImage) {
-                                onSetPictureScale?(pictureScaleButton.target)
+                                withAnimation(pictureZoomMotion) {
+                                    onSetPictureScale?(pictureScaleButton.target)
+                                }
                                 pokeControls()
                             }
                             .accessibilityIdentifier("player.pictureScale")
@@ -396,6 +407,11 @@ struct CustomPlayerView<Surface: View>: View {
         // On the whole player, beside what its children take: two fingers
         // land on the transport as often as on free picture.
         .simultaneousGesture(pinchGesture)
+        .onChange(of: isPinching) { _, pinching in
+            guard !pinching, picturePinch != nil else { return }
+            picturePinch = nil
+            withAnimation(pictureZoomMotion) { pictureZoom.live = nil }
+        }
         .environment(\.playerCornerPromptClearsTransport, !isStackedFold)
         .onFoldSplitChange { split in
             foldSplit = split
@@ -551,7 +567,7 @@ struct CustomPlayerView<Surface: View>: View {
     /// repeated double-taps.
     private func handleTouchSeek(at point: CGPoint) {
         guard !panelOpen, !isScrubbing else { return }
-        let forward = point.x >= surfaceSize.width / 2
+        let forward = point.x >= surfaceWidth / 2
         requestSeek(by: forward ? TouchSeekPolicy.step : -TouchSeekPolicy.step)
         // Same-side double-taps within the glyph's window stack (10, 20, 30 s).
         let total = TouchSeekPolicy.accumulated(
@@ -561,41 +577,70 @@ struct CustomPlayerView<Surface: View>: View {
         showSeekFeedback(forward: forward, seconds: total)
     }
 
-    /// Out fills and in fits, as in the system player. Judged when the
-    /// fingers lift: the picture has two sizes, not a scale to drag.
+    /// The picture follows two fingers between its two sizes and settles on
+    /// one of them when they lift: out for fill, in for fit, as in the
+    /// system player.
     private var pinchGesture: some Gesture {
         MagnifyGesture()
-            .onChanged { _ in onPinch?() }
+            .updating($isPinching) { _, pinching, _ in pinching = true }
+            .onChanged { value in
+                onPinch?()
+                guard !panelOpen, onSetPictureScale != nil else { return }
+                if picturePinch == nil {
+                    picturePinch = PlayerPicturePinch(
+                        start: appliedPictureScale,
+                        video: engine.videoSize,
+                        surface: pictureSurfaceSize
+                    )
+                }
+                guard let picturePinch else { return }
+                pictureZoom.live = picturePinch.magnification(pinch: value.magnification)
+            }
             .onEnded { value in
                 onPinch?()
-                guard !panelOpen, let onSetPictureScale else { return }
-                let next = pictureScale.after(pinchMagnification: value.magnification)
-                // Where fill is not on offer a pinch out must not store it
-                // for a later rotation to spring.
-                guard next != pictureScale, next == .fit || canFillPicture else { return }
-                onSetPictureScale(next)
+                guard let pinch = picturePinch else { return }
+                picturePinch = nil
+                let settled = pinch.settled(pinch: value.magnification)
+                withAnimation(pictureZoomMotion) {
+                    pictureZoom.live = nil
+                    if settled != pictureScale { onSetPictureScale?(settled) }
+                }
             }
     }
 
-    private var canFillPicture: Bool {
-        PlayerPictureScale.canFill(video: engine.videoSize, surface: surfaceSize)
+    private var pictureZoomMotion: Animation? {
+        reduceMotion ? nil : .spring(duration: Motion.fast)
     }
     #endif
 
-    /// What the surface shows: the choice, where it leaves most of the picture.
+    /// What the picture shows: the choice, where it leaves most of the picture.
     private var appliedPictureScale: PlayerPictureScale {
         #if os(iOS)
-        pictureScale.applied(video: engine.videoSize, surface: surfaceSize)
+        pictureScale.applied(video: engine.videoSize, surface: pictureSurfaceSize)
         #else
         .fit
         #endif
     }
 
-    private var videoSurface: some View {
-        surface()
+    /// The layer always fits the picture, and fill is that picture scaled
+    /// up, so a pinch has every size between the two to move through.
+    @ViewBuilder
+    private var scaledSurface: some View {
         #if os(iOS)
-            .environment(\.playerPictureScale, appliedPictureScale)
+        PlayerPictureZoomSurface(
+            zoom: pictureZoom,
+            resting: restingPictureMagnification
+        ) {
+            surface()
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { pictureSurfaceSize = $0 }
+        }
+        #else
+        surface()
         #endif
+    }
+
+    private var videoSurface: some View {
+        scaledSurface
             .ignoresSafeArea()
         #if os(tvOS)
             // Stays focusable during the panel animation so the cover is
@@ -618,6 +663,8 @@ struct CustomPlayerView<Surface: View>: View {
                     isScrubbing: isScrubbing,
                     isTransportVisible: transportVisible,
                     pictureScale: appliedPictureScale,
+                    pictureMagnification: restingPictureMagnification,
+                    pictureSurfaceSize: pictureSurfaceSizeForProbe,
                     lastCommittedScrubTarget: lastCommittedScrubTarget,
                     panelOpen: panelOpen,
                     selectedTab: selectedTab,
@@ -683,7 +730,7 @@ struct CustomPlayerView<Surface: View>: View {
         #endif
         #if os(iOS)
             // Must precede the single-tap gesture so the double-tap wins.
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { surfaceSize = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { surfaceWidth = $0 }
             .onTapGesture(count: 2, coordinateSpace: .local) { point in
                 handleTouchSeek(at: point)
             }
@@ -1070,12 +1117,28 @@ struct CustomPlayerView<Surface: View>: View {
         onPlayEpisode?(row)
     }
 
+    private var pictureSurfaceSizeForProbe: CGSize {
+        #if os(iOS)
+        pictureSurfaceSize
+        #else
+        .zero
+        #endif
+    }
+
+    private var restingPictureMagnification: Double {
+        #if os(iOS)
+        pictureScale.magnification(video: engine.videoSize, surface: pictureSurfaceSize)
+        #else
+        1
+        #endif
+    }
+
     #if os(iOS)
     private var pictureScaleButton: PlayerPictureScaleButton? {
         PlayerPictureScaleButton.state(
             choice: pictureScale,
             video: engine.videoSize,
-            surface: surfaceSize,
+            surface: pictureSurfaceSize,
             isAvailable: onSetPictureScale != nil
         )
     }

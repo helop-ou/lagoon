@@ -32,6 +32,10 @@ struct PlayerRegressionValue: ViewModifier {
     let isScrubbing: Bool
     let isTransportVisible: Bool
     var pictureScale: PlayerPictureScale = .fit
+    /// The resting picture as a multiple of the fitted one.
+    var pictureMagnification: Double = 1
+    /// The layer the picture is drawn in, to check fill against.
+    var pictureSurfaceSize: CGSize = .zero
     let lastCommittedScrubTarget: Double
     let panelOpen: Bool
     let selectedTab: PlayerPanelTab
@@ -136,6 +140,9 @@ struct PlayerRegressionValue: ViewModifier {
             "scrubbing=\(isScrubbing ? 1 : 0)",
             "transport=\(isTransportVisible ? 1 : 0)",
             "scale=\(pictureScale.rawValue)",
+            String(format: "zoom=%.3f", pictureMagnification),
+            String(format: "pictureSurface=%.0fx%.0f", pictureSurfaceSize.width, pictureSurfaceSize.height),
+            String(format: "video=%.0fx%.0f", engine.videoSize?.width ?? 0, engine.videoSize?.height ?? 0),
             String(format: "lastScrub=%.1f", lastCommittedScrubTarget),
             "panel=\(panelOpen ? 1 : 0)",
             "tab=\(String(describing: selectedTab))",
