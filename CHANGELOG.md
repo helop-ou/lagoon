@@ -27,10 +27,14 @@ report. One marketing version spans many builds.
 ### Improvements
 
 - Sentry diagnostic reports say which version of Jellyfin your server runs, so a failure on the server's side can be traced. Nothing else about the server is sent, this helps me figure out issues that may be related to certain Jellyfin server versions and their API-s. You can disable diagnostics completely if you feel uncomfortable having your server Jellyfin version being reported.
+- HDR10 films that carry their brightness information only inside the video now pass it to the TV, so they show the brightness and colour they were mastered with.
+- Films and episodes that carry fonts or cover art inside the file start sooner.
 
 ### Bug fixes
 
 - A film left paused while the Apple TV went Home or to sleep no longer comes back as a playback error.
+- Subtitles on 4K HDR Blu-ray films are white instead of grey.
+- Dolby Digital sound that Lagoon decodes itself, such as with Dialogue Boost on, now plays as loud as it should. It used to come out quieter and flatter.
 
 ## 1.1.1 (125)
 
