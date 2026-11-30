@@ -213,6 +213,7 @@ final class SessionStore {
         defaults.set(account.id, forKey: DefaultsKey.activeAccountId)
         phase = .signedIn
         refreshProfile(of: account)
+        Task { [client] in await client.refreshServerVersion() }
         return true
     }
 
@@ -514,6 +515,7 @@ final class SessionStore {
                 try checkConnection(generation)
                 let url = probe.baseURL
                 client.configure(serverURL: url)
+                client.setServerVersion(probe.info.version)
                 serverHeaders.narrow(toServer: url)
                 serverName = probe.info.serverName
                 if !isAccountDraft {

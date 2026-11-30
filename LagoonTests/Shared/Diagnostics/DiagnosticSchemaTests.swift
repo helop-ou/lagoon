@@ -90,6 +90,24 @@ struct DiagnosticSchemaTests {
         #expect(Set(incidentCodes).count == incidentCodes.count)
         #expect(incidentCodes.allSatisfy(DiagnosticSchema.isToken))
     }
+
+    /// A server says what its version is, so the field takes two or three
+    /// numbers and nothing else. A fourth label would let an address through.
+    @Test(arguments: ["10.11.4", "12.4", "13.0.0", "4.8"])
+    func aServerVersionIsAccepted(version: String) {
+        #expect(DiagnosticSchema.validated(["serverVersion": .string(version)]).accepted
+            == ["serverVersion": .string(version)])
+    }
+
+    @Test(arguments: [
+        "192.168.1.10", "10.11.4.2", "10.11.4-rc1", "v10.11", "10", "", "10..4", "10.11.",
+        "123456.1", "media.example.org", "Living Room Server", "10.11.4 (Dad's NAS)",
+    ])
+    func anythingElseUnderTheServerVersionIsDropped(version: String) {
+        let validated = DiagnosticSchema.validated(["serverVersion": .string(version)])
+        #expect(validated.accepted.isEmpty)
+        #expect(validated.rejected == 1)
+    }
 }
 
 @Suite("Diagnostics preference")
@@ -226,7 +244,7 @@ struct DiagnosticsHubTests {
                     "from", "height", "idleRequests", "memoryMB", "method", "outcome", "paused", "playedSeconds",
                     "position", "rate", "reprimes", "stage", "stalls", "thermal", "to", "videoCodec", "videoIntake",
                     "videoPath", "videoProfile", "videoRange", "width", "appState", "errorDomain", "errorCode",
-                    "sinceSeekMs", "sinceTrackSwitchMs"] {
+                    "sinceSeekMs", "sinceTrackSwitchMs", "serverVersion"] {
             fields[key] = DiagnosticSchema.fields[key].map { kind -> DiagnosticValue in
                 switch kind {
                 case .int: .int(1)
@@ -234,6 +252,7 @@ struct DiagnosticsHubTests {
                 case .bool: .bool(true)
                 case .token: .string("hevc")
                 case .route: .string("Items")
+                case .version: .string("10.11.4")
                 case .choice(let choices), .choiceList(let choices): .string(choices.sorted()[0])
                 }
             }

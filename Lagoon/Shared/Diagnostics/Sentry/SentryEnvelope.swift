@@ -15,7 +15,7 @@ nonisolated struct SentryEnvelope: Equatable, Sendable {
         // Outside the fingerprint, so tags are the only way to search them.
         "underlyingDomain", "underlyingCode",
         "httpStatus", "degradation", "thermal", "recovery", "outcome", "track",
-        "cap", "transcodeReasons",
+        "cap", "transcodeReasons", "serverVersion",
     ]
 
     let eventID: String

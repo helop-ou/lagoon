@@ -529,7 +529,8 @@ final class PlaybackController {
             ),
             disc: resolved.discRequest != nil,
             resumeSeconds: seconds,
-            offer: resolved.offer
+            offer: resolved.offer,
+            serverVersion: client?.serverVersion
         )
         return seconds
     }

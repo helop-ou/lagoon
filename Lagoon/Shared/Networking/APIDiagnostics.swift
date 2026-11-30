@@ -11,13 +11,16 @@ nonisolated enum APIDiagnostics {
         request: URLRequest,
         serverURL: URL?,
         client: String,
+        serverVersion: String? = nil,
         startedAt: TimeInterval,
         hub: DiagnosticsHub = Diagnostics.shared
     ) {
         if error is CancellationError { return }
         if let urlError = error as? URLError, urlError.code == .cancelled { return }
         let nsError = error as NSError
-        var fields = baseFields(request: request, serverURL: serverURL, client: client, startedAt: startedAt)
+        var fields = baseFields(
+            request: request, serverURL: serverURL, client: client, serverVersion: serverVersion, startedAt: startedAt
+        )
         if let domain = DiagnosticSchema.token(nsError.domain) {
             fields["errorDomain"] = domain
         }
@@ -38,10 +41,13 @@ nonisolated enum APIDiagnostics {
         request: URLRequest,
         serverURL: URL?,
         client: String,
+        serverVersion: String? = nil,
         startedAt: TimeInterval,
         hub: DiagnosticsHub = Diagnostics.shared
     ) {
-        var fields = baseFields(request: request, serverURL: serverURL, client: client, startedAt: startedAt)
+        var fields = baseFields(
+            request: request, serverURL: serverURL, client: client, serverVersion: serverVersion, startedAt: startedAt
+        )
         fields["httpStatus"] = .int(status)
         if status == 401 {
             hub.record(.apiSessionExpired, fields)
@@ -65,9 +71,12 @@ nonisolated enum APIDiagnostics {
         request: URLRequest,
         serverURL: URL?,
         client: String,
+        serverVersion: String? = nil,
         hub: DiagnosticsHub = Diagnostics.shared
     ) {
-        var fields = baseFields(request: request, serverURL: serverURL, client: client, startedAt: nil)
+        var fields = baseFields(
+            request: request, serverURL: serverURL, client: client, serverVersion: serverVersion, startedAt: nil
+        )
         var kind = "unknown"
         var key: String?
         if let decoding = error as? DecodingError {
@@ -106,9 +115,15 @@ nonisolated enum APIDiagnostics {
         request: URLRequest,
         serverURL: URL?,
         client: String,
+        serverVersion: String?,
         startedAt: TimeInterval?
     ) -> [String: DiagnosticValue] {
         var fields: [String: DiagnosticValue] = ["client": .string(client)]
+        // As the server gave it: one that does not read as a version is
+        // dropped by the schema and counted, which is worth knowing too.
+        if let serverVersion {
+            fields["serverVersion"] = .string(serverVersion)
+        }
         if let method = request.httpMethod, DiagnosticSchema.httpMethodChoices.contains(method) {
             fields["httpMethod"] = .string(method)
         }
