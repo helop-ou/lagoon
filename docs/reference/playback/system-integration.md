@@ -76,7 +76,15 @@ state are removed on teardown. The plist declares
   where a rebuild cannot hold it suspends video until the foreground rather
   than reporting the samples undecodable, so the ladder never falls back to a
   transcode, which decodes through VideoToolbox too.
-- tvOS still pauses on background via `scenePhase`, and it has no lock screen.
+- tvOS pauses on background via `scenePhase`, and it has no lock screen. The
+  controller's two observers run there too, so the paused picture is dropped
+  and the engine knows the app is away. Through 1.1.1 they were iOS only: an
+  Apple TV left paused on Home or asleep lost its decode session, the rebuild
+  failed with `kVTVideoDecoderMalfunctionErr`, the engine read that as
+  undecodable samples, and the transcode it fell back to could not start in
+  the background (`-1005`, or 30 seconds without a byte). The viewer came back
+  to a failed player. Seen on one Apple TV 4K in November 2026, three times in
+  two days. Not yet repeated on hardware.
 - `-debug.regressionNoAutomaticPiP YES` disables automatic PiP so the
   simulator (which cannot lock) reaches audio-only mode through Home.
 

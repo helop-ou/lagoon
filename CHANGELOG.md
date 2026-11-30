@@ -20,6 +20,10 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+### Bug fixes
+
+- A film left paused while the Apple TV went Home or to sleep no longer comes back as a playback error.
+
 ## 1.1.1 (125)
 
 November 2026
