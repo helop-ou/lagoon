@@ -20,6 +20,12 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+## 1.2.0 (126)
+
+November 2026
+
+**Pinch to fill your screen, with brighter HDR and fixes for subtitles and sound.**
+
 ### New features
 
 - Pinch out on the picture on iPhone and iPad to fill the screen, and pinch in to see the whole picture again. A button in the player does the same, and your choice is remembered.
