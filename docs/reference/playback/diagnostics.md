@@ -65,7 +65,8 @@ Lagoon/Shared/Networking/APIDiagnostics.swift  request/decode failure classifica
 
 Only fields in `DiagnosticSchema.fields` can appear. Each key has a kind:
 `int`, `double`, `bool`, a closed `choice`, a `choiceList` of distinct members
-of a closed set, a `token`, or a `route` template of letters and `{id}`. A token matches `[A-Za-z0-9._,-]`, is at most 48 bytes,
+of a closed set, a `token`, a `route` template of letters and `{id}`, or a
+`version` of two or three numeric labels. A token matches `[A-Za-z0-9._,-]`, is at most 48 bytes,
 and is refused if it looks like a hostname or IPv4 address. A value that does
 not fit is dropped and counted in `schemaRejected`, so a call-site mistake is
 visible rather than shipped.
@@ -79,7 +80,7 @@ rate, Jellyfin's transcode reason names, output paths, position and rate, queue 
 lead, stall and starvation counters, dropped and corrupted frame counts,
 memory footprint and headroom, thermal state, app state, error domain and
 code, the domain and code of the error underneath it, HTTP status and method,
-route template, stage, cause, recovery reason,
+route template, the Jellyfin server's version number, stage, cause, recovery reason,
 outcome, relative timings, and for an audio route change its reason and the
 kind of output it left and reached (`hdmi`, `airPlay`, `bluetooth`,
 `headphones`, `speaker`, `other`, `none`).
@@ -91,6 +92,20 @@ of any error, the name of an audio device (it is often its owner's name),
 screenshots, or a `user` object. Reports count occurrences, not
 affected testers. Sentry still sees the submitting IP at the edge, so the
 project setting *Prevent Storing of IP Addresses* must stay on.
+
+**The server's version** (`serverVersion`, `10.11.4`) rides on Jellyfin
+request failures and on every report of a playback attempt, because a 404 or
+a refused `PlaybackInfo` cannot be read without it: in November 2026 two
+viewers' servers answered `Years` with 404 while both demo servers answered
+200, and nothing in the reports told the servers apart. It is the server's
+own word, from `System/Info/Public`, so it is the one field a stranger's
+machine writes. The `version` kind takes digits and dots only, and stops at
+three labels because a fourth would admit an IPv4 address. A server that
+answers anything else there loses the field and adds one to
+`schemaRejected`. The connect probe supplies it for a new server. A
+remembered session asks once when it starts
+(`JellyfinClient.refreshServerVersion`), and not at all while reporting is
+off. Seerr's version is not sent.
 
 `DiagnosticPrivacyTests` runs the real assembly with synthetic sensitive
 values (hostname, token, user id, item id, title, cookie name, prose) and

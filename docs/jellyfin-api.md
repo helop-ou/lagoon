@@ -48,6 +48,9 @@ never reaches a subtitle provider or CDN.
   secret.
 - `POST Sessions/Logout` on sign-out invalidates the token on the server.
 - Server validation before sign-in uses `GET System/Info/Public` (no header).
+  A remembered session asks it once more when it starts, for the version
+  number failure reports carry, unless reporting is off
+  ([diagnostics](reference/playback/diagnostics.md#what-leaves-the-device)).
   Its `ServerName` seeds the sign-in screen.
 
 Session expiry:
