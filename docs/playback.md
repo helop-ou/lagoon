@@ -418,14 +418,22 @@ does a Watch Together group, where the group changes the item.
 toolbar and the tvOS row, shown only while it can start or stop
 (`PlayerPictureInPictureButton`).
 
-**Zoom to fill** is touch only. The picture has two sizes, as in the system
-player: fit (`resizeAspect`), the whole picture with bars where the shapes
-differ, and fill (`resizeAspectFill`), scaled until it covers the screen with
-its edges cut off (`PlayerPictureScale`). Pinching out fills and pinching in
-fits, judged when the fingers lift, and a toolbar button does the same for
-someone who cannot pinch. The pinch sits on the whole player beside what its
-children take, since two fingers land on the transport as often as on free
-picture, and it holds the swipe down off for a moment
+**Zoom to fill** is touch only. The picture rests at one of two sizes, as in
+the system player: fit, the whole picture with bars where the shapes differ,
+and fill, scaled until it covers the screen with its edges cut off
+(`PlayerPictureScale`). A pinch moves it through every size between the two:
+the picture follows the fingers, gives a little past either end, and settles
+on the other size once the fingers have carried it a third of the way there
+(`PlayerPicturePinch`). A toolbar button does the same for someone who
+cannot pinch. So that there is a size in between to show, the layer always
+fits (`resizeAspect`) and fill is that picture scaled up
+(`PlayerPictureZoomSurface`), never `resizeAspectFill`, which has only the
+two states. The scale comes from the layer's own size, out to the screen's
+edges: the view around it stops at the safe area, and measuring that left
+bars on every side. The pinch's live size is read in that one small view, so
+a pinch redraws it and not the player. The pinch sits on the whole player
+beside what its children take, since two fingers land on the transport as
+often as on free picture, and it holds the swipe down off for a moment
 (`PlayerPinchGuard`): one finger of a pinch can travel far enough to look
 like the swipe that minimizes. The choice is kept on the device
 (`playback.pictureScale`), not per account, because it suits the screen. Fill
@@ -433,11 +441,8 @@ is on offer only where it changes the picture and still shows at least half
 of it, so a remembered fill waits while a phone is held upright, and the
 button hides there. Subtitles keep the layout they have in fit: a cropped
 picture must not take a subtitle off the screen with it, at the cost of an
-authored sign no longer sitting exactly on the zoomed picture. The player
-hands the scale to the surface through the environment
-(`playerPictureScale`), and the surface sets the layer's gravity inside a
-view animation, because a backing layer animates nothing by itself. tvOS
-always fits.
+authored sign no longer sitting exactly on the zoomed picture. tvOS always
+fits.
 
 **iPhone and iPad controls:**
 
