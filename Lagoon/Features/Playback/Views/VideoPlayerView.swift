@@ -28,8 +28,10 @@ struct VideoPlayerView: View {
     /// PiP. Swipe up opens the options panel.
     @State private var minimizeDrag: CGFloat = 0
     @State private var pinchGuard = PlayerPinchGuard()
-    /// Kept on the device: it suits the screen, not the account.
-    @AppStorage(PlayerPictureScale.defaultsKey) private var pictureScale = PlayerPictureScale.fit
+    /// Kept on the device: it suits the screen, not the account. State here
+    /// and stored by hand, not `@AppStorage`: that delivers a change after
+    /// the animation that made it, and the picture jumped to its new size.
+    @State private var pictureScale = PlayerPictureScale.stored()
     #endif
     @State private var openPanelRequest = 0
     @Environment(\.scenePhase) private var scenePhase
@@ -298,7 +300,10 @@ struct VideoPlayerView: View {
     /// Nil on tvOS, where the picture always fits.
     private var setTouchPictureScale: ((PlayerPictureScale) -> Void)? {
         #if os(iOS)
-        { pictureScale = $0 }
+        {
+            pictureScale = $0
+            $0.store()
+        }
         #else
         nil
         #endif
