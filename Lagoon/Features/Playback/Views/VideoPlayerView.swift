@@ -112,9 +112,7 @@ struct VideoPlayerView: View {
             }
             pictureInPicture.subtitleStyle = { [subtitlePreferences] in subtitlePreferences.burnedInStyle }
             pictureInPicture.onStarted = { [weak controller] in
-                #if os(iOS)
                 controller?.pictureRouteDidChange()
-                #endif
                 guard onPictureInPictureStarted != nil else { return }
                 leftForPictureInPicture = true
                 #if os(iOS)
@@ -123,17 +121,13 @@ struct VideoPlayerView: View {
                 onPictureInPictureStarted?()
             }
             pictureInPicture.onStopped = { [weak controller] in
-                #if os(iOS)
                 // In the background this leaves nothing showing the picture.
                 controller?.pictureRouteDidChange()
-                #endif
                 if leftForPictureInPicture { closePlayer() }
             }
-            #if os(iOS)
             controller.isPictureInPictureShowing = { [pictureInPicture] in
                 pictureInPicture.isActive || pictureInPicture.isTransitioning
             }
-            #endif
             pictureInPicture.onRestore = { completion in
                 if let onPictureInPictureRestore {
                     onPictureInPictureRestore { restored in
@@ -201,7 +195,8 @@ struct VideoPlayerView: View {
         playerStack
         // Background hands the display mode back. Active re-requests it.
         // tvOS only in effect: under the iOS UIKit host scenePhase never
-        // changes, so the controller uses app notifications there.
+        // changes. What the engine must know about the background the
+        // controller hears from the app's notifications, on both.
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
