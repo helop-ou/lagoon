@@ -271,6 +271,84 @@ struct PlaybackIncidentMonitorTests {
         #expect(incident.fingerprint == ["playback.failed", "delivery", "unknown"])
     }
 
+    /// A refused read ends the ladder. The report says what the server
+    /// answered without splitting the issue by it.
+    @Test func aRefusedReadSaysWhatTheServerAnswered() throws {
+        let sink = CapturingSink()
+        let monitor = PlaybackIncidentMonitor(hub: DiagnosticsHub(sink: sink, reportingEnabled: { true }))
+
+        monitor.engineFailed(
+            PlaybackEngineFailure(
+                cause: .delivery,
+                message: "The stream could not be opened.",
+                detail: PlaybackFailureDetail(stage: .open, domain: "ffmpeg", code: -5),
+                transport: .httpStatus(404)
+            ),
+            delivery: .negotiated, next: nil, engine: nil
+        )
+
+        let incident = try #require(sink.incidents.first)
+        #expect(incident.code == .playbackFailed)
+        #expect(incident.fields["httpStatus"] == .int(404))
+        #expect(incident.fields["underlyingCode"] == nil)
+        #expect(incident.fingerprint == ["playback.failed", "delivery", "open", "ffmpeg", "-5"])
+        #expect(incident.fields["schemaRejected"] == nil)
+    }
+
+    /// The network's answer belongs to the rung whose read failed, not to
+    /// the rung after it.
+    @Test func aLostNetworkIsReportedOnTheRungThatLostIt() throws {
+        let sink = CapturingSink()
+        let monitor = PlaybackIncidentMonitor(hub: DiagnosticsHub(sink: sink, reportingEnabled: { true }))
+        monitor.beginAttempt(delivery: .negotiated, method: .directPlay, source: try Self.source(), cached: true, disc: false, resumeSeconds: 0)
+        monitor.engineFailed(
+            PlaybackEngineFailure(
+                cause: .delivery,
+                message: "The connection was lost.",
+                detail: PlaybackFailureDetail(stage: .read, domain: "ffmpeg", code: -5),
+                transport: .urlError(URLError.networkConnectionLost.rawValue)
+            ),
+            delivery: .negotiated, next: .remux, engine: nil
+        )
+        monitor.endAttempt(engine: nil, outcome: "fallback")
+        monitor.beginAttempt(delivery: .remux, method: .transcode, source: try Self.source(), cached: false, disc: false, resumeSeconds: 42)
+        monitor.engineFailed(Self.failure(.read), delivery: .remux, next: nil, engine: nil)
+
+        #expect(sink.incidents.map(\.code) == [.playbackFallback, .playbackFailed])
+        let fallback = sink.incidents[0]
+        #expect(fallback.fields["underlyingDomain"] == .string("NSURLErrorDomain"))
+        #expect(fallback.fields["underlyingCode"] == .int(-1005))
+        #expect(fallback.fields["httpStatus"] == nil)
+        #expect(fallback.fields["schemaRejected"] == nil)
+        let failed = sink.incidents[1]
+        #expect(failed.fields["underlyingDomain"] == nil)
+        #expect(failed.fields["underlyingCode"] == nil)
+    }
+
+    /// The engine's own underlying error explains the code on top, so the
+    /// network's answer does not replace it.
+    @Test func theEnginesUnderlyingErrorOutranksTheNetworks() throws {
+        let sink = CapturingSink()
+        let monitor = PlaybackIncidentMonitor(hub: DiagnosticsHub(sink: sink, reportingEnabled: { true }))
+
+        monitor.engineFailed(
+            PlaybackEngineFailure(
+                cause: .delivery,
+                message: "The video renderer failed.",
+                detail: PlaybackFailureDetail(
+                    stage: .videoRenderer, domain: "AVFoundationErrorDomain", code: -11800,
+                    underlyingDomain: "NSOSStatusErrorDomain", underlyingCode: -12860
+                ),
+                transport: .urlError(URLError.timedOut.rawValue)
+            ),
+            delivery: .negotiated, next: nil, engine: nil
+        )
+
+        let incident = try #require(sink.incidents.first)
+        #expect(incident.fields["underlyingDomain"] == .string("NSOSStatusErrorDomain"))
+        #expect(incident.fields["underlyingCode"] == .int(-12860))
+    }
+
     @Test func anAbandonedStartSaysWhereItWasHeadedAndWhatArrived() throws {
         let sink = CapturingSink()
         let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
