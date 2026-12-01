@@ -150,6 +150,13 @@ failed. The engine also reports the error at the bottom of its chain, as
 Both stay out of the fingerprint, so an issue keeps its group, and both are
 tags, so `underlyingCode:-12860` finds the reports with one cause.
 
+A read that failed on the network is libavformat's `-5` (EIO) whatever the
+network said. `playback.fallback` and `playback.failed` add the engine's
+record of the answer: the server's status as `httpStatus`, or a URL error as
+`NSURLErrorDomain` and its code underneath, unless the engine named an
+underlying error of its own. So when a refused sign-in, a missing file or a
+lost network ends the ladder early, `playback.failed` says which.
+
 An answer from the server that cannot play is the domain
 `JellyfinError.unplayable.<reason>`, where `UnplayableReason` is a closed
 choice: `noSource` (no file, as for a missing episode), `notAllowed`,
