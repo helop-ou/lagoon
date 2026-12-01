@@ -392,6 +392,17 @@ final class PlaybackIncidentMonitor {
         fields["cause"] = .string(failure.cause == .undecodable ? "undecodable" : "delivery")
         fields["delivery"] = .string(delivery.rawValue)
         fields["from"] = .string(delivery.rawValue)
+        // A failed read is libavformat's EIO, which says nothing of the
+        // network. An underlying error the engine named itself stays.
+        switch failure.transport {
+        case .httpStatus(let status)?:
+            fields["httpStatus"] = .int(status)
+        case .urlError(let code)? where fields["underlyingCode"] == nil:
+            fields["underlyingDomain"] = .string(NSURLErrorDomain)
+            fields["underlyingCode"] = .int(code)
+        default:
+            break
+        }
         if let engine {
             fields.merge(Self.pipelineFields(engine)) { _, new in new }
         }
