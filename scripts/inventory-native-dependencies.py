@@ -38,8 +38,7 @@ def sha256(path):
 
 def output(*args):
     # nm exits 1 on a few members of Rust-built libdovi.a (newer LLVM than
-    # Xcode's nm: "Unknown attribute kind") but still prints the rest. Fail
-    # only when stdout is empty. Otherwise keep the partial output and warn.
+    # Xcode's nm: "Unknown attribute kind") but still prints the rest.
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0:
         if not result.stdout.strip():

@@ -1,4 +1,3 @@
-# See docs/release.md, "Releasing from CI".
 name: Release
 
 on:
@@ -100,7 +99,7 @@ jobs:
           api=https://api.appstoreconnect.apple.com/v1/certificates
           now="$(date +%s)"
 
-          # 1. A login token for Apple's API: a JWT signed with the API key.
+          # A login token for Apple's API: a JWT signed with the API key.
           base64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
           header="$(printf '{"alg":"ES256","kid":"%s","typ":"JWT"}' "$ASC_KEY_ID" | base64url)"
           claims="$(printf '{"iss":"%s","iat":%d,"exp":%d,"aud":"appstoreconnect-v1"}' "$ASC_ISSUER_ID" "$now" $((now + 600)) | base64url)"
@@ -112,7 +111,7 @@ jobs:
             | xxd -r -p | base64url)"
           auth="Authorization: Bearer $header.$claims.$signature"
 
-          # 2. The certificates an API key made, over three hours old, so a run in
+          # The certificates an API key made, over three hours old, so a run in
           # another repository keeps the one it is signing with. They last a year,
           # so the expiry date gives the age.
           if ! list="$(curl -fsS -H "$auth" "$api?filter%5BcertificateType%5D=DEVELOPMENT&limit=200")"; then
@@ -125,7 +124,7 @@ jobs:
             | select((try (.attributes.expirationDate[0:19] + "Z" | fromdateiso8601) catch infinite) < $cutoff)
             | .id' <<< "$list")"
 
-          # 3. Revoke them. Xcode creates a fresh one for this run.
+          # Xcode creates a fresh certificate for this run.
           for id in $old; do
             curl -fsS -X DELETE -H "$auth" "$api/$id" \
               && echo "Revoked $id" \

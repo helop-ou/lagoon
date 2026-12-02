@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 #
-# Strips attribution trailers from the commit message.
-#
-# Lagoon commits carry no Co-Authored-By or tool attribution. Agents and
-# editors add them on their own, so this hook removes them. It covers `-m`,
-# `--amend`, squashes and editor commits; `--no-verify` skips it.
+# Strips the Co-Authored-By and tool attribution trailers that agents and
+# editors add on their own. Lagoon commits carry none.
 #
 # Install:
 #
@@ -15,7 +12,7 @@ set -euo pipefail
 message="${1:-}"
 [ -n "$message" ] && [ -f "$message" ] || exit 0
 
-# Matched case-insensitively at line start; leading whitespace allowed, as in git.
+# Matched case-insensitively at line start, after any leading whitespace, as in git.
 patterns=(
     'co-authored-by:'
     'claude-session:'

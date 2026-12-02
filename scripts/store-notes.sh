@@ -52,15 +52,14 @@ warn() {
     fi
 }
 
-# 1. The build's entry, found by its build number. The heading gives the version.
 entry="$(awk -v build="$build" '
     /^## / { inside = ($0 ~ ("^## [0-9.]+ \\(" build "\\)$")) }
     inside { print }' "$changelog")"
 [[ -n "$entry" ]] || die "no CHANGELOG.md entry for build ${build}"
 version="$(printf '%s\n' "$entry" | sed -n -E '1s/^## ([0-9.]+) .*/\1/p')"
 
-# 2. As plain text, since neither field shows Markdown: the headline, then each
-#    category with its lines. The month goes, as the store dates a version itself.
+# Plain text, since neither field shows Markdown. The month goes, as the store
+# dates a version itself.
 text="$(printf '%s\n' "$entry" \
     | sed -E '1d; /^[A-Z][a-z]+ [0-9]{4}$/d; s/^\*\*(.*)\*\*$/\1/; s/^### //; s/^- /• /' \
     | cat -s | sed -e '1{/^$/d;}')"
@@ -99,9 +98,8 @@ key="${ASC_KEY_PATH/#\~/$HOME}"
 
 base64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
-# One request to Apple's API. Prints the answer, or warns with Apple's reason
-# and fails. Each one signs its own token, as a token lasts minutes and the
-# wait for a build can outlast it.
+# Prints the answer, or warns with Apple's reason and fails. Each call signs
+# its own token, since the wait for a build can outlast one.
 call() {
     local method="$1" path="$2" body="${3:-}" now header claims signature answer status
     path="${path//\[/%5B}"

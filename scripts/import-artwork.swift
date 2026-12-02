@@ -58,7 +58,6 @@ guard let icon = source("icon") ?? source("back") else {
     exit(1)
 }
 
-/// The artwork's corner colour, used to extend it into wider frames.
 let frameColor: NSColor = {
     guard let icon = source("icon") ?? source("back"),
           let tiff = icon.tiffRepresentation,
@@ -91,7 +90,6 @@ func render(width: Int, height: Int, opaque: Bool, _ draw: (CGSize) -> Void) -> 
     return rep.representation(using: .png, properties: [:])!
 }
 
-/// Aspect-fill: cover the frame, crop the overflow, never distort.
 func fill(_ image: NSImage, _ frame: CGSize) {
     let source = image.size
     let scale = max(frame.width / source.width, frame.height / source.height)
@@ -103,8 +101,6 @@ func fill(_ image: NSImage, _ frame: CGSize) {
     )
 }
 
-/// Aspect-fit: show all of it, centred. Keeps a square icon uncropped in the
-/// 5:3 tvOS frame.
 func fit(_ image: NSImage, _ frame: CGSize, inset: CGFloat = 1.0) {
     let source = image.size
     let scale = min(frame.width / source.width, frame.height / source.height) * inset
@@ -174,8 +170,7 @@ func emitStack(_ stack: String, _ w: Int, _ h: Int) {
 emitStack("App Icon", 400, 240)
 emitStack("App Icon - App Store", 1280, 768)
 
-/// Default banner: the icon's mark, clipped to a circle so its rounded-square
-/// edge does not read as a card, beside the wordmark.
+/// Clips the icon to a circle so its rounded-square edge does not read as a card.
 func drawLockup(_ image: NSImage, _ size: CGSize) {
     let mark = size.height * 0.74
     let fontSize = size.height * 0.30
