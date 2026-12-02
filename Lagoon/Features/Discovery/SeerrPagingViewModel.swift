@@ -1,9 +1,6 @@
 import Foundation
 import Observation
 
-/// One page of a Seerr paginated endpoint, generalized over the item type
-/// so `SeerrPagingViewModel` can drive both discovery catalogs and request
-/// lists from the same paging machine.
 struct SeerrPage<Item> {
     let items: [Item]
     let page: Int

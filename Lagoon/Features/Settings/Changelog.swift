@@ -15,16 +15,8 @@ nonisolated struct ChangelogSection: Identifiable, Equatable, Sendable {
     var id: String { category.id }
 }
 
-/// One shipped build.
-///
-/// Curated by hand rather than generated from the commit log: a changelog
-/// answers what changed *for the viewer*, which a few hundred `feat:` and
-/// `fix:` subjects do not. Build numbers are part of the identity because one
+/// One shipped build. Build numbers are part of the identity because one
 /// marketing version spans many builds.
-///
-/// **See docs/release.md, "Version and changelog", before adding an entry.**
-/// The short version: say what changed for someone watching, one line per
-/// thing they would notice, and leave out everything invisible.
 nonisolated struct ChangelogEntry: Identifiable, Equatable, Sendable {
     let version: String
     let build: String
@@ -34,8 +26,7 @@ nonisolated struct ChangelogEntry: Identifiable, Equatable, Sendable {
     let headline: String
     let sections: [ChangelogSection]
 
-    /// Flattened notes retained for release-hygiene checks and callers that
-    /// need to inspect all viewer-visible changes in display order.
+    /// In display order, for the release-hygiene checks.
     var changes: [String] { sections.flatMap(\.changes) }
 
     var id: String { "\(version) (\(build))" }
@@ -62,7 +53,7 @@ nonisolated enum Changelog {
         bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
     }
 
-    /// "0.1 (13)"; the build is dropped when empty or equal to the version.
+    /// "0.1 (13)". The build is dropped when empty or equal to the version.
     /// Not `JellyfinClient.appVersion`, which goes in the auth header as-is.
     static func runningDisplayVersion(from bundle: Bundle = .main) -> String {
         let short = version(from: bundle)
@@ -178,7 +169,6 @@ nonisolated struct ChangelogDocument: Sendable {
     }
 }
 
-/// What's New, opened from Settings, About.
 nonisolated enum WhatsNew {
     /// The running build's notes, or the newest for a build that has none yet.
     static var entry: ChangelogEntry? {

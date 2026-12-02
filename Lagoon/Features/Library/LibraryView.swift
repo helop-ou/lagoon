@@ -131,7 +131,7 @@ struct LibraryView: View {
 
     private var downloadsSubtitle: String {
         let store = DownloadStore.shared
-        // Empty here means the server is unreachable (see `downloadsEntry`).
+        // Empty here means the server is unreachable.
         guard !store.entries.isEmpty else {
             return String(localized: "Available without the server")
         }
@@ -484,7 +484,7 @@ struct LibraryEntryLink: View {
     var body: some View {
         NavigationLink(value: route) {
             HStack(spacing: Metrics.Space.m) {
-                // At accessibility sizes the icon squeezed the title into a mid-word break.
+                // At accessibility sizes the icon squeezes the title into a mid-word break.
                 if !dynamicTypeSize.isAccessibilitySize {
                     Image(systemName: systemImage)
                         .font(.title2)

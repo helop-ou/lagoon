@@ -4,8 +4,8 @@ import Foundation
 /// view so it can be tested.
 ///
 /// One button draws every state. On Apple TV a button that is swapped for
-/// another, or disabled, gives up the focus: after a request it landed on
-/// the tab bar, and Back then left the app.
+/// another, or disabled, gives up the focus: after a request it lands on
+/// the tab bar, and Back then leaves the app.
 nonisolated struct SeerrPrimaryAction: Equatable {
     enum Tap: Equatable {
         /// Says what the status means.

@@ -75,7 +75,6 @@ final class SyncPlayStore {
         errorMessage = nil
         groups = []
         notices = []
-        // Best effort, not awaited.
         if let leaving {
             Task { try? await leaving.syncPlayLeave() }
         }
@@ -168,10 +167,6 @@ final class SyncPlayStore {
         }
     }
 
-    /// Opens the socket, then makes the group's own request (create or
-    /// join) and announces capabilities on success. Shared by `createGroup`
-    /// and `join(groupId:)`, which differ only in the request and what a
-    /// success reports.
     private func connectAndRequest(
         failureMessage: String.LocalizationValue,
         request: (JellyfinClient) async throws -> Void,
@@ -340,8 +335,8 @@ final class SyncPlayStore {
 
     /// Join only once the socket is open: the server announces the join over
     /// the socket at once, and a handshake in flight misses `GroupJoined`
-    /// and `PlayQueue` for good (joining ~50 ms after `connect()` did, on
-    /// 12.0.0). Open means the first `ForceKeepAlive` has landed.
+    /// and `PlayQueue` for good. Open means the first `ForceKeepAlive` has
+    /// landed.
     private func socketReady() async -> Bool {
         guard let socket else { return false }
         let deadline = ContinuousClock.now + .seconds(5)
@@ -381,10 +376,9 @@ final class SyncPlayStore {
         resetMembership(resetSession: true)
     }
 
-    /// Detaches the driver, closes the socket and clock, and clears the
-    /// playback-adjacent state a group leaves behind. `resetSession` is
-    /// false only for the `.left` effect: `SyncPlayGroupSession` already
-    /// reset itself inside `apply(_:)` before emitting that effect.
+    /// `resetSession` is false only for the `.left` effect:
+    /// `SyncPlayGroupSession` already reset itself inside `apply(_:)` before
+    /// emitting that effect.
     private func resetMembership(resetSession: Bool) {
         driver?.detach()
         if resetSession { session.reset() }

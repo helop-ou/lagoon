@@ -49,8 +49,8 @@ private struct DownloadContextMenuItems: View {
         }
     }
 
-    /// Default quality first, as in `DownloadControl`. High and Standard need
-    /// transcode permission. Original needs only download permission.
+    /// High and Standard need transcode permission. Original needs only
+    /// download permission.
     private var qualities: [DownloadQuality] {
         DownloadQuality.ordered(
             default: store.defaultQuality,

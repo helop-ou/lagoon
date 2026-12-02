@@ -3,7 +3,6 @@ import Foundation
 import LagoonEngine
 import os
 
-// The viewer-facing commands: start, pause, resume, delete.
 extension DownloadStore {
     /// Saves the snapshot and artwork, then starts the transfer. `item` must
     /// carry media sources (a detail read does, a rail item does not).
@@ -117,16 +116,11 @@ extension DownloadStore {
         Self.log.info("started \(item.id, privacy: .public) quality \(effectiveQuality.rawValue, privacy: .public)")
     }
 
-    /// How a transfer's download task is created: a fresh request honoring
-    /// the wifi-only setting, or saved resume data.
     private enum TransferSource {
         case request(url: URL, authorization: MediaRequestAuthorization)
         case resumeData(Data)
     }
 
-    /// Creates the transfer's download task, wires its identifying info
-    /// into the task description, marks it started, and begins it. Shared
-    /// by a fresh start and both branches of `resume`.
     private func beginTransfer(
         _ source: TransferSource, itemID: String, fileName: String, accountKey: String, attemptToken: String
     ) {

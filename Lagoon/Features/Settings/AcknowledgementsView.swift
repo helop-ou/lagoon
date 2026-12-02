@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Third-party components, their licences, and trademark notices. Built like
-/// `WhatsNewView` and for the same tvOS reasons. On tvOS the licence text
-/// swaps into the panel with Back beside Done, as there is no navigation stack.
+/// Third-party components, their licences, and trademark notices. On tvOS the
+/// licence text swaps into the panel with Back beside Done, as there is no
+/// navigation stack.
 struct AcknowledgementsView: View {
     @Environment(\.dismiss) private var dismiss
 

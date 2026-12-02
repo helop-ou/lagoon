@@ -272,7 +272,6 @@ struct SeerrMediaDetailView: View {
         )
     }
 
-    /// A pill beside the primary action.
     private func requestMoreSeasonsButton(_ details: SeerrMediaDetails) -> some View {
         Button {
             seasonRequestDetails = details

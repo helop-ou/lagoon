@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// Watched and favourite toggles above the play buttons. State is optimistic.
-/// See `OptimisticToggleState`.
 struct ItemActionRow: View {
     /// What the checkmark acts on: on a series page, the episode Play starts.
     let playedItem: MediaItem
@@ -61,7 +60,6 @@ struct ItemActionRow: View {
             }
         }
         .animation(.easeOut(duration: Motion.fast), value: failureMessage)
-        // A new item drops the local override.
         .onChange(of: playedItem.id) { _, _ in playedState.itemChanged() }
         .onChange(of: favoriteItem.id) { _, _ in favoriteState.itemChanged() }
     }

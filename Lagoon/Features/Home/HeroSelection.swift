@@ -1,8 +1,8 @@
 import Foundation
 
-/// Which items Home's hero shows, from tiers in priority order (see
-/// `HomeViewModel.heroTiers`). The first tier with anything eligible supplies
-/// the whole hero. Tiers are never mixed to reach six.
+/// Which items Home's hero shows, from tiers in priority order. The first
+/// tier with anything eligible supplies the whole hero. Tiers are never mixed
+/// to reach six.
 nonisolated enum HeroSelection {
     static let count = 6
 
@@ -11,7 +11,6 @@ nonisolated enum HeroSelection {
         item.backdropImageTags?.isEmpty == false && item.overview != nil
     }
 
-    /// The first non-empty tier's eligible items, in order, deduplicated.
     static func candidates(from tiers: [[MediaItem]]) -> [MediaItem] {
         for tier in tiers {
             let eligible = unique(tier.filter(isEligible))

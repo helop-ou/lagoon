@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// Play or Resume, From Beginning when there is somewhere to resume, then
-/// the page's own controls, with a caption under Play. Shared by the film
-/// and collection pages.
+/// the page's own controls, with a caption under Play.
 ///
 /// The caption sits under the row on wide layouts and under the pill on a
 /// phone.

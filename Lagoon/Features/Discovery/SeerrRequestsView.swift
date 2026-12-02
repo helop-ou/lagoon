@@ -202,7 +202,6 @@ private struct SeerrRequestCard: View {
         return progress.isImporting ? "square.and.arrow.down" : "arrow.down.circle"
     }
 
-    /// A moving transfer gets the falling arrow.
     private var badgeMotion: SeerrStatusMotion {
         guard request.progress == .processing, request.downloadProgress != nil else {
             return request.progress.motion

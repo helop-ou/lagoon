@@ -40,7 +40,7 @@ struct DownloadControl: View {
             }
         }
         .task(id: item.id) {
-            // The store owns the download permission. See `permitted`.
+            // The store owns the download permission.
             transcodingAllowed = await session.client.canTranscodeForDownload()
         }
         .task(id: item.id) {
@@ -75,7 +75,6 @@ struct DownloadControl: View {
 
     // MARK: - No entry yet
 
-    /// Default first. Transcode qualities only when the account may transcode.
     private var orderedQualities: [DownloadQuality] {
         DownloadQuality.ordered(default: store.defaultQuality, transcodingAllowed: transcodingAllowed == true)
     }

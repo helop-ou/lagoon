@@ -5,7 +5,7 @@ nonisolated struct CollectionShelfItem: Identifiable, Equatable {
     var id: String { collection.id }
     let collection: MediaItem
     let titleCount: Int
-    /// The collection's own artwork, or a title's from inside (see `artworkSource`).
+    /// The collection's own artwork, or a title's from inside.
     let artwork: MediaItem?
 
     var name: String { collection.name ?? "" }
@@ -14,8 +14,7 @@ nonisolated struct CollectionShelfItem: Identifiable, Equatable {
 /// Which collections get a card, in what order, and with what artwork.
 ///
 /// Most collections are stubs: Jellyfin creates one per franchise as soon as
-/// you own one film in it (173 on the reference library, 18 with more than
-/// one title). These rules filter that down.
+/// you own one film in it. These rules filter that down.
 nonisolated enum CollectionShelf {
     /// Persisted per account. Renaming would re-enable a hidden row.
     static let rowID = "lagoon.collections"
@@ -104,7 +103,7 @@ nonisolated enum PlaylistShelf {
     /// Persisted per account. Renaming would re-enable a hidden row.
     static let rowID = "lagoon.playlists"
 
-    /// Home's row and the Library page. Nil when the list request fails.
+    /// Nil when the list request fails.
     @MainActor
     static func load(client: JellyfinClient, limit: Int? = nil) async -> [CollectionShelfItem]? {
         guard let fetched = try? await client.playlists() else { return nil }
@@ -191,9 +190,9 @@ struct CollectionCard: View {
     }
 }
 
-/// A landscape shelf card's artwork: the item's own image, or — with none —
-/// a gradient picked deterministically from its name, so a shelf of
-/// unillustrated genres or collections doesn't read as identical grey tiles.
+/// A landscape shelf card's artwork: the item's own image, or a gradient
+/// picked deterministically from its name, so a shelf of unillustrated
+/// genres or collections doesn't read as identical grey tiles.
 struct NamedArtworkBackground: View {
     let name: String
     let artwork: MediaItem?
@@ -221,7 +220,6 @@ struct NamedArtworkBackground: View {
         }
     }
 
-    /// No artwork anywhere: a gradient picked from the name, not plain grey.
     private var fallbackGradient: some View {
         let palettes: [(Color, Color)] = [
             (Theme.accent.opacity(0.9), Theme.ground),

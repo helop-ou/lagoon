@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 
-/// Who a person page is about.
 nonisolated enum PersonPageSubject: Hashable {
     /// Someone in a library title's cast.
     case library(Person)

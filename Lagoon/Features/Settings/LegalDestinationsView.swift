@@ -130,7 +130,6 @@ struct LegalAddressSheet: View {
             Text(address.title)
                 .font(.title3.bold())
 
-            // The code to scan, with the address to type as a fallback.
             QRCodeView(text: address.url.absoluteString)
 
             Text(LegalDestinations.displayAddress(address.url))
@@ -169,7 +168,7 @@ struct AboutLagoonSheet: View {
     #if os(tvOS)
     private var tvBody: some View {
         // The changelog's panel shape: title, scrolling content, Done. No
-        // NavigationStack — see `AcknowledgementsView`.
+        // NavigationStack, as in `AcknowledgementsView`.
         TVModalPanel(title: Text("About Lagoon")) {
             VStack(alignment: .leading, spacing: Metrics.Space.xxl) {
                 TVSettingsSection("Application") {

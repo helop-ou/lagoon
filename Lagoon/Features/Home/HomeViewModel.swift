@@ -47,10 +47,8 @@ final class HomeViewModel {
     /// playlist, by title id.
     private(set) var queueContexts: [String: QueueContext] = [:]
 
-    /// Labels for those titles' cards.
     var queueLabels: [String: String] { queueContexts.mapValues(\.label) }
 
-    /// A title that continues a list plays the list from it.
     func playerItem(for item: MediaItem) -> PlayerItem {
         queueContexts[item.id].map { PlayerItem(list: $0.list) } ?? PlayerItem(media: item)
     }
@@ -408,12 +406,11 @@ final class HomeViewModel {
         let previousByID = Dictionary(uniqueKeysWithValues: latestRails.map { ($0.id, $0) })
         latestRails = libraries.compactMap { freshByID[$0.id] ?? previousByID[$0.id] }
 
-        // Keep the hero's order, with fresh records and vacancies filled.
         heroItems = HeroSelection.refreshed(current: heroItems, tiers: heroTiers)
     }
 
-    /// Hero sources in priority order. See `HeroSelection`. No collections:
-    /// the hero routes to an item, not a collection page.
+    /// Hero sources in priority order. No collections: the hero routes to an
+    /// item, not a collection page.
     private var heroTiers: [[MediaItem]] {
         [
             latestRails.flatMap(\.items),
@@ -698,7 +695,6 @@ final class HomeViewModel {
         )
     }
 
-    /// The Playlists row. See `PlaylistShelf.load`.
     private func loadPlaylists(client: JellyfinClient, generation: Int) async {
         let identity = client.sessionIdentity
         guard let shelf = await PlaylistShelf.load(client: client, limit: CollectionShelf.maximumVisible),
@@ -764,7 +760,7 @@ final class HomeViewModel {
     }
 
     /// "Because You Watched X". Tries seeds most recent first, skipping ones
-    /// too short to count (see `minimumSeedRuntime`). The first full rail wins.
+    /// too short to count. The first full rail wins.
     private func similarRail(seeds: [MediaItem], client: JellyfinClient) async -> LibraryRail? {
         let identity = client.sessionIdentity
         let candidates = seeds

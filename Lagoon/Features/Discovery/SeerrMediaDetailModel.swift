@@ -28,7 +28,6 @@ final class SeerrMediaDetailModel {
             if !isRefresh { isLoading = false }
         }
         do {
-            // Static metadata: the live refresh leaves recommendations alone.
             async let loadedRecommendations: [SeerrDiscoverResult]? = isRefresh
                 ? nil
                 : (try? await client.recommendations(id: mediaID, mediaType: mediaType))?.results

@@ -3,7 +3,6 @@ import Foundation
 import LagoonEngine
 import os
 
-// Directories, manifest persistence and artwork files.
 extension DownloadStore {
     /// Persists the active account's manifest. Does not rebuild the artwork
     /// index, which is too costly per progress save: callers that add,
@@ -101,11 +100,9 @@ extension DownloadStore {
         saveManifest(manifest, at: manifestURL)
     }
 
-    /// Mutates the given account's manifest and persists the change: the
-    /// live manifest and `save()` when it is the active account, otherwise
-    /// the stored one via `withStoredManifest`. A background delegate report
-    /// can outlive an account switch, so it always routes through here
-    /// rather than assuming `self.manifest` is still the right one.
+    /// Persists the change too. A background delegate report can outlive an
+    /// account switch, so it routes through here, never straight to
+    /// `self.manifest`.
     func withManifest(atAccountKey key: String, _ mutate: (inout DownloadManifest, URL?) -> Void) {
         if key == accountKey {
             mutate(&manifest, accountDirectory)
