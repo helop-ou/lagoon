@@ -20,7 +20,7 @@ guide is right and this file needs fixing.
 
 | Guide | Owns |
 | --- | --- |
-| [Coding standards](docs/standards.md) | Folder structure, Observation and `MainActor` rules, boundaries, review and verification |
+| [Coding standards](docs/standards.md) | Folder structure, Observation and `MainActor` rules, boundaries, comments, review and verification |
 | [Architecture](docs/architecture.md) | Ownership, navigation, refresh and invalidation, the tvOS focus invariants |
 | [Design system](docs/design-system.md) | Tokens, brand colors, native controls, focus, image loading |
 | [Jellyfin API](docs/jellyfin-api.md) | Authentication, endpoints, wire formats, decoding rules, server compatibility |
