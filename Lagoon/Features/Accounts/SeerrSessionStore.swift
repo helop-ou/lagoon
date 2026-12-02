@@ -54,7 +54,7 @@ final class SeerrSessionStore {
 
     #if DEBUG
     /// Regression lane: a fixture Seerr address from the launch environment,
-    /// like `LAGOON_REGRESSION_*`. Never in a shipping build.
+    /// like `LAGOON_REGRESSION_*`.
     private static func developmentPairing(for account: StoredAccount?) -> String? {
         let environment = ProcessInfo.processInfo.environment
         guard let host = environment["LAGOON_SEERR_PAIRED_HOST"]?.lowercased(),

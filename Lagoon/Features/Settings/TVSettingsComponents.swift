@@ -119,9 +119,7 @@ struct TVSettingsRowLabel: View {
     enum Accessory {
         /// A plain row, or a button that acts.
         case none
-        /// Pushes a page.
         case navigation
-        /// Opens a pull-down menu.
         case menu
     }
 
@@ -241,7 +239,6 @@ struct TVSettingsMenuPicker<Value: Hashable>: View {
 }
 
 extension TVSettingsMenuPicker where Value: CaseIterable {
-    /// One option per case, titled by `optionTitle`.
     init(
         title: LocalizedStringKey,
         accessibilityIdentifier: String,

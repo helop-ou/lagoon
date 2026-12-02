@@ -18,7 +18,6 @@ nonisolated enum HomeRowKind: Equatable {
     case curated
     case plugin(section: String)
 
-    /// Every native row Home draws, by id.
     static let native: [String: HomeRowKind] = [
         HomeRowID.continueWatching: .continueWatching,
         HomeRowID.nextUp: .nextUp,

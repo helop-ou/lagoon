@@ -1,7 +1,6 @@
 import SwiftUI
 
 #if os(iOS)
-/// Default quality, Wi-Fi only, storage used, and delete all.
 struct DownloadsSettingsView: View {
     private var store: DownloadStore { .shared }
 

@@ -54,8 +54,8 @@ extension DownloadStore {
 
     // MARK: - Reconciliation
 
-    /// After a relaunch or account switch. See `DownloadManifest.reconcile`.
-    /// Guards against a second switch finishing first while this awaits.
+    /// After a relaunch or account switch. Guards against a second switch
+    /// finishing first while this awaits.
     func reconcileLiveTasks(accountKey: String) {
         let generation = accountGeneration
         Task { @MainActor in

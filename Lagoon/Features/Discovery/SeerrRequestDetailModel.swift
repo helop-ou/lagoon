@@ -13,7 +13,7 @@ final class SeerrRequestDetailModel {
     private(set) var isLoading = true
     var errorMessage: String?
     /// Not `details == nil`: a request without a TMDB id never has details,
-    /// and that check showed the error state on every failed poll.
+    /// so every failed poll would show the error state.
     private(set) var hasLoadedOnce = false
     private var didResolveQualityProfile = false
     private var didResolveAvailableMedia = false

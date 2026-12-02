@@ -39,7 +39,6 @@ struct HomeView: View {
                         // Shown only while in a group whose player is closed.
                         WatchTogetherHomeCard()
 
-                        // Order and visibility: `HomeSectionPreferenceResolver`.
                         ForEach(rowOrder, id: \.self) { id in
                             row(id)
                         }
@@ -205,7 +204,6 @@ struct HomeView: View {
         }
     }
 
-    /// Recently Added rails for one library kind.
     @ViewBuilder
     private func recentlyAddedRails(collectionType: String) -> some View {
         let rails = viewModel.latestRails.filter { $0.collectionType == collectionType }

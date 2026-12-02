@@ -262,9 +262,8 @@ final class DownloadStore {
     }
 
     /// The quality after `DownloadQuality.effective`'s downgrade, the
-    /// runtime it was sized against, and its estimated bytes. `estimate`
-    /// (the quality picker) and `start` (which must act on the same
-    /// quality it estimated) both go through this, so they can't disagree.
+    /// runtime it was sized against, and its estimated bytes. `estimate` and
+    /// `start` both go through this, so they act on the same quality.
     static func effectiveDownload(
         for item: MediaItem, source: MediaSource, quality: DownloadQuality
     ) -> (quality: DownloadQuality, runTimeTicks: Int64?, estimatedBytes: Int64?) {
@@ -282,7 +281,7 @@ final class DownloadStore {
         case noSpace
         case unsupportedItem
         /// The server's proxy redirects the download to another host, which
-        /// would receive its headers. See `DownloadRedirectCheck`.
+        /// would receive its headers.
         case redirectedOffServer
         case serverUnreachable
     }

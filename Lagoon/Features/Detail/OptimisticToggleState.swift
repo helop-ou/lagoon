@@ -8,8 +8,6 @@ import Foundation
 ///   from other clients show. If the re-fetch failed, the override stays.
 /// - **A press during a request** is dropped, so overlapping requests cannot
 ///   leave icon and server disagreeing.
-///
-/// Pinned in `OptimisticToggleStateTests`.
 nonisolated struct OptimisticToggleState: Equatable, Sendable {
     /// The viewer's value, shown until refused or re-read after acceptance.
     private(set) var override: Bool?

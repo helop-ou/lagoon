@@ -65,9 +65,8 @@ struct CollectionDetailView: View {
     @State private var viewModel = CollectionDetailViewModel()
     @State private var playerItem: PlayerItem?
     #if os(tvOS)
-    /// tvOS left focus on the tab bar after the player closed from this
-    /// page, where the shared reset does not reach the actions. The film
-    /// page does not need it. Claimed back explicitly.
+    /// tvOS leaves focus on the tab bar after the player closes from this
+    /// page, where the shared reset does not reach the actions.
     @FocusState private var actionsFocused: Bool
     #endif
 

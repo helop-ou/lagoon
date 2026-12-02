@@ -23,7 +23,6 @@ private final class DiscoverViewModel {
     private func loadPage(client: SeerrClient) async {
         errorMessage = nil
 
-        // The server's own arrangement, else Jellyseerr's default order.
         if let sliders = try? await client.discoverSliders() {
             guard !Task.isCancelled else { return }
             rows = SeerrDiscoverLayout.rows(for: sliders)
@@ -138,8 +137,6 @@ struct DiscoverView: View {
             refreshGeneration &+= 1
             await viewModel.load(client: seerr.client)
         }
-        // Signs in to Seerr with the Jellyfin session, no password. Silent
-        // when there is nothing to do. One attempt per activation.
         .task(id: "seerr-auto-signin:\(seerr.configuredURL?.absoluteString ?? "")") {
             await seerr.signInUsingJellyfinIfNeeded(session.client)
         }

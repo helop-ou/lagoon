@@ -62,7 +62,6 @@ nonisolated enum GenreShelfResolver {
         return byKey.values
             // Drops stale catalogue genres with no items in the sample.
             .filter { $0.itemCount > 0 }
-            // Best represented first, name breaking ties.
             .sorted {
                 if $0.itemCount != $1.itemCount { return $0.itemCount > $1.itemCount }
                 return $0.name.localizedStandardCompare($1.name) == .orderedAscending

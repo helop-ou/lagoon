@@ -299,7 +299,6 @@ struct SetupSubtitleLookStepView: View {
 struct SetupReportsStepView: View {
     @AppStorage private var sendsReports: Bool
 
-    /// The app's own settings, unless a test brings its own.
     init(defaults: UserDefaults = .standard) {
         _sendsReports = AppStorage(
             wrappedValue: DiagnosticsPreference.defaultReportingEnabled,
@@ -319,7 +318,6 @@ struct SetupReportsStepView: View {
 
 // MARK: - Rows
 
-/// One entry of a setup choice.
 struct SetupOption<Value: Hashable>: Identifiable {
     let value: Value
     let title: String

@@ -12,7 +12,7 @@ struct ProfileButton: View {
     /// offset is lost, as with Refresh.
     let isAvailable: Bool
     nonisolated let moveDownAction: (@MainActor @Sendable () -> Void)?
-    /// Left, to Refresh beside it. See `TopChromeButton.moveLeftAction`.
+    /// Left, to Refresh beside it.
     nonisolated let moveLeftAction: (@MainActor @Sendable () -> Void)?
     let action: @MainActor () -> Void
     @State private var allowsFocus = false

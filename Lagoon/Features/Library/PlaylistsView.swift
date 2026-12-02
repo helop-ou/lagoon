@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Every video playlist, opened from Library. Each card opens the playlist's
-/// page.
+/// Every video playlist, opened from Library.
 struct PlaylistsView: View {
     @Environment(SessionStore.self) private var session
     @Environment(ServerSyncState.self) private var serverSync

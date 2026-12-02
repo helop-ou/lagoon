@@ -52,7 +52,6 @@ struct WatchTogetherSheet: View {
         // list would resize a fitted panel under focus.
         TVModalPanel(
             title: Text("Watch Together"),
-            // The explainer hides once joined.
             subtitle: syncPlay.isJoined ? nil : Self.explainer,
             doneIdentifier: "watchTogether.close"
         ) {
@@ -107,8 +106,6 @@ struct WatchTogetherSheet: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("watchTogether.currentGroup")
 
-            // A creator can get an empty participant list and no
-            // `UserJoined`, so empty still means "you".
             if syncPlay.session.participants.isEmpty {
                 Text(SyncPlayStateCopy.noOtherParticipants)
                     .font(.callout)

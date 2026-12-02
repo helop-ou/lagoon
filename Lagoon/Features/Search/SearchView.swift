@@ -302,7 +302,6 @@ struct SearchView: View {
         }
     }
 
-    /// Seerr's person results, which open their person page.
     @ViewBuilder
     private var seerrPeopleSection: some View {
         if seerr.isConnected {

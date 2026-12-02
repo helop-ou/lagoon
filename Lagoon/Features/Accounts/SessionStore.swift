@@ -265,7 +265,6 @@ final class SessionStore {
         stores.topShelf?.clear()
         client.clearSession()
         guard !activate(account) else { return }
-        // Token gone: sign in again to that server.
         beginReauthentication(account)
     }
 
@@ -355,7 +354,6 @@ final class SessionStore {
 
     func remove(_ account: StoredAccount) throws {
         localData.beginRemoval(accountID: account.id)
-        // Downloads are iOS only.
         #if os(iOS)
         stores.downloads.removeAll(forAccountKey: DownloadStore.accountKey(for: account.id))
         #endif

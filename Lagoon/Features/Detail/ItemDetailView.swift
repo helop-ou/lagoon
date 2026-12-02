@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Detail page for playable items — movies and standalone episodes.
+/// Detail page for playable items: movies and standalone episodes.
 struct ItemDetailView: View {
     let item: MediaItem
 

@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// A cast or crew member's page: who they are, what in the library credits
-/// them and, with Seerr connected, the rest of their TMDB career. Opened
-/// from a detail page's cast strip or a Seerr person result.
+/// them and, with Seerr connected, the rest of their TMDB career.
 struct PersonDetailView: View {
     let subject: PersonPageSubject
 
@@ -152,9 +151,9 @@ struct PersonDetailView: View {
 
     // MARK: TMDB
 
-    /// A library person's page shows the rail only when it has titles, so
-    /// without Seerr it reads as before. A TMDB person's page always has the
-    /// section: it may be all there is to focus.
+    /// A library person's page shows the rail only when it has titles. A
+    /// TMDB person's page always has the section: it may be all there is to
+    /// focus.
     @ViewBuilder
     private var tmdbTitles: some View {
         let title = String(localized: "More from TMDB")
@@ -282,7 +281,6 @@ extension PersonDetails {
         )
     }
 
-    /// The biography split at its line breaks, blank lines dropped.
     static func paragraphs(of overview: String?) -> [String] {
         (overview ?? "")
             .split(whereSeparator: \.isNewline)

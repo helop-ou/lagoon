@@ -87,7 +87,6 @@ struct JellyfishSwimLayer: View {
 
     var body: some View {
         if reduceMotion {
-            // Reduce Motion: show the artwork still.
             VStack {
                 Spacer()
                 HStack {
