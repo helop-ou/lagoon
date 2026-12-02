@@ -1,9 +1,6 @@
 #if os(iOS)
 import XCTest
 
-/// The iOS touch gestures: tap toggles the transport, double-tap either
-/// half seeks ±10 s, and the centre play/pause/skip cluster
-/// (`PlayerTouchTransportCluster`).
 final class TouchPlayerUITests: PlayerUITestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false

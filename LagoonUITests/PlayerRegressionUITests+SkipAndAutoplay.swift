@@ -385,8 +385,6 @@ extension PlayerRegressionUITests {
         return (app, first)
     }
 
-    /// Polls until another item is ready, noting whether the surface vanished
-    /// and whether the card came back on the first item after going away.
     private func waitForAutoplaySuccessor(
         in app: XCUIApplication,
         after first: RegressionState,

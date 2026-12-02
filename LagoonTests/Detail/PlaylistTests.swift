@@ -22,7 +22,7 @@ struct PlaylistTests {
     }
 
     @Test func aTitleListedTwicePlaysTwice() throws {
-        // As jaflix (Jellyfin 12.2) answered `Playlists/{id}/Items`.
+        // As Jellyfin 12.2 answers `Playlists/{id}/Items`.
         let entries = try [
             #"{"Id":"cars","Name":"Cars","Type":"Movie","PlaylistItemId":"cars","UserData":{"Played":true}}"#,
             #"{"Id":"ep","Name":"1:23:45","Type":"Episode","PlaylistItemId":"ep","UserData":{"Played":false}}"#,

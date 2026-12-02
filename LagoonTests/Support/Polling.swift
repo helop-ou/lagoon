@@ -1,17 +1,13 @@
 import Foundation
 
-/// Shared poll-until-true loop for async test conditions. Every caller keeps
-/// its own poll interval and on-timeout behavior (silent return,
-/// `Issue.record`, or `#require`). This owns only the waiting loop, so those
-/// behaviors stay exactly where each test expects them.
+/// Owns only the waiting loop. Each caller keeps its own on-timeout behavior
+/// (silent return, `Issue.record`, or `#require`).
 enum Polling {
     /// Every caller waits for something that should happen, and a loaded CI
     /// runner can take many times longer than a Mac.
     static let minimumTimeout: Duration = .seconds(30)
 
-    /// Polls a main-actor condition, for the common case of watching
-    /// `@MainActor` model state. A `nil` `pollInterval` yields between checks
-    /// instead of sleeping, for tests that don't drive a clock of their own.
+    /// A `nil` `pollInterval` yields between checks instead of sleeping.
     @MainActor
     static func untilMainActor(
         timeout: Duration,
@@ -28,8 +24,6 @@ enum Polling {
         }
     }
 
-    /// Nonisolated counterpart for conditions backed by thread-safe
-    /// (lock-protected) state rather than main-actor state.
     static func until(
         timeout: Duration,
         pollInterval: Duration? = nil,

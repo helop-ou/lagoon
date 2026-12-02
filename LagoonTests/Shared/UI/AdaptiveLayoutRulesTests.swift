@@ -32,8 +32,6 @@ struct AdaptiveLayoutRulesTests {
         return files
     }
 
-    /// The body of each `ToolbarItem` and `ToolbarItemGroup`, up to its
-    /// closing brace.
     private func toolbarItems(in text: String) -> [Substring] {
         var items: [Substring] = []
         var searchStart = text.startIndex

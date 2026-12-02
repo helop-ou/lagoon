@@ -2,8 +2,8 @@ import Foundation
 @testable import Lagoon
 import Testing
 
-/// On an Apple TV a title started about half a second into a three second
-/// display mode switch, and its first seconds played on a black panel.
+/// An Apple TV display mode switch takes about three seconds, and a title
+/// that starts during it plays its first seconds on a black panel.
 struct DisplaySwitchWaitTests {
     private typealias State = DisplaySwitchWait.State
 

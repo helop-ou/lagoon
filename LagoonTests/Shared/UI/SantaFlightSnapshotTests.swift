@@ -2,8 +2,6 @@ import SwiftUI
 import Testing
 @testable import Lagoon
 
-/// Santa's sleigh at one moment over a winter page: the team in gold, the
-/// driver in red, the lead's red nose and the dust behind them.
 @Suite("Santa's sleigh snapshots", .serialized)
 @MainActor
 struct SantaFlightSnapshotTests {

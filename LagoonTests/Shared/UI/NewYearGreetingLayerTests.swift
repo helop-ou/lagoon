@@ -49,7 +49,6 @@ struct NewYearGreetingLayerTests {
         #expect(abs(title.maxY + Metrics.Space.s - row.minY) < 0.5)
         // The pair is about the greeting's middle.
         #expect(abs((title.minY + row.maxY) / 2 - Self.page.height * NewYearGreeting.height) < 0.5)
-        // The band of light is held to the numerals.
         let shine = try #require(view.shineLayer)
         #expect(abs(shine.frame.minX - row.minX) < 0.5 && abs(shine.frame.width - row.width) < 0.5)
         #expect(shine.mask?.sublayers?.count == 4)
@@ -68,7 +67,6 @@ struct NewYearGreetingLayerTests {
                 #expect(fade[step] == NewYearGreeting.rise(since: since, at: times[step], over: NewYearGreeting.numeralRise))
                 #expect(pop[step] == NewYearGreeting.pop(since: since, at: times[step]))
             }
-            // Past full size on the way in, then settled at it.
             #expect((pop.max() ?? 0) > 1.05)
             #expect(abs((pop.last ?? 0) - 1) < 0.001)
             arrivals.append(times[fade.firstIndex { $0 > 0 } ?? 0])

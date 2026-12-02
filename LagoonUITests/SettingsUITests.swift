@@ -147,8 +147,8 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["About"].waitForExistence(timeout: 5))
         goBack(to: "Settings", in: app)
         openCategory("appearance", title: "Appearance", in: app)
-        // Screenshot the theme after the round trip, then restore the default.
         attachFullScreenshot(named: "baby-pink-appearance-return")
+        // Restores the default theme.
         app.staticTexts["Lagoon"].firstMatch.tap()
     }
 

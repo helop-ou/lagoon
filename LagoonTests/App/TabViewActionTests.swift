@@ -1,7 +1,6 @@
 import Testing
 @testable import Lagoon
 
-/// What a screen is handed to ask the tab view for something.
 @Suite("Tab view actions")
 @MainActor
 struct TabViewActionTests {

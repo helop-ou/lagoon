@@ -1,8 +1,6 @@
 import Testing
 @testable import Lagoon
 
-/// A classified stretch of a title: which positions it holds, which kinds a
-/// viewer can skip, and the server strings its kinds are read from.
 @Suite("Media segment")
 struct MediaSegmentTests {
     @Test func aSegmentHoldsItsStartButNotItsEnd() {

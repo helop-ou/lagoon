@@ -3,8 +3,8 @@ import SwiftUI
 import Testing
 @testable import Lagoon
 
-/// The entries and controls above the Library's grid. On an iPad they once
-/// ran edge to edge, as the phone's do.
+/// The entries and controls above the Library's grid. On an iPad they must
+/// not run edge to edge, as the phone's do.
 @Suite("Library header snapshots", .serialized)
 @MainActor
 struct LibraryHeaderSnapshotTests {

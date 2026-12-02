@@ -15,7 +15,6 @@ struct SyncPlayEndpointTests {
         return StubURLProtocol.makeJellyfinClient(host: Self.host, deviceId: "syncplay-endpoint-tests")
     }
 
-    /// The method, path and parsed body of the last request.
     private func sent() throws -> (method: String?, path: String?, body: NSDictionary?) {
         let request = try #require(StubURLProtocol.requests(host: Self.host).last)
         let body = try request.httpBody.flatMap { $0.isEmpty ? nil : try JSONSerialization.jsonObject(with: $0) as? NSDictionary }

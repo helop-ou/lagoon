@@ -37,8 +37,7 @@ extension PlayerRegressionUITests {
         XCTAssertTrue(whatsNewButton.waitForExistence(timeout: 5), "Menu should close the sheet")
     }
 
-    /// Picks a theme, then navigates browse and settings. Screenshots wait
-    /// for the bloom to end so they show the settled palette.
+    /// Screenshots wait for the bloom to end so they show the settled palette.
     func testBabyPinkThemeFocusBrowseAndWhatsNewNavigation() {
         let app = XCUIApplication.regression(extra: ["-debug.settingsRegression", "YES"])
         app.launch()

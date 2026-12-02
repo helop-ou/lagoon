@@ -2,8 +2,6 @@ import SwiftUI
 import Testing
 @testable import Lagoon
 
-/// The servers that answered the local network search, in each state the
-/// connect screen shows them.
 @Suite("Discovered server snapshots", .serialized)
 @MainActor
 struct DiscoveredServerSnapshotTests {

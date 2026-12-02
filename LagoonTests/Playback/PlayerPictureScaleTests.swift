@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// Fit and fill in the touch player: when fill is on offer, how the picture
-/// follows a pinch and where it settles, and what the toolbar button says.
 @Suite("Player picture scale")
 struct PlayerPictureScaleTests {
     private let hd = CGSize(width: 1_920, height: 1_080)
@@ -33,7 +31,6 @@ struct PlayerPictureScaleTests {
     @Test func fillIsOnOfferWhereItChangesThePictureAndKeepsMostOfIt() {
         #expect(PlayerPictureScale.canFill(video: hd, surface: phone))
         #expect(PlayerPictureScale.canFill(video: scope, surface: tablet))
-        // The same shape: nothing would move.
         #expect(!PlayerPictureScale.canFill(video: hd, surface: sameShape))
         // Half a percent apart is the same shape to the eye.
         #expect(!PlayerPictureScale.canFill(video: hd, surface: CGSize(width: 1_286, height: 720)))
@@ -92,7 +89,6 @@ struct PlayerPictureScaleTests {
         // A fifth of what was asked beyond the end.
         #expect(abs(pinch.magnification(pinch: 0.9) - 0.98) < 0.0001)
         #expect(abs(pinch.magnification(pinch: filled + 0.1) - (filled + 0.02)) < 0.0001)
-        // And never more than the cap, however far the fingers go.
         #expect(abs(pinch.magnification(pinch: 0.2) - (1 - PlayerPicturePinch.maximumGive)) < 0.0001)
         #expect(abs(pinch.magnification(pinch: 5) - (filled + PlayerPicturePinch.maximumGive)) < 0.0001)
     }
@@ -103,7 +99,6 @@ struct PlayerPictureScaleTests {
         #expect(fromFit.settled(pinch: 1 + span * 0.2) == .fit)
         #expect(fromFit.settled(pinch: 1 + span * 0.4) == .fill)
         #expect(fromFit.settled(pinch: 3) == .fill)
-        // Pinching in from fit is still fit.
         #expect(fromFit.settled(pinch: 0.5) == .fit)
 
         let fromFill = try #require(PlayerPicturePinch(start: .fill, video: hd, surface: phone))

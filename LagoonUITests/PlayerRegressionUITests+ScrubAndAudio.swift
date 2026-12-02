@@ -61,8 +61,6 @@ extension PlayerRegressionUITests {
         exerciseSubtitles(in: app)
     }
 
-    /// Drives the viewer's route: down into the panel, across to Video,
-    /// down onto the speed steppers.
     func testPlaybackSpeedIsChosenFromTheVideoTab() throws {
         let app = launchPlayer(title: "The Great Train Robbery", simulatorTranscode: false)
         try requireRegressionFixture(in: app)
@@ -107,7 +105,6 @@ extension PlayerRegressionUITests {
         let raised = waitForState(in: app, timeout: 8) { $0.string("rate") == "1.25" }
         XCTAssertEqual(raised.string("rate"), "1.25", "plus should step past the default")
 
-        // After Menu closes the panel, the arrows must scrub again.
         remote.press(.menu)
         waitForState(in: app, timeout: 5) { $0.int("panel") == 0 }
         remote.press(.right)
@@ -445,14 +442,9 @@ extension PlayerRegressionUITests {
         XCTAssertEqual(recovered.int("audioHeld"), 0)
     }
 
-    /// An HLS fragment's `mdat` holds all its video, then all its audio. A
-    /// demuxer that stops at the decoded video limit reaches the audio late
-    /// and starves the renderer once per fragment (see the engine's
-    /// docs/reference/queues-and-renderers.md, "HLS packet order and the
-    /// video intake").
-    /// Read-ahead video parks in an intake queue so the demuxer reaches the
-    /// audio. Forces the remux rung, then checks 40 s of playback stays
-    /// inside both bounds with no new dry episode, stall or reprime.
+    /// An HLS fragment's `mdat` holds all its video, then all its audio, so a
+    /// demuxer that stops at the decoded video limit starves the renderer once
+    /// per fragment. Read-ahead video parks in an intake queue instead.
     func testForcedRemuxKeepsAudioFedWithinTheIntakeBound() throws {
         // Mirrors `DemuxBackpressurePolicy.uncachedVideoIntakeHardLimit`: a
         // remux has no cache, so it reads 30 s ahead under that limit. The UI

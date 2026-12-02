@@ -17,9 +17,6 @@ struct PlayerEngineRefTests {
         var isAttached: Bool { _engine.isAttached }
     }
 
-    // The memberwise initializer still takes the engine directly, which keeps
-    // `CustomPlayerView(engine:)` call sites unchanged. The tests below use it.
-
     @Test func attachedEngineReadsThroughToTheOwner() {
         let engine = TestEngine()
         let standIn = ChromeStandIn(engine: engine)
@@ -48,7 +45,6 @@ struct PlayerEngineRefTests {
     }
 }
 
-/// Minimal `PlayerEngine` conformance, shaped like `DetachedPlayerEngine`.
 @Observable
 private final class TestEngine: PlayerEngine {
     var timePosition: Double = 0

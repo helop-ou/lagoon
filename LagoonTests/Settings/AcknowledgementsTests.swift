@@ -6,8 +6,6 @@ import lcms2
 import Testing
 @testable import Lagoon
 
-/// Every bundled licence resolves, every binary target the engine links has
-/// an entry, and the trademark notice names the marks it disclaims.
 @Suite("Acknowledgements", .serialized)
 struct AcknowledgementsTests {
     @Test func everyComponentsLicenseTextResolvesAndNamesItsCopyrightHolder() throws {

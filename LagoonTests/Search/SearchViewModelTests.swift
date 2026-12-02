@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// Library search as typed: the pause before a query runs, which query owns
-/// the screen, and what a failure shows.
 @Suite("Library search", .serialized)
 @MainActor
 struct SearchViewModelTests {

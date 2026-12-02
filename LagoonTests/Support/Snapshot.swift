@@ -2,7 +2,6 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// See docs/design-system.md, "Snapshot tests".
 @MainActor
 enum Snapshot {
     static let scale: CGFloat = 1

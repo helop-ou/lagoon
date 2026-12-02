@@ -90,15 +90,14 @@ struct PlaybackFallbackTests {
             allowVideoStreamCopy: true,
             allowAudioStreamCopy: true
         ))
-        // Remux: refuse direct play only.
         #expect(PlaybackDelivery.remux.flags == PlaybackDeliveryFlags(
             enableDirectPlay: false,
             enableDirectStream: true,
             allowVideoStreamCopy: true,
             allowAudioStreamCopy: true
         ))
-        // Transcode: refuse video copy too, or the server copies the bitstream
-        // that just failed. Audio copy stays. Bad audio never reaches the ladder.
+        // Video copy is refused too, or the server copies the bitstream that
+        // just failed. Bad audio never reaches the ladder, so audio copy stays.
         #expect(PlaybackDelivery.transcode.flags == PlaybackDeliveryFlags(
             enableDirectPlay: false,
             enableDirectStream: false,
@@ -210,7 +209,6 @@ struct PlaybackFallbackTests {
 
     // MARK: - The rung that re-encodes
 
-    /// The bound the transcode rung carries, or nil where it carries none.
     private func hdBound(
         _ profile: DeviceProfile.Profile,
         codec: String
@@ -223,7 +221,7 @@ struct PlaybackFallbackTests {
     }
 
     /// Unbounded, the transcode rung asks for 4K at 120 Mbps, which the
-    /// reference server encodes at 9.5 fps for a 30 fps source.
+    /// reference server cannot encode in real time.
     @Test func theTranscodeRungAsksForSomethingAnEncoderCanKeepUpWith() {
         let bounded = DeviceProfile.boundedForRealtimeTranscode(DeviceProfile.everything)
         #expect(bounded.maxStreamingBitrate == DeviceProfile.realtimeTranscodeBitrateCeiling)
@@ -269,7 +267,7 @@ struct PlaybackFallbackTests {
     }
 
     @Test func dolbyVisionOutsideTheSpecDirectPlaysOnlyOverAPQBaseLayer() throws {
-        // Profile 8.6, as Jellyfin labels F1: Drive to Survive S07.
+        // Profile 8.6, which Jellyfin labels DOVIInvalid.
         let pq = try dolbyVisionSource(range: "DOVIInvalid", transfer: "smpte2084")
         #expect(DolbyVisionBaseLayer.directPlayRefusal(for: pq) == nil)
         // No HDR10 base layer under it: the server delivers it.

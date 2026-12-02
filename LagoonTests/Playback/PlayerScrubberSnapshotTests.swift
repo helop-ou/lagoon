@@ -5,8 +5,8 @@ import UIKit
 @testable import Lagoon
 
 /// The scrubber reads the buffered ranges from the engine itself. Passed down
-/// from the player instead, they redrew the whole player several times a
-/// second while it played.
+/// from the player, they would redraw the whole player several times a
+/// second while it plays.
 @Suite("Scrubber snapshots", .serialized)
 @MainActor
 struct PlayerScrubberSnapshotTests {

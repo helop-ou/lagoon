@@ -231,8 +231,6 @@ struct SessionExpiryTests {
         #expect(client.cachedVideoTranscodingAllowed == true)
     }
 
-    /// Subtitle, download and transcode permissions share one `Users/Me`
-    /// fetch: three concurrent callers still answer from a single response.
     @Test func oneUsersMeRequestAnswersAllThreePermissionFlags() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [SessionExpiryProtocol.self]

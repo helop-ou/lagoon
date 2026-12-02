@@ -2,8 +2,6 @@ import SwiftUI
 import Testing
 @testable import Lagoon
 
-/// The New Year fireworks at one moment: the bursts in the theme's colours,
-/// the scrim, and the year in gold under its greeting.
 @Suite("New Year snapshots", .serialized)
 @MainActor
 struct NewYearSnapshotTests {

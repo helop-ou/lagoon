@@ -56,7 +56,6 @@ struct DeviceProfileAlignmentTests {
         let vc1Profile = DeviceProfile.everything.codecProfiles.first {
             $0.type == "Video" && $0.codec == "vc1"
         }
-        // Compared as a pair: one decoder, so the envelopes must change together.
         #expect(wmv3Profile?.conditions.count == vc1Profile?.conditions.count)
         for property in ["Width", "Height", "IsInterlaced", "VideoBitDepth", "VideoRangeType"] {
             let wmv3Condition = wmv3Profile?.conditions.first { $0.property == property }
@@ -84,8 +83,8 @@ struct DeviceProfileAlignmentTests {
         #expect(containers.contains("vob"))
     }
 
-    /// An Apple TV 4K decodes VP9 in hardware, and the server transcoded
-    /// every VP9 file above 1080p for it.
+    /// An Apple TV 4K decodes VP9 in hardware, so a 1080p bound would
+    /// transcode every larger VP9 file for it.
     @Test func vp9ReachesFourKOnlyWhereTheDeviceDecodesItInHardware() {
         func bound(_ capabilities: PlaybackCapabilities) -> [String: String] {
             let vp9 = DeviceProfile.profile(for: capabilities).codecProfiles.first { $0.codec == "vp9" }
@@ -98,7 +97,6 @@ struct DeviceProfileAlignmentTests {
         let software = PlaybackCapabilities(hardwareHEVC: true, hardwareAV1: true, hardwareVP9: false)
         #expect(bound(software) == ["Width": "1920", "Height": "1080"])
 
-        // The rest of the VP9 envelope does not depend on the decoder.
         func others(_ capabilities: PlaybackCapabilities) -> [String] {
             DeviceProfile.profile(for: capabilities).codecProfiles.first { $0.codec == "vp9" }?.conditions
                 .filter { $0.property != "Width" && $0.property != "Height" }
@@ -106,7 +104,6 @@ struct DeviceProfileAlignmentTests {
         }
         #expect(others(hardware) == others(software))
         #expect(others(hardware).contains("VideoProfile EqualsAny profile 0|profile 2 false"))
-        // Hardware VP9 changes nothing for another codec.
         let av1 = DeviceProfile.profile(for: hardware).codecProfiles.first { $0.codec == "av1" }
         #expect(av1?.conditions.contains { $0.property == "Width" && $0.value == "3840" } == true)
     }
@@ -173,7 +170,6 @@ struct DeviceProfileAlignmentTests {
 
         #expect(directVideo?.container.split(separator: ",").contains("avi") == true)
         #expect(directVideo?.videoCodec?.split(separator: ",").contains("mpeg4") == true)
-        // Widening the envelope must not drop what already direct-played.
         #expect(directVideo?.videoCodec?.split(separator: ",").contains("hevc") == true)
         #expect(directVideo?.videoCodec?.split(separator: ",").contains("h264") == true)
         #expect(directVideo?.videoCodec?.split(separator: ",").contains("vc1") == true)
@@ -194,11 +190,8 @@ struct DeviceProfileAlignmentTests {
         #expect(mpeg4Profile?.conditions.contains {
             $0.property == "IsInterlaced" && $0.condition == "NotEquals" && $0.value == "true"
         } == true)
-        // Anamorphic is not excluded. See
-        // anamorphicSourcesAreNoLongerExcludedFromDirectPlay.
 
         #expect(SoftwareVideoDecoder.supports(codecID: AV_CODEC_ID_MPEG4))
-        // AC-3 beside software-decoded video decodes to local LPCM.
         #expect(AudioDecodePolicy.requiresLocalPCM(
             codecID: AV_CODEC_ID_AC3,
             softwareVideoDecoded: true
@@ -280,11 +273,10 @@ struct DeviceProfileAlignmentTests {
             decoding: JellyfinClient.encoder.encode(reduced),
             as: UTF8.self
         )
-        // No mention of hevc survives anywhere in the payload.
         #expect(!json.contains("hevc"))
 
-        // Nothing else is dropped. H.264 is not gated on hardware: it may be
-        // decoded in software, which is how the simulator plays it.
+        // H.264 is not gated on hardware: it may be decoded in software,
+        // which is how the simulator plays it.
         let directVideo = reduced.directPlayProfiles.first { $0.type == "Video" }
         let codecs = directVideo?.videoCodec?.split(separator: ",") ?? []
         #expect(codecs.contains("h264"))
@@ -344,19 +336,16 @@ struct DeviceProfileAlignmentTests {
         #expect(h264?.conditions.contains {
             $0.property == "Height" && $0.condition == "LessThanEqual" && $0.value == "1080"
         } == true)
-        // The conditions the envelope already carried have to survive.
         #expect(h264?.conditions.contains { $0.property == "VideoLevel" } == true)
         #expect(h264?.conditions.contains { $0.property == "VideoProfile" } == true)
 
-        // Hardware with HEVC keeps 4K H.264.
         let full = DeviceProfile.everything.codecProfiles.first { $0.codec == "h264" }
         #expect(full?.conditions.contains { $0.property == "Width" } == false)
     }
 
     @Test func hardwareWithEveryDecoderIsOfferedTheWholeEnvelope() throws {
-        // With the hardware present the profile is the declared envelope
-        // exactly. Compared as objects: the encoder's key strategy loses
-        // stable key order, so equal values can differ as bytes.
+        // Compared as objects: the encoder's key strategy loses stable key
+        // order, so equal values can differ as bytes.
         let full = try JSONSerialization.jsonObject(
             with: JellyfinClient.encoder.encode(
                 DeviceProfile.profile(
@@ -391,9 +380,8 @@ struct DeviceProfileAlignmentTests {
         #expect(unguarded.map(\.codec) == ["h264", "mpeg2video"])
     }
 
-    /// High 4:2:2 and 4:4:4 played on an Apple TV 4K at 0% frame loss in
-    /// software, and HEVC range extensions in VideoToolbox. HEVC Main 12 is
-    /// also Rext, and VideoToolbox refused it.
+    /// High 4:2:2 and 4:4:4 decode in software, and HEVC range extensions in
+    /// VideoToolbox. HEVC Main 12 is also Rext, and VideoToolbox refuses it.
     @Test func chromaRichFormatsAreOfferedAndTwelveBitIsNot() {
         func condition(_ codec: String, _ property: String) -> DeviceProfile.ProfileCondition? {
             DeviceProfile.everything.codecProfiles.first { $0.codec == codec }?

@@ -37,7 +37,6 @@ struct ServerVersionTests {
         #expect(StubURLProtocol.requests(host: host).map(\.url?.path) == ["/System/Info/Public"])
     }
 
-    /// Off means off: with reports turned off there is no request to make.
     @Test func nothingIsAskedWhileReportingIsOff() async {
         let host = "server-version-off.test"
         Self.answer(host: host, with: #"{"Version":"10.11.4"}"#)

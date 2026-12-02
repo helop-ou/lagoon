@@ -22,11 +22,9 @@ extension PlayerRegressionUITests {
     }
 
     /// An external track is the only subtitle switch that loads a file
-    /// first, so the only one that can hang on "Loading …".
-    ///
-    /// Round trip: external → Off → embedded → the same external track.
-    /// A stale cancel token or spent one-shot task only shows on the
-    /// second load of the same track.
+    /// first, so the only one that can hang on "Loading …". The round trip
+    /// ends on the same external track: a stale cancel token or spent
+    /// one-shot task only shows on its second load.
     func testExternalSubtitleTrackLoadsSwitchesAndClears() throws {
         // Top Gear S1E1 on the fixture server: 576p H.264, one embedded and
         // one external SubRip track. The device profile is deliberate: it is

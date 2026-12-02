@@ -90,7 +90,6 @@ struct SantaFlightLayerTests {
             #expect(life.duration == mote.life)
             let fall = try #require(life.animations?.first as? CAKeyframeAnimation)
             let points = try #require(fall.values as? [NSValue]).map(\.cgPointValue)
-            // It falls.
             #expect((points.last?.y ?? 0) > (points.first?.y ?? 0))
             #expect(life.animations?.count == (mote.isStar ? 4 : 3))
         }

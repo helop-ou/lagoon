@@ -2,9 +2,8 @@ import Foundation
 @testable import Lagoon
 import Testing
 
-/// On Apple TV the Request button was swapped for a status button once the
-/// request went through, and the focus fell to the tab bar. One button now
-/// draws every state, so these are the states it has to cover.
+/// On Apple TV, swapping the Request button for a status button drops focus
+/// to the tab bar, so one button draws every state.
 struct SeerrPrimaryActionTests {
     private typealias Context = SeerrPrimaryAction.Context
 
@@ -33,8 +32,8 @@ struct SeerrPrimaryActionTests {
         #expect(action.identifier == "seerr.detail.status")
     }
 
-    /// The states a request moves the button through, which is where the
-    /// focus was lost.
+    /// The states a request moves the button through, where a swapped button
+    /// would lose focus.
     @Test func aSentRequestBecomesAStatusOnTheSameButton() throws {
         let pending = try #require(SeerrPrimaryAction.resolve(Context(availability: .pending, canRequest: true)))
         #expect(pending.title == SeerrAvailabilityStatus.pending.title)

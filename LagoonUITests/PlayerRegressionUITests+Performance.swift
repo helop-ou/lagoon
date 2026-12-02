@@ -5,12 +5,9 @@ import XCTest
 
 extension PlayerRegressionUITests {
     /// `testPlayerPanelPreviewPerformance` over live playback, to show what
-    /// per-tick invalidation costs the panel's focus animations.
-    ///
-    /// No assertions inside the measured block: focus asserts over live
-    /// playback flake. The result is checked once afterwards.
-    ///
-    /// The tvOS simulator reports no hitch figures. Read the CPU counters.
+    /// per-tick invalidation costs the panel's focus animations. The measured
+    /// block asserts nothing: focus asserts over live playback flake. The tvOS
+    /// simulator reports no hitch figures, so read the CPU counters.
     func testLivePlayerPanelSweepPerformance() throws {
         let app = launchPlayer(
             title: "live-panel-sweep-regression",

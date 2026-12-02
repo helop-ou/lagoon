@@ -3,7 +3,6 @@ import LagoonEngine
 import Testing
 @testable import Lagoon
 
-/// The player's own previous and next buttons, and its sound button.
 @Suite("Player episode and sound buttons")
 struct PlayerEpisodeButtonsTests {
     private func item(_ id: String, type: String = "Movie") throws -> MediaItem {

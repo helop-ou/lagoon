@@ -55,10 +55,9 @@ struct DownloadRedirectCheckTests {
     }
 }
 
-/// Answers by path. An unknown path fails as if offline. A redirect comes
-/// back as the response itself, which is what refusing it yields from a real
-/// server. A URLProtocol that reports `wasRedirectedTo` never completes once
-/// the redirect is refused.
+/// A redirect comes back as the response itself, which is what refusing it
+/// yields from a real server. A URLProtocol that reports `wasRedirectedTo`
+/// never completes once the redirect is refused.
 private nonisolated final class RedirectFixtureProtocol: URLProtocol, @unchecked Sendable {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var routes: [String: (Int, String?)] = [:]

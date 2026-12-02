@@ -4,7 +4,6 @@ import Testing
 import LagoonEngine
 @testable import Lagoon
 
-/// The monitor against a test hub: what the controller's calls turn into.
 @MainActor
 @Suite("Playback incident monitor")
 struct PlaybackIncidentMonitorTests {
@@ -115,8 +114,7 @@ struct PlaybackIncidentMonitorTests {
         #expect(failed.fields["delivery"] == .string("remux"))
     }
 
-    /// Incidents say whether picture in picture or AirPlay still showed the
-    /// picture. The engine's own reports inherit the display state too.
+    /// The engine's own reports inherit the display state too.
     @Test func incidentsSayWhatShowedThePictureWhileTheAppWasAway() throws {
         let sink = CapturingSink()
         let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })

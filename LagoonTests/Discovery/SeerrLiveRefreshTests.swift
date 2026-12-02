@@ -274,11 +274,8 @@ private nonisolated struct RecordedDetailRequest: Sendable {
     let cachePolicy: URLRequest.CachePolicy
 }
 
-/// Fixture state for `SeerrRequestDetailRefreshTests`, spanning both the
-/// Seerr and Jellyfin hosts so `paths` reflects call order across both,
-/// matching the original single-recorder behavior. Serves one Seerr
-/// request, its TMDB details and Jellyfin item. Can go dark on command to
-/// simulate an outage.
+/// Spans both the Seerr and Jellyfin hosts, so `paths` records call order
+/// across both.
 private nonisolated enum SeerrDetailFixture {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var recorded: [RecordedDetailRequest] = []

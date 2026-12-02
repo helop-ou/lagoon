@@ -105,9 +105,8 @@ struct SyncPlayAccountTests {
     }
 }
 
-/// Fixture state for `SyncPlayAccountTests`, spanning both the "first" and
-/// "second" syncplay hosts so `lastRequest` reflects whichever host a test
-/// last exercised, matching the original single-recorder behavior.
+/// Spans both the "first" and "second" hosts, so `lastRequest` is whichever
+/// host a test last exercised.
 private nonisolated enum SyncPlayAccountFixture {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var recorded: URLRequest?

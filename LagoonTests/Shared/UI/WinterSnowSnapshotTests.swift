@@ -2,11 +2,8 @@ import SwiftUI
 import Testing
 @testable import Lagoon
 
-/// A winter page's decoration standing still, as under Reduce Motion, over
-/// its own background: frost in the top corners, crystals close by and soft
-/// flakes far off. A flake is
-/// a sliver of the picture, so one going missing is under any share worth
-/// allowing: no pixel may change.
+/// A flake is a sliver of the picture, so one going missing is under any
+/// share worth allowing: no pixel may change.
 @Suite("Winter snow snapshots", .serialized)
 @MainActor
 struct WinterSnowSnapshotTests {

@@ -4,8 +4,6 @@ import Testing
 import UIKit
 @testable import Lagoon
 
-/// The player panel's subtitles tab, with the line under Find Subtitles that
-/// says how a download ended.
 @Suite("Player subtitle status snapshots", .serialized)
 @MainActor
 struct PlayerSubtitleStatusSnapshotTests {

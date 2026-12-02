@@ -3,7 +3,6 @@ import LagoonEngine
 import Testing
 @testable import Lagoon
 
-/// Night Mode and Dialogue Boost switched from the player.
 @Suite("Player sound toggles")
 @MainActor
 struct PlayerSoundToggleTests {

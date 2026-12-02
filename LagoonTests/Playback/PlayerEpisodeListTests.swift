@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// The player's Episodes list and its Picture in Picture button.
 @Suite("Player episode list")
 struct PlayerEpisodeListTests {
     private func episode(_ id: String, number: Int, name: String? = nil, season: Int = 4) throws -> MediaItem {
@@ -41,7 +40,6 @@ struct PlayerEpisodeListTests {
         #expect(list.heading == "The Rookie · Season 4")
     }
 
-    /// A season that does not hold the playing episode is not its season.
     @Test func aSeasonWithoutThePlayingEpisodeIsNoList() throws {
         let episodes = [try episode("e1", number: 1)]
         #expect(PlayerEpisodeList.season(episodes, current: try episode("e9", number: 9)) == nil)

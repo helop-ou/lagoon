@@ -80,7 +80,6 @@ struct PlaybackReportLedgerTests {
         #expect(!ledger.hasOpenSessions)
     }
 
-    /// Two screens waiting on the same report both wake on the close.
     @Test @MainActor func everyWaiterWakesOnTheLastClose() async {
         let ledger = PlaybackReportLedger()
         let session = ledger.open()

@@ -135,14 +135,12 @@ struct NewYearTests {
         #expect(abs(bursts(opening) - 1.4) < 0.0001 && opening.lane == 0.5)
         #expect(show.dropFirst().allSatisfy { bursts($0) > bursts(opening) })
         #expect(opening.reach >= show.dropFirst().prefix(11).map(\.reach).max() ?? 1)
-        // Nine shells inside a second and a half, right across the page.
         let volley = show.filter { bursts($0) >= Fireworks.finale - 0.0001 }
         #expect(volley.count == 9)
         #expect(volley.allSatisfy { bursts($0) <= Fireworks.finale + 1.3001 })
         let lanes = volley.map(\.lane)
         #expect(Set(lanes).count == 9)
         #expect((lanes.max() ?? 0) - (lanes.min() ?? 0) >= 0.79)
-        // Nothing is still burning when the show ends, and none leaves before it starts.
         for shell in show {
             #expect(shell.launch >= 0)
             #expect(bursts(shell) + shell.kind.burn <= Fireworks.duration)
@@ -155,7 +153,6 @@ struct NewYearTests {
             launch: 0, lane: 0.25, apex: 0.3, reach: 0.25, tint: 0, kind: .ring,
             sparks: [Fireworks.Spark(angle: 0, speed: 1, flicker: 0)]
         )
-        // Nothing before it leaves the ground.
         #expect(Fireworks.rocket(of: shell, at: -0.1, in: page) == nil)
         #expect(Fireworks.burst(of: shell, at: -0.1, in: page) == nil)
         let leaving = try #require(Fireworks.rocket(of: shell, at: 0, in: page))
@@ -166,7 +163,6 @@ struct NewYearTests {
         #expect(Fireworks.burst(of: shell, at: Fireworks.climb - 0.001, in: page) == nil)
         #expect(Fireworks.flash(of: shell, at: Fireworks.climb - 0.001, in: page) == nil)
 
-        // The rocket ends in a flash at the apex, which swells and is gone.
         #expect(Fireworks.rocket(of: shell, at: Fireworks.climb, in: page) == nil)
         let flash = try #require(Fireworks.flash(of: shell, at: Fireworks.climb, in: page))
         #expect(flash.center == CGPoint(x: 100, y: 240))
@@ -190,7 +186,6 @@ struct NewYearTests {
         #expect(first.trails.allSatisfy { $0.count == Fireworks.tailPoints })
         #expect(first.trails.allSatisfy { abs($0[3].x - center.x) < 0.001 && abs($0[3].y - center.y) < 0.001 })
 
-        // Early on: outward, the head ahead of its tail.
         let early = try #require(Fireworks.burst(of: shell, at: 0.4, in: page))
         let head = early.trails[0][3], tail = early.trails[0][0]
         #expect(head.x > tail.x && tail.x > center.x)
@@ -209,7 +204,6 @@ struct NewYearTests {
         #expect(lit[3].x > center.x + reach * 0.97 && lit[3].x <= center.x + reach)
         #expect(lit[3].y > center.y + reach * Fireworks.Kind.ring.droop * 0.7)
         #expect(dying.opacity < 0.4)
-        // All but out as it ends, then gone.
         #expect((Fireworks.burst(of: shell, at: burn - 0.001, in: page)?.opacity ?? 1) < 0.01)
         #expect(Fireworks.burst(of: shell, at: burn, in: page) == nil)
     }
@@ -265,7 +259,6 @@ struct NewYearTests {
         let sizes = stride(from: 2.0, through: 3.2, by: 0.02).map { NewYearGreeting.pop(since: 2, at: $0) }
         #expect((sizes.max() ?? 0) > 1.05)
         #expect(abs(NewYearGreeting.pop(since: 2, at: 3.2) - 1) < 0.001)
-        // Invisible until its turn, then quickly there.
         #expect(NewYearGreeting.rise(since: 2, at: 1.99, over: 0.12) == 0)
         #expect(NewYearGreeting.rise(since: 2, at: 2.2, over: 0.12) == 1)
         // Reduce Motion: full size, fully there.

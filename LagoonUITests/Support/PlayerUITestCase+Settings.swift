@@ -2,8 +2,6 @@
 import XCTest
 
 extension PlayerUITestCase {
-    /// Focuses the tab bar from wherever it landed, moves onto Settings and
-    /// selects it.
     func openSettings(
         in app: XCUIApplication,
         timeout: TimeInterval = 20,

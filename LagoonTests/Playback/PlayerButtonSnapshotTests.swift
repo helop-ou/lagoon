@@ -4,12 +4,9 @@ import Testing
 import UIKit
 @testable import Lagoon
 
-/// The player's own buttons: the iOS centre cluster over a picture and
-/// Episodes list, and the tvOS row with its Sound and Episodes lists.
 @Suite("Player button snapshots", .serialized)
 @MainActor
 struct PlayerButtonSnapshotTests {
-    /// A season of five with the second playing.
     private static func season() throws -> PlayerEpisodeList {
         let names = ["Life and Death", "Five Minutes", "In the Line of Fire", "Red Hot", "A.C.H."]
         let episodes = try names.enumerated().map { index, name in
@@ -74,8 +71,8 @@ struct PlayerButtonSnapshotTests {
     /// Little wider than the row, so one changed symbol is over the tolerance.
     private static let rowSize = CGSize(width: 640, height: 200)
 
-    /// The row with every button. Episodes and Sound are UIKit buttons
-    /// whose system menus cannot be rendered here.
+    /// Episodes and Sound are UIKit buttons whose system menus cannot be
+    /// rendered here.
     private struct Row: View {
         @FocusState private var focus: PlayerControlFocus?
         @State private var menus = PlayerRowMenus()

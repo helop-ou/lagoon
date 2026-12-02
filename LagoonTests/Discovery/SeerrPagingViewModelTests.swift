@@ -73,8 +73,6 @@ struct SeerrPagingViewModelTests {
         #expect(model.items.map(\.id) == [1])
     }
 
-    /// A reset always takes effect, even mid-load: it must not silently
-    /// no-op just because a page is already in flight.
     @Test func aResetTakesEffectEvenWhileALoadIsInFlight() async {
         let model = SeerrPagingViewModel<Item>()
         var pending: CheckedContinuation<SeerrPage<Item>, Error>?

@@ -2,9 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// What Home calls a collection, and what it draws it with: stubs with fewer
-/// than two titles are dropped, and a collection without landscape artwork
-/// borrows it from what it holds.
 @Suite("Collection shelf")
 struct CollectionShelfTests {
     private func collection(
@@ -185,7 +182,7 @@ struct CollectionShelfTests {
     }
 
     @Test func aCollectionWithoutGenresBorrowsThemFromWhatIsInside() throws {
-        // 7 of the reference library's 18 real collections carry no genres.
+        // Many real collections carry no genres.
         let bare = try collection(name: "AVP Collection", childCount: 2)
         let contents = try [
             movie(id: "a", genres: ["Horror", "Action"]),

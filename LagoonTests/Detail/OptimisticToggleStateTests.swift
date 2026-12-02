@@ -1,7 +1,6 @@
 import Testing
 @testable import Lagoon
 
-/// Watched and favourite toggles: optimistic flip, refusal, reconciliation.
 @Suite("Optimistic toggle state")
 struct OptimisticToggleStateTests {
     @Test func aPressFlipsTheIconBeforeTheServerAnswers() {

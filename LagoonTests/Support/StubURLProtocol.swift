@@ -4,7 +4,7 @@ import Foundation
 /// A canned-response `URLProtocol` stub for fixture suites that just map a
 /// request to a fixed status, headers and body (or an error) by host.
 /// Suites with holds, streaming, byte-range serving or other extra modes
-/// keep their own `URLProtocol` subclass. This only covers the simple case.
+/// keep their own `URLProtocol` subclass.
 ///
 /// A session built on `configuration()` never reaches the network: a request
 /// to a host nobody registered fails with `unregisteredHostError`. Recorded
@@ -58,8 +58,6 @@ nonisolated final class StubURLProtocol: URLProtocol {
         return data
     }
 
-    /// What a request to an unregistered host fails with, rather than
-    /// reaching a real server.
     static func unregisteredHostError(_ host: String?) -> URLError {
         URLError(.unsupportedURL, userInfo: [
             NSLocalizedDescriptionKey: "StubURLProtocol: no handler registered for host \(host ?? "(none)")",
@@ -101,15 +99,12 @@ nonisolated final class StubURLProtocol: URLProtocol {
 
     override func stopLoading() {}
 
-    /// An ephemeral session configuration routed through this stub.
     static func configuration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
         return configuration
     }
 
-    /// Builds a configured, signed-in `JellyfinClient` against `host`
-    /// through this stub, the way most fixture suites construct one.
     @MainActor static func makeJellyfinClient(
         host: String,
         deviceId: String,
