@@ -257,7 +257,7 @@ enum Metrics {
     static let cardMarkInset: CGFloat = Space.xs
     #endif
     static let touchTarget: CGFloat = 44
-    static let readableWidth: CGFloat = 700
+    nonisolated static let readableWidth: CGFloat = 700
     static let detailOverviewWidth: CGFloat = 1000
     static let settingsRowMinHeight: CGFloat = 66
     static let settingsRowCornerRadius: CGFloat = 18
