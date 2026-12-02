@@ -238,7 +238,7 @@ struct AudioTrackMemoryTests {
     }
 
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
-        let name = "hel184.\(UUID().uuidString)"
+        let name = "AudioTrackMemoryTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { UserDefaults.standard.removePersistentDomain(forName: name) }
         try body(defaults)
