@@ -155,13 +155,12 @@ struct SubtitleTrackMemoryTests {
     }
 
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
-        let name = "hel206.\(UUID().uuidString)"
+        let name = "SubtitleTrackMemoryTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { UserDefaults.standard.removePersistentDomain(forName: name) }
         try body(defaults)
     }
 
-    @MainActor
     /// Stored whole per account, so one record that fails to decode would
     /// take every show's choice with it.
     @Test func choicesStoredBeforeCaptionsStillDecodeAndCaptionsRoundTrip() throws {
@@ -190,7 +189,7 @@ struct SubtitleTrackMemoryTests {
         #expect(SubtitleTrackMemoryPolicy.ordinal(for: captions, in: []) == nil)
     }
 
-    @Test func subtitlesAndAudioAreStoredApart() throws {
+    @Test @MainActor func subtitlesAndAudioAreStoredApart() throws {
         try withDefaults { defaults in
             let scope = SubtitleTrackMemoryStore.scope(seriesID: "series-1", itemID: "episode-1")
             let subtitles = SubtitleTrackMemoryStore(defaults: defaults)
