@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 #
-# Bumps CURRENT_PROJECT_VERSION in the Xcode project.
-#
-# The repository owns the build number, so in Xcode's upload sheet
-# "Automatically manage version and build number" must stay unchecked. One
-# project-level value covers the app and the Top Shelf extension, which App
-# Store Connect requires to match.
+# Bumps CURRENT_PROJECT_VERSION, one project-level value that the app and the
+# Top Shelf extension share. See docs/release.md.
 #
 #   scripts/bump-build.sh            # next build
 #   scripts/bump-build.sh --set 60   # jump to a specific number

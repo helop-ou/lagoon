@@ -205,8 +205,7 @@ def main():
                         uploaded = state["uploaded"]
                     if uploaded:
                         # Jellyfin renumbers a source's streams when a sidecar
-                        # is attached: the new external stream takes index 0
-                        # and everything already in the container moves up.
+                        # is attached: the new external stream takes index 0.
                         for stream in source["MediaStreams"]:
                             stream["Index"] += 1
                         source["MediaStreams"].insert(0, {

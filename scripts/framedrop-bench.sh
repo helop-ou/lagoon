@@ -65,7 +65,7 @@ while [[ $# -gt 0 ]]; do
         --runs) runs="$2"; shift 2 ;;
         --udid) udid="$2"; shift 2 ;;
         --set) sets+=("$2"); shift 2 ;;
-        --window) window="$2"; shift 2 ;;   # informational: the app owns the window
+        --window) window="$2"; shift 2 ;;
         -h|--help) usage ;;
         *) echo "unknown argument: $1" >&2; usage ;;
     esac

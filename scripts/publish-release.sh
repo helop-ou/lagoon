@@ -99,8 +99,8 @@ values="$(printf '%s\n' "$project_text" | grep -o 'CURRENT_PROJECT_VERSION = [0-
 ok "${sha:0:9} declares ${version} (${want_build})"
 [ "$recorded" = true ] && ok "tagging the revision recorded when build ${want_build} was archived"
 
-# 4. Same rule as the upload script and ChangelogTests. Last chance before public.
-#    The body is the build's section, trimmed of blank lines at both ends.
+# 4. Same rule as the upload script and ChangelogTests: the build's section,
+#    trimmed of blank lines at both ends.
 notes="$(printf '%s\n' "$changelog_text" | awk -v heading="## ${version} (${want_build})" '
     /^## / { inside = ($0 == heading); next }
     inside { lines[++n] = $0 }

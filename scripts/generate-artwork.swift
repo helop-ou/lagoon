@@ -82,7 +82,6 @@ func drawBackground(_ cg: CGContext, _ size: CGSize, glow: Bool) {
     }
 }
 
-/// One water band: a gentle two-crest curve filled down to the bottom edge.
 func wavePath(_ size: CGSize, baseline: CGFloat, amplitude: CGFloat, phase: CGFloat) -> CGPath {
     let path = CGMutablePath()
     let y = size.height * baseline
@@ -113,8 +112,6 @@ func drawWaves(_ cg: CGContext, _ size: CGSize) {
     }
 }
 
-/// Aerial lagoon: a bright pool inside a sand crescent, open at the upper
-/// trailing edge.
 func drawLagoonMark(_ cg: CGContext, _ size: CGSize, center: CGPoint, diameter: CGFloat) {
     let radius = diameter / 2
     let sand = rgb(0xF2_E3_BE)
@@ -132,7 +129,6 @@ func drawLagoonMark(_ cg: CGContext, _ size: CGSize, center: CGPoint, diameter: 
     cg.strokePath()
     cg.setShadow(offset: .zero, blur: 0, color: nil)
 
-    // Shallow water: light center falling off to deeper teal at the rim.
     cg.saveGState()
     cg.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: diameter, height: diameter))
     cg.clip()

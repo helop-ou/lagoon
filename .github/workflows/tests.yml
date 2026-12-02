@@ -1,4 +1,3 @@
-# See docs/standards.md, "Continuous integration".
 name: Tests
 
 on:
@@ -16,8 +15,7 @@ permissions:
 
 jobs:
   # A pull request that changes only Markdown skips the tests, which could
-  # not fail on it. A push to `main` always runs them, so its coverage
-  # stays current.
+  # not fail on it.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -203,8 +201,8 @@ jobs:
           grep -E ": error: |^error: |\*\* (BUILD|TEST) " build/xcodebuild-build.log || true
           exit "$status"
 
-      # A cold simulator took over two minutes to open the app, past
-      # XCUITest's launch timeout. Boot it and open the app once first.
+      # A cold simulator can take longer than XCUITest's launch timeout to
+      # open the app.
       - name: Warm the simulator
         run: |
           xcrun simctl bootstatus "$DUO_UDID" -b

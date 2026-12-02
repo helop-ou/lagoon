@@ -27,7 +27,7 @@ guard let packageRoot = arguments.first, arguments.count == 1 else {
 
 let catalogue = "Lagoon/Assets.xcassets"
 
-/// name in the catalogue, source path, whether it is tinted at the call site
+/// `template` marks one tinted at the call site.
 let marks: [(name: String, source: String, template: Bool)] = [
     ("LagoonSymbol", "01_Master_Vector/Lagoon_Primary_Symbol_Color.pdf", false),
     // Light, not color: the color wordmark is Ink (#07161D), invisible on black.
@@ -37,8 +37,7 @@ let marks: [(name: String, source: String, template: Bool)] = [
 
 // MARK: - Ink bounds
 
-/// Rasterises the page and returns the tight bounding box of everything with
-/// meaningful alpha, in PDF points.
+/// The tight bounding box of everything with meaningful alpha, in PDF points.
 func inkRect(of page: CGPDFPage) -> CGRect {
     let box = page.getBoxRect(.mediaBox)
     let scale: CGFloat = 4
