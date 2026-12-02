@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
 #
 # Strips the Co-Authored-By and tool attribution trailers that agents and
-# editors add on their own. Lagoon commits carry none.
-#
-# Install:
-#
-#   git config core.hooksPath scripts/git-hooks
-#
+# editors add on their own. Lagoon commits carry none. Turn it on once per
+# clone: git config core.hooksPath .githooks
 set -euo pipefail
 
 message="${1:-}"
