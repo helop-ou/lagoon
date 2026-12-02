@@ -1,6 +1,5 @@
 import Foundation
 
-/// The episode queued next, as the Up Next card shows it.
 nonisolated struct NextUpEpisode: Equatable {
     /// The episode's name, never the series.
     let title: String

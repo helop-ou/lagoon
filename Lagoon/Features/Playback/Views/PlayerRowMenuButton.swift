@@ -2,10 +2,9 @@ import LagoonEngine
 import SwiftUI
 import UIKit
 
-/// What the player's UIKit menu buttons tell it: which one has
-/// focus and whether its menu is up. Their focus lives outside SwiftUI's
-/// `FocusState`, and an open system menu takes focus out of the view tree,
-/// so without this the player read both as the row being left.
+/// The UIKit menu buttons' focus lives outside SwiftUI's `FocusState`, and an
+/// open system menu takes focus out of the view tree. Without this the player
+/// reads both as the row being left.
 @Observable
 @MainActor
 final class PlayerRowMenus {
@@ -41,7 +40,7 @@ final class PlayerRowMenus {
         isPresented = presented
     }
 
-    /// Moves focus onto a menu button. False when it is not on screen.
+    /// False when the button is not on screen.
     @discardableResult
     func focus(_ id: String) -> Bool {
         guard let button = buttons[id]?.button, button.window != nil else { return false }
@@ -56,10 +55,8 @@ final class PlayerRowMenus {
     }
 }
 
-/// A glass row button whose menu is a UIKit `UIMenu`, the way a custom
-/// player gets the system menu. SwiftUI's `Menu` presents too, but on an
-/// Apple TV its highlight flickered all through playback. The menu here is
-/// replaced only when `menuKey` changes.
+/// A UIKit `UIMenu`, because SwiftUI's `Menu` flickers its highlight all
+/// through playback on an Apple TV.
 struct PlayerRowMenuButton: UIViewRepresentable {
     let id: String
     let title: String
@@ -172,10 +169,7 @@ final class RowMenuUIButton: UIButton {
     }
 }
 
-/// What the player's menu buttons hold, as system menus.
 enum PlayerRowMenuContent {
-    /// Night Mode and Dialogue Boost as toggles, then the channel limit as
-    /// an inline choice.
     static func soundMenu(_ options: PlayerSoundOptions) -> UIMenu {
         let shaping = options.shaping
         let limits = AudioChannelLimit.allCases.map { limit in
@@ -194,7 +188,6 @@ enum PlayerRowMenuContent {
         ])
     }
 
-    /// The season or list under its heading, the playing title checked.
     static func episodeMenu(_ list: PlayerEpisodeList, onPlay: @escaping (PlayerEpisodeList.Row) -> Void) -> UIMenu {
         let rows = list.rows.map { row in
             UIAction(title: row.title, subtitle: row.detail, state: row.isCurrent ? .on : .off) { _ in

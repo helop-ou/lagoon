@@ -1,16 +1,13 @@
 import Foundation
 import Observation
 
-/// What sits beside the playing title for the player's own buttons: the
-/// title before it, and what the Episodes button lists. A list queue answers
-/// both itself. A series asks the server.
+/// A list queue answers from itself. A series asks the server.
 @Observable
 @MainActor
 final class PlayerNeighbours {
-    /// The episode or list entry before this one, for the previous button.
     private(set) var previousItem: MediaItem?
-    /// What the Episodes button lists. Kept across a hand-off, so the list
-    /// stays up while the next title starts.
+    /// Kept across a hand-off, so the list stays up while the next title
+    /// starts.
     private(set) var episodeList: PlayerEpisodeList?
     @ObservationIgnored private var previousItemTask: Task<Void, Never>?
     @ObservationIgnored private var episodeListTask: Task<Void, Never>?

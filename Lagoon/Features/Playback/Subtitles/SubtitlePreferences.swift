@@ -282,7 +282,7 @@ final class SubtitlePreferencesStore {
             backgroundColor: subtitleColor(background, opacity: backgroundOpacity),
             relativeSize: burnedInRelativeSize * scale,
             // A system font's name (".SFUI-Medium") does not open by name:
-            // CoreText substituted Times. Nil gets the engine's system font.
+            // CoreText substitutes Times. Nil gets the engine's system font.
             fontName: fontName?.hasPrefix(".") == true ? nil : fontName
         )
     }
@@ -360,7 +360,7 @@ final class SubtitlePreferencesStore {
     }
 
     /// The caption font itself. By name, the system font (".SFUI-Medium")
-    /// does not open, and CoreText drew the subtitles in Times.
+    /// does not open, and CoreText draws the subtitles in Times.
     nonisolated static func uiFont(_ font: CTFont) -> UIFont {
         font as UIFont
     }

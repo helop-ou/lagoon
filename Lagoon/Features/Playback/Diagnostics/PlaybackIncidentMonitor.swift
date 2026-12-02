@@ -4,14 +4,10 @@ import LagoonEngine
 import UIKit
 #endif
 
-/// Detects playback that stopped without anyone saying so.
-///
-/// The engine handles a dry queue itself (`isBuffering`). This catches two
-/// cases while the engine thinks it is playing: the playhead has not moved
-/// for `threshold` seconds, or it moves but no frame has been presented,
-/// which is a frozen picture over running audio. And one while it is paused:
-/// an audio interruption paused the title and nothing started it again. Pure
-/// so the thresholds can be pinned.
+/// Detects playback that stopped without anyone saying so: a playhead that
+/// has not moved, a frozen picture over running audio, or a title an audio
+/// interruption paused and nothing resumed. A dry queue is the engine's own
+/// (`isBuffering`). Pure so the thresholds can be pinned.
 nonisolated struct PlaybackFreezeDetector: Equatable, Sendable {
     struct Sample: Equatable, Sendable {
         var position: Double
@@ -190,9 +186,8 @@ nonisolated enum PlaybackDegradationPolicy {
 }
 
 /// Reports on one playback attempt after another: what the item is, how it
-/// is delivered, and what happened. Owns the sampling task and the freeze
-/// detector. The controller calls in at start, ready, failure, handoff and
-/// stop.
+/// is delivered, and what happened. The controller calls in at start, ready,
+/// failure, handoff and stop.
 @MainActor
 final class PlaybackIncidentMonitor {
     static let sampleInterval: Duration = .seconds(2)
@@ -285,8 +280,7 @@ final class PlaybackIncidentMonitor {
         }
     }
 
-    /// A new attempt with a fresh random token. Called after negotiation, before
-    /// the engine exists.
+    /// Called after negotiation, before the engine exists.
     func beginAttempt(
         delivery: PlaybackDelivery,
         method: PlayMethod,
@@ -334,8 +328,6 @@ final class PlaybackIncidentMonitor {
         hub.setAmbientFields(ambient)
     }
 
-    /// The app moved between foreground and background, or picture in
-    /// picture, AirPlay or video suspension changed.
     func setDisplayState(background: Bool, pictureInPicture: Bool, airPlay: Bool, videoSuspended: Bool) {
         displayFields = [
             "appState": .string(background ? "background" : "active"),
@@ -655,8 +647,6 @@ final class PlaybackIncidentMonitor {
         ]
     }
 
-    /// The facts, the display state, the attempt, and how long ago the viewer
-    /// last seeked or switched a track, merged with `extra`.
     private func incidentFields(extra: [String: DiagnosticValue]) -> [String: DiagnosticValue] {
         var fields = facts
             .merging(displayFields) { _, display in display }

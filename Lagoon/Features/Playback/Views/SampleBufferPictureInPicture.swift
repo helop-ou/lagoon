@@ -56,8 +56,6 @@ final class SampleBufferPictureInPicture: NSObject {
         }
     }
 
-    /// The next engine takes the same window: the outgoing one stops drawing
-    /// subtitles and the incoming one starts.
     func handOff(to engine: any PlayerEngine) {
         self.engine?.setPictureInPictureSubtitles(nil)
         self.engine = engine

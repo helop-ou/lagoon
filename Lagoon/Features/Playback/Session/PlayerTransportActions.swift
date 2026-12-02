@@ -1,7 +1,5 @@
 import Foundation
 
-/// The transport actions the player chrome can request.
-///
 /// Closures rather than a controller reference keep the engine out of
 /// anything SwiftUI retains.
 struct PlayerTransportActions {

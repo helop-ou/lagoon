@@ -1,13 +1,8 @@
 import LagoonEngine
 
-/// Picks the video's closed captions once the engine lists them, for a
-/// viewer who chose them for the show or whose settings ask for subtitles
-/// on a title with no other track.
-///
-/// The engine finds captions only when the first one is read, which can be
-/// minutes in, so they cannot be selected at the start like a subtitle
-/// track. A viewer who changes subtitles in the meantime has answered, and
-/// is left alone.
+/// Picks the video's closed captions once the engine lists them, which is
+/// only when the first one is read, possibly minutes in. A viewer who
+/// changes subtitles in the meantime has answered, and is left alone.
 @MainActor
 final class PlayerClosedCaptions {
     private weak var engine: (any PlayerEngine)?

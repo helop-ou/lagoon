@@ -54,9 +54,7 @@ nonisolated enum PlayerPictureScale: String, Equatable {
         1 / (1 - crop(video: video, surface: surface))
     }
 
-    /// The size the picture rests at, as a multiple of the fitted one. The
-    /// layer always fits, and fill is that picture scaled up, so a pinch can
-    /// move it through every size between the two.
+    /// The size the picture rests at, as a multiple of the fitted one.
     func magnification(video: CGSize?, surface: CGSize) -> Double {
         applied(video: video, surface: surface) == .fill
             ? Self.fillMagnification(video: video, surface: surface)
@@ -64,9 +62,7 @@ nonisolated enum PlayerPictureScale: String, Equatable {
     }
 }
 
-/// One pinch on the picture, from the first movement to the lift. The
-/// picture follows the fingers between its two sizes and settles on one of
-/// them when they let go.
+/// One pinch on the picture, from the first movement to the lift.
 nonisolated struct PlayerPicturePinch: Equatable {
     /// What the picture showed when the fingers landed.
     let start: PlayerPictureScale
@@ -119,7 +115,6 @@ nonisolated struct PlayerPicturePinch: Equatable {
 /// Keeps a pinch from also being the swipe down that minimizes the player:
 /// one finger of a pinch can travel far enough to look like that swipe.
 nonisolated struct PlayerPinchGuard: Equatable {
-    /// When two fingers were last seen pinching.
     var lastPinch: Date?
 
     static let window: TimeInterval = 0.6
@@ -148,7 +143,6 @@ nonisolated enum PlayerPictureScaleButton: Equatable {
         return choice == .fill ? .fitToScreen : .zoomToFill
     }
 
-    /// What a press asks for.
     var target: PlayerPictureScale {
         switch self {
         case .zoomToFill: .fill

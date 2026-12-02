@@ -1,8 +1,8 @@
 import LagoonEngine
 import SwiftUI
 
-/// The bottom transport. No tick-rate reads in this body: only the rail and
-/// the timestamps follow the playhead, each in its own child view.
+/// No tick-rate reads in this body: only the rail and the timestamps follow
+/// the playhead, each in its own child view.
 struct PlayerTransportOverlay<Controls: View>: View {
     @PlayerEngineRef var engine: any PlayerEngine
     let info: PlayerItemInfo
@@ -131,11 +131,9 @@ struct PlayerTransportOverlay<Controls: View>: View {
     }
 }
 
-/// Clear glass rail with played and buffered ranges. A marker shows while
-/// scrubbing. One of the two tick-rate leaves, so keep it a separate view.
+/// One of the two tick-rate leaves, so keep it a separate view.
 struct PlayerScrubber: View {
     @PlayerEngineRef var engine: any PlayerEngine
-    /// See `PlayerTransportOverlay.isVisible`.
     let isVisible: Bool
     let chapters: [PlayerChapter]
     let trickplaySource: TrickplaySource?
@@ -152,9 +150,8 @@ struct PlayerScrubber: View {
 
     private var isScrubbing: Bool { scrubTarget != nil }
 
-    /// Read here, not passed down: the buffer grows all through playback,
-    /// and passed in it redrew the whole player with it, several times a
-    /// second. Hidden, the engine is not read at all.
+    /// Read here, not passed down: passed in, its growth redraws the whole
+    /// player several times a second.
     private var buffer: PlaybackBufferState {
         isVisible ? engine.bufferState : .empty
     }
@@ -265,7 +262,6 @@ struct PlayerScrubber: View {
         }
     }
 
-    /// Trickplay above the rail. The timestamp is in `PlayerTimelineLabels`.
     @ViewBuilder
     private func scrubPreview(in width: CGFloat) -> some View {
         Group {
@@ -369,16 +365,13 @@ struct PlayerScrubber: View {
     #endif
 }
 
-/// Elapsed time follows the rail. Remaining time is pinned trailing and
-/// hides on overlap. The second tick-rate leaf.
+/// The other tick-rate leaf, so keep it a separate view.
 struct PlayerTimelineLabels: View {
     @PlayerEngineRef var engine: any PlayerEngine
-    /// See `PlayerTransportOverlay.isVisible`.
     let isVisible: Bool
     let scrubTarget: Double?
     let showsEndTime: Bool
 
-    /// See `PlayerScrubber.lastShownSeconds`.
     @State private var lastShownSeconds: Double = 0
 
     private var isScrubbing: Bool { scrubTarget != nil }
@@ -463,12 +456,9 @@ struct PlayerTimelineLabels: View {
     private var playheadMotion: Animation { Playhead.motion(isScrubbing: isScrubbing) }
 }
 
-/// Where the playhead sits on the bar and how it moves. The fill, the knob,
-/// the preview chip and the elapsed label all follow the scrub target while
-/// scrubbing and the position otherwise, so they share one fraction and one
-/// curve, or they drift apart.
+/// The fill, the knob, the preview chip and the elapsed label share one
+/// fraction and one curve, or they drift apart.
 enum Playhead {
-    /// Matched to the engine's position-update cadence.
     static let liveMotion = Animation.linear(duration: 0.25)
 
     static func motion(isScrubbing: Bool) -> Animation {
@@ -481,7 +471,6 @@ enum Playhead {
     }
 }
 
-/// How the transport writes a media position.
 nonisolated enum PlaybackTimestamp {
     static func text(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds >= 0 else { return "0:00" }

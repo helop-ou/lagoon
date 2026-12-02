@@ -1,9 +1,8 @@
 import Foundation
 import LagoonEngine
 
-/// The launch flags that bend a playback start for the frame-loss bench and
-/// the UI regression journeys, read in one place so the start sequence reads
-/// as a viewer's start.
+/// Launch flags for the frame-loss bench and the regression journeys, kept
+/// apart so the start sequence reads as a viewer's start.
 ///
 /// The bench hooks are not compiled out: the bench measures Release builds.
 struct PlaybackStartHooks {
@@ -13,9 +12,8 @@ struct PlaybackStartHooks {
     private var didApplyNearEnd = false
     #endif
 
-    /// The rung a new item starts on. A regression run can force one, so HLS
-    /// cases run on a server that would direct-play everything. Raw value
-    /// `remux` or `transcode`.
+    /// A regression run can force a rung, so HLS cases run on a server that
+    /// would direct-play everything. Raw value `remux` or `transcode`.
     func initialDelivery() -> PlaybackDelivery {
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "debug.playerRegression"),
@@ -27,7 +25,6 @@ struct PlaybackStartHooks {
         return .negotiated
     }
 
-    /// The bench's pinned start, then the regression near-end start.
     /// Applied after the attempt is recorded, which keeps the real resume
     /// position.
     mutating func pinnedStart(_ seconds: Double, runtimeTicks: Int64?) -> Double {
@@ -49,7 +46,6 @@ struct PlaybackStartHooks {
         return seconds
     }
 
-    /// A regression run can start inside the first skippable segment.
     func skippableStart(_ seconds: Double, segments: [MediaSegment]) -> Double {
         guard UserDefaults.standard.bool(forKey: "debug.playerRegression"),
               UserDefaults.standard.bool(forKey: "debug.regressionStartAtFirstSkippable"),

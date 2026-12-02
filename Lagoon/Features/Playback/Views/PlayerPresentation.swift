@@ -62,7 +62,6 @@ final class PlayerPresentationHub: PlayerCoverState {
     var isPlayerUp: Bool { request != nil }
 
     func present(_ item: PlayerItem, finish: @escaping () -> Void) {
-        // A repeat request while one is up is a no-op.
         guard request == nil else { return }
         request = Request(item: item, finish: finish)
     }

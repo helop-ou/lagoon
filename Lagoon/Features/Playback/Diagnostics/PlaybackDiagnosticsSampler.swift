@@ -2,12 +2,10 @@ import Foundation
 import LagoonEngine
 import UIKit
 
-/// An engine a sampler can read: the player contract plus diagnostics.
 typealias DiagnosableEngine = any PlayerEngine & PlayerEngineDiagnostics
 
-/// Optional tester-facing sampling into low-frequency HUD snapshots. Tasks
-/// hold the engine weakly. `PlaybackIncidentMonitor` owns automatic
-/// reporting.
+/// Tester-facing only: `PlaybackIncidentMonitor` owns automatic reporting.
+/// Tasks hold the engine weakly.
 @MainActor
 final class PlaybackDiagnosticsSampler {
     struct HUDContext {
@@ -18,7 +16,6 @@ final class PlaybackDiagnosticsSampler {
 
     private var decodeTraceTask: Task<Void, Never>?
     private var hudTask: Task<Void, Never>?
-    /// Lets the decode trace print cache fill next to the engine counters.
     var cacheMetrics: (() -> PlaybackCacheMetrics?)?
 
     deinit {
@@ -33,10 +30,8 @@ final class PlaybackDiagnosticsSampler {
         hudTask = nil
     }
 
-    /// A console time series of the software decode path, every two seconds.
-    /// The question is a curve (cost per frame, queue depth, footprint over
-    /// time), which a HUD glance cannot show. `devicectl … --console` streams it
-    /// from a real Apple TV. Off unless `-debug.decodeTrace YES`.
+    /// A console time series, for curves a HUD glance cannot show.
+    /// `devicectl … --console` streams it from a real Apple TV.
     func startTrace(
         engine: DiagnosableEngine,
         onExitRequested: @escaping @MainActor () -> Void
@@ -47,14 +42,13 @@ final class PlaybackDiagnosticsSampler {
             let cpuTrace = ProcessCPUTrace()
             let pumpPing = PumpPing()
             // Soak hooks: hands-off pause/resume and exit at fixed media-time
-            // positions, off (0) unless set. Read once so neither can retrigger.
+            // positions, off (0) unless set.
             let soakPauseAtSeconds = UserDefaults.standard.double(forKey: "debug.soakPauseAtSeconds")
             let soakExitAtSeconds = UserDefaults.standard.double(forKey: "debug.soakExitAtSeconds")
             var didSoakPause = false
             var didSoakExit = false
             while !Task.isCancelled {
-                // Overshoot past the 2 s sleep is time the main actor was busy. This
-                // loop runs on the main actor.
+                // Overshoot past the sleep is time the main actor was busy.
                 let sleepStart = ContinuousClock.now
                 do {
                     try await Task.sleep(for: .seconds(2))
@@ -97,16 +91,14 @@ final class PlaybackDiagnosticsSampler {
                 trace += " opt=\(performance?.optimizedCompositingFrames ?? -1)"
                 trace += " dropped=\(performance?.droppedFrames ?? -1)"
                 trace += " swdec=\"\(engine.softwareDecodeBenchField ?? "n/a")\""
-                // Soak diagnostics: main-actor latency, pump ping, tick summary, cue and
-                // observer counts, thermal state.
                 trace += String(format: " mainLateMs=%.0f pumpMs=%.1f", mainLateMs, lastPumpMs)
                 trace += " \(engine.drainMainTickDiagnostic())"
                 trace += " cues=\(engine.subtitleCueCountDiagnostic)"
                 trace += " observers=\(engine.rendererObserverCountDiagnostic)"
                 trace += " thermal=\(thermalName)"
                 #if os(tvOS)
-                // Whether the display matched the content. A 60 Hz SDR mode makes the
-                // compositor convert and tone-map every HDR frame.
+                // A 60 Hz SDR mode makes the compositor convert and tone-map every
+                // HDR frame.
                 trace += " display=\"\(DisplayModeMatcher.statusDescription)"
                     + " · \(DisplayModeMatcher.maximumFramesPerSecond.map(String.init) ?? "?") Hz\""
                 #endif
@@ -162,8 +154,8 @@ final class PlaybackDiagnosticsSampler {
         }
     }
 
-    // MARK: Playback HUD (Settings → Debug → Playback HUD, ships in all
-    // builds so TestFlight sessions can diagnose playback too)
+    // MARK: Playback HUD
+    // Ships in all builds, so TestFlight sessions can diagnose playback too.
 
     func startHUD(
         source: MediaSource,
@@ -339,8 +331,7 @@ final class PlaybackDiagnosticsSampler {
             lines.append("DoVi P7: \(dovi)")
         }
         #if os(tvOS)
-        // Every gate between the request and the glass. Lagoon always asks. The
-        // system's Match Content setting decides.
+        // Lagoon always asks. The system's Match Content setting decides.
         if let request = engine.displayMatchRequest {
             lines.append(String(
                 format: "Display: request %.3f Hz · %@",
@@ -374,8 +365,7 @@ final class PlaybackDiagnosticsSampler {
     }
 }
 
-/// Holds the DecodeTrace pump-queue ping result. A box because the callback
-/// fills it a tick after the print reads it.
+/// A box because the callback fills it a tick after the print reads it.
 @MainActor
 private final class PumpPing {
     var lastMs: Double = -1

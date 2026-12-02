@@ -123,8 +123,6 @@ final class PlaybackAudioSession {
         }
     }
 
-    /// Resumes only what the interruption paused, and only when the system
-    /// says the other audio is done with the session.
     nonisolated static func shouldResume(
         wasPlaying: Bool,
         options: AVAudioSession.InterruptionOptions
@@ -143,8 +141,8 @@ final class PlaybackAudioSession {
             "routeTo": .string(Self.outputKinds(session.currentRoute.outputs.map(\.portType))),
         ])
         if ProcessCPUTrace.enabled {
-            // Report-only: route churn on the DecodeTrace console, gated the same.
-            // Never changes behaviour.
+            // Report-only: route churn on the DecodeTrace console. Never changes
+            // behaviour.
             let previousPortTypes = (previousRoute?.outputs.map(\.portType.rawValue) ?? [])
                 .joined(separator: ",")
             let currentPortTypes = session.currentRoute.outputs.map(\.portType.rawValue)
@@ -166,7 +164,7 @@ final class PlaybackAudioSession {
         onRouteAvailabilityChanged?(isExternalPlaybackRouteActive)
     }
 
-    /// For `RouteTrace` only. `shouldPauseAfterRouteLoss` switches on the raw
+    /// For reports only. `shouldPauseAfterRouteLoss` switches on the raw
     /// reason.
     private static func routeChangeReasonName(_ reason: AVAudioSession.RouteChangeReason) -> String {
         switch reason {
@@ -182,9 +180,8 @@ final class PlaybackAudioSession {
         }
     }
 
-    /// What kind of output a route plays through, for a report: which kind
-    /// went away says whether a pause was the viewer's doing. Only the kind
-    /// is read. A port's name is the name someone gave their device.
+    /// Which kind went away says whether a pause was the viewer's doing. Only
+    /// the kind is read: a port's name is the name someone gave their device.
     nonisolated static func outputKinds(_ ports: [AVAudioSession.Port]) -> String {
         let kinds = Set(ports.map(outputKind))
         return kinds.isEmpty ? "none" : kinds.sorted().joined(separator: ",")
@@ -243,16 +240,13 @@ final class PlaybackAudioSession {
     }
 }
 
-/// Publishes engine state to the system and routes lock-screen, Control
-/// Center, Siri Remote and headset commands back to the PlayerEngine.
 @MainActor
 final class NowPlayingCoordinator {
     private weak var engine: (any PlayerEngine)?
-    /// Where a transport command goes, so system controls reach the same
-    /// interception point as the player chrome. In a SyncPlay group they become
-    /// server requests. Track selection, rate and the timeline are this
-    /// viewer's and are not routed. Nil only after `stop`: a command then does
-    /// nothing, because falling back to the engine could bypass that routing.
+    /// System controls reach the same interception point as the player chrome,
+    /// so in a SyncPlay group they become server requests. Track selection, rate
+    /// and the timeline are this viewer's and are not routed. Nil only after
+    /// `stop`: falling back to the engine could bypass that routing.
     private var transport: PlayerTransportActions?
     private var commandTargets: [(MPRemoteCommand, Any)] = []
     private var nowPlayingInfo: [String: Any] = [:]
@@ -323,8 +317,8 @@ final class NowPlayingCoordinator {
         reset(publishStopped: true)
     }
 
-    /// Releases the previous engine. During a handoff, publishing `.stopped`
-    /// before the new metadata makes Control Center and HDMI receivers flicker.
+    /// During a handoff, publishing `.stopped` before the new metadata makes
+    /// Control Center and HDMI receivers flicker.
     private func reset(publishStopped: Bool) {
         artworkTask?.cancel()
         artworkTask = nil

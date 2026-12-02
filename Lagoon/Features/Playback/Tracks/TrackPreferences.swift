@@ -86,7 +86,6 @@ nonisolated enum AudioChannelLimit: String, Codable, CaseIterable, Identifiable 
         }
     }
 
-    /// What the player's audio options show for the engine's limit.
     init(engineLimit: AudioShaping.ChannelLimit?) {
         switch engineLimit {
         case nil: self = .off
@@ -285,11 +284,9 @@ nonisolated enum TrackSelectionPolicy {
     ]
 
     /// Marks a titled signs-and-songs track as forced where the flag is
-    /// missing. Only where no track of its language is flagged forced, so a
-    /// real flag always wins, and only beside a track of that language not
-    /// titled that way: a lone track, or a release name repeated on every
-    /// track (a film called "Signs"), never changes what an ordinary movie
-    /// or show selects.
+    /// missing: only where no track of its language is flagged forced, and
+    /// only beside one of that language titled otherwise, so a lone track or a
+    /// release name on every track (a film called "Signs") changes nothing.
     static func resolvingTitledForced(
         _ candidates: [TrackSelectionCandidate]
     ) -> [TrackSelectionCandidate] {

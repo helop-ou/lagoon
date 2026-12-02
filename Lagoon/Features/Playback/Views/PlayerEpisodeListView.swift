@@ -45,7 +45,6 @@ struct PlayerEpisodeListSheet: View {
 }
 #endif
 
-/// The title and, in a mixed list, the series under it.
 struct PlayerEpisodeRowText: View {
     let row: PlayerEpisodeList.Row
 

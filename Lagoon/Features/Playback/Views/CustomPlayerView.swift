@@ -3,13 +3,11 @@ import MediaAccessibility
 import OSLog
 import SwiftUI
 
-/// Bench hook (`debug.benchBareSurface`): draw only the video surface, to
-/// test whether chrome over an HDR frame costs composition. File-private
-/// because a generic view cannot hold a static stored property.
+/// Bench hook: only the video surface, to test what chrome over HDR costs.
+/// File scope because a generic view cannot hold a static stored property.
 private let benchBareSurface = UserDefaults.standard.bool(forKey: "debug.benchBareSurface")
 
-/// Bench hook (`debug.benchPinnedTransport`): keep the transport up, to
-/// measure what the chrome costs over video.
+/// Bench hook: keeps the transport up, to measure what chrome costs.
 private let benchPinnedTransport = UserDefaults.standard.bool(forKey: "debug.benchPinnedTransport")
 
 /// Full-screen player: transport, overlays and the options panel. Talks only
@@ -60,11 +58,10 @@ struct CustomPlayerView<Surface: View>: View {
     var adjustments: PlayerAdjustments? = nil
     /// A lower quality after repeated stalls, nil where nothing offers one.
     var qualityOffer: PlaybackQualityOffer? = nil
-    /// Previous and next in the player itself. Next goes through Up Next's
-    /// path, so a group or a countdown sees it.
+    /// Next goes through Up Next's path, so a group or a countdown sees it.
     var episodeButtons: PlayerEpisodeButtons? = nil
     var onPreviousEpisode: (() -> Void)? = nil
-    /// The Episodes button's list. Nil hides the button.
+    /// Nil hides the Episodes button.
     var episodeList: PlayerEpisodeList? = nil
     var onPlayEpisode: ((PlayerEpisodeList.Row) -> Void)? = nil
     /// The server converting what plays, nil where nothing says so.
@@ -106,7 +103,6 @@ struct CustomPlayerView<Surface: View>: View {
     @State private var trickplay: TrickplayLoader?
     @FocusState private var playerFocus: PlayerControlFocus?
     #if os(iOS)
-    /// The toolbar's Episodes popover.
     @State private var episodeListOpen = false
     #endif
     @State private var rowMenus = PlayerRowMenus()
@@ -117,11 +113,9 @@ struct CustomPlayerView<Surface: View>: View {
     #if os(iOS)
     /// Splits double-taps into back and forward halves.
     @State private var surfaceWidth: CGFloat = 0
-    /// The layer the picture is drawn in, out to the screen's edges. Its
-    /// shape decides whether filling it would change the picture. Not the
-    /// size of the view around it, which stops at the safe area.
+    /// The picture's layer out to the screen's edges, not the view around
+    /// it, which stops at the safe area. Its shape decides what fill changes.
     @State private var pictureSurfaceSize: CGSize = .zero
-    /// The pinch in progress, from its first movement to the lift.
     @State private var picturePinch: PlayerPicturePinch?
     @State private var pictureZoom = PlayerPictureZoom()
     /// Falls back by itself when the system takes a pinch away, which never
@@ -230,8 +224,8 @@ struct CustomPlayerView<Surface: View>: View {
         #endif
     }
 
-    /// Must stay free of tick-rate reads (see the type comment). Computed
-    /// properties below that read `engine.timePosition` are for handlers only.
+    /// Must stay free of tick-rate reads. Computed properties below that read
+    /// `engine.timePosition` are for handlers only.
 
     private var playerContent: some View {
         ZStack {
@@ -352,7 +346,6 @@ struct CustomPlayerView<Surface: View>: View {
                     .allowsHitTesting(transportVisible)
                     .accessibilityHidden(!transportVisible)
                     #endif
-                    // Fast in, gentle out.
                     .animation(
                         controlsVisible ? .easeOut(duration: Motion.fast) : .easeInOut(duration: Motion.slow),
                         value: controlsVisible
@@ -529,7 +522,6 @@ struct CustomPlayerView<Surface: View>: View {
                   selectedTab == .subtitles,
                   let subtitleSearch,
                   subtitleSearch.isBrowsingResults {
-            // Back leaves the results browser before closing the panel.
             subtitleSearch.closeResults()
             playerFocus = .track("subtitle-search")
         } else if panelOpen {
@@ -555,7 +547,6 @@ struct CustomPlayerView<Surface: View>: View {
     private func handleRemoteTouchTap() {
         traceInput("touch-tap")
         guard !panelOpen else { return }
-        // A further tap while visible toggles remaining time and end time.
         if transportVisible {
             showsEndTime.toggle()
         }
@@ -716,8 +707,6 @@ struct CustomPlayerView<Surface: View>: View {
                     jumpChapter(direction: 1)
                 case .down where isScrubbing:
                     jumpChapter(direction: -1)
-                // Up was the one free direction: it reaches the row above
-                // the scrubber.
                 case .up:
                     focusControlRow()
                 case .down:
@@ -751,7 +740,7 @@ struct CustomPlayerView<Surface: View>: View {
     #if os(tvOS)
     /// Select: commit scrub, Skip, Up Next, the lower quality, the original,
     /// then play/pause. MenuPressGate delivers it, never the surface's
-    /// `onTapGesture` (see its comment).
+    /// `onTapGesture`.
     private func handleSelect() {
         traceInput("select via=pressesEnded")
         guard !panelOpen, !isOnTransportControl else { return }
@@ -883,12 +872,11 @@ struct CustomPlayerView<Surface: View>: View {
         #endif
     }
 
-    /// Needs a known duration. Deliberately not gated on pause.
+    /// Deliberately not gated on pause.
     private var canScrub: Bool {
         engine.duration > 0
     }
 
-    /// Sustained input accelerates 10 → 30 → 60 s. A single press is 10 s.
     private func stepScrub(direction: Double) {
         let origin = scrubTarget ?? engine.timePosition
         let step: Double = switch scrubRunLength {

@@ -2,22 +2,17 @@ import Foundation
 import LagoonEngine
 import SwiftUI
 
-/// Whether the launch-gated player regression probe is on. Read once: it is
-/// a launch argument, and `CustomPlayerView` is generic so cannot hold
-/// static storage.
+/// Read once: it is a launch argument, and `CustomPlayerView` is generic so
+/// cannot hold static storage.
 nonisolated enum PlayerRegressionProbe {
     static let isEnabled = UserDefaults.standard.bool(forKey: "debug.playerRegression")
 }
 
-/// A launch-gated accessibility probe for the physical-device UI suite. It
-/// observes what the viewer sees. It never calls player actions or replaces
+/// Observes what the viewer sees. It never calls player actions or replaces
 /// the Siri Remote path.
 ///
 /// A `ViewModifier` so its tick-rate reads land in its own body, not the
-/// player's. With the flag off nothing is assembled.
-///
-/// On tvOS the value rides on the focusable video surface: a separate
-/// invisible element stole arrow focus.
+/// player's.
 struct PlayerRegressionValue: ViewModifier {
     @PlayerEngineRef var engine: any PlayerEngine
     let info: PlayerItemInfo
@@ -44,6 +39,8 @@ struct PlayerRegressionValue: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(tvOS)
+        // On the focusable video surface: a separate invisible element steals
+        // arrow focus.
         content
             .accessibilityIdentifier(PlayerRegressionProbe.isEnabled ? "player.regression.state" : "")
             .accessibilityValue(PlayerRegressionProbe.isEnabled ? value : "")

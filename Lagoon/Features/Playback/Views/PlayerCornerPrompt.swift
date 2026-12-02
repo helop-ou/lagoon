@@ -33,8 +33,7 @@ private struct PlayerCornerPromptPlacement: ViewModifier {
 #endif
 
 extension View {
-    /// Places a transient prompt in the player's corner. It scales in
-    /// unless Reduce Motion is on.
+    /// Places a transient prompt in the player's corner.
     func playerCornerPrompt(reduceMotion: Bool) -> some View {
         transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
             #if os(iOS)

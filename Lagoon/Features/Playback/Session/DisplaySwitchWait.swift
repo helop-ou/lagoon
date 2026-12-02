@@ -1,8 +1,7 @@
 import Foundation
 
-/// How long a start waits for the display to finish switching mode. On an
-/// Apple TV 4K the switch began 3 to 35 ms after the criteria were set and
-/// took about three seconds, with the panel black throughout.
+/// How long a start waits for the display to finish switching mode. The panel
+/// is black throughout a switch.
 nonisolated enum DisplaySwitchWait {
     /// What the display has been asked and what it has announced since.
     struct State: Equatable {
@@ -34,7 +33,6 @@ nonisolated enum DisplaySwitchWait {
         return until > now ? until - now : nil
     }
 
-    /// Returns once the display has settled.
     @MainActor
     static func settle(
         state: () -> State,

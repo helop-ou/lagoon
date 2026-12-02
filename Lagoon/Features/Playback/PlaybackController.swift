@@ -5,7 +5,6 @@ import OSLog
 import SwiftUI
 import UIKit
 
-/// Milliseconds for a `Duration`, for DecodeTrace and soak lines.
 private func ms(_ duration: Duration) -> Double {
     Double(duration.components.seconds) * 1000 + Double(duration.components.attoseconds) / 1e15
 }
@@ -35,8 +34,6 @@ final class PlaybackController {
     private(set) var nextUp: MediaItem? {
         didSet { automation.setNextUpAvailable(nextUp != nil) }
     }
-    /// The title before this one and the Episodes list, for the player's
-    /// own buttons.
     let neighbours = PlayerNeighbours()
     let automation = PlaybackAutomation()
     /// The lower quality offered after repeated stalls.
@@ -89,8 +86,7 @@ final class PlaybackController {
     private var queue: PlayQueue = .series
     /// Kept so a failed attempt can be replayed on the next rung.
     private(set) var currentMedia: MediaItem?
-    /// The current rung and the position a retry resumes from. A new item
-    /// starts at the top of the ladder.
+    /// A new item starts at the top of the ladder.
     private var delivery: PlaybackDelivery = .negotiated
     private var deliveryItemId: String?
     /// A position that outranks every resume rule for one start: a SyncPlay
@@ -112,7 +108,7 @@ final class PlaybackController {
     /// `errorMessage`.
     private(set) var deliveryFallbacks: [PlaybackDeliveryFallbackRecord] = []
     private var itemId = ""
-    /// Follows each engine this player makes: see `PlayerSubtitleOffset`.
+    /// Follows each engine this player makes.
     let subtitleOffset = PlayerSubtitleOffset()
     private let closedCaptions = PlayerClosedCaptions()
     /// Night mode, dialogue boost and the channel limit, for every engine of
@@ -362,8 +358,6 @@ final class PlaybackController {
         )
     }
 
-    /// Where an attempt's bytes come from, and what the server said about
-    /// them.
     private struct ResolvedSource {
         /// Nil for a download, which plays without asking the server.
         let info: PlaybackInfoResponse?
@@ -395,8 +389,6 @@ final class PlaybackController {
         }
     }
 
-    /// The tracks an attempt opens with: the plan that selects them, and the
-    /// subtitles the engine is handed.
     private struct StartTracks {
         let plan: PlaybackTrackPlan
         let embeddedAudio: [MediaStream]
@@ -404,9 +396,9 @@ final class PlaybackController {
         let externalSubtitles: [ExternalSubtitleTrack]
     }
 
-    /// Per-start state. The start position and paused start are reset every
-    /// time, so a failed group start cannot leak its position. A new item
-    /// also negotiates from scratch.
+    /// The start position and paused start are reset every time, so a failed
+    /// group start cannot leak its position. A new item also negotiates from
+    /// scratch.
     private func beginStart(
         media: MediaItem,
         client: JellyfinClient,
@@ -428,8 +420,6 @@ final class PlaybackController {
         itemId = media.id
     }
 
-    /// A download plays from disk with no server round trip. Always nil on
-    /// tvOS, and after a downloaded file has failed.
     private func downloadedSource(for media: MediaItem) -> ResolvedSource? {
         #if os(iOS)
         guard !skipsLocalPlayback, let local = DownloadStore.shared.localPlayback(for: media.id) else {
@@ -449,8 +439,6 @@ final class PlaybackController {
         #endif
     }
 
-    /// The prepared successor when it is this item, otherwise a fresh
-    /// negotiation on the current rung.
     private func streamedSource(
         for media: MediaItem,
         prepared: PlaybackSuccessorPreparation.PreparedPlayback?,
@@ -505,9 +493,8 @@ final class PlaybackController {
         ))
     }
 
-    /// Resolves where this attempt starts, spends the one-start override,
-    /// and opens the attempt's incident record there, at the real resume
-    /// position a bench or regression hook may then move.
+    /// Opens the incident record at the real resume position, before a bench
+    /// or regression hook moves it.
     private func beginAttempt(
         for media: MediaItem,
         resolved: ResolvedSource,
@@ -673,7 +660,6 @@ final class PlaybackController {
         observedStallCount = 0
         engine.onBufferingChanged = { [weak self, weak engine] buffering in
             guard let self, let engine, self.engine === engine else { return }
-            // A timed skip waits out a stall before seeking.
             self.automation.isBuffering = buffering
             self.onBufferingChanged?(buffering)
             // The engine counts a stall just after it starts buffering.
@@ -720,9 +706,7 @@ final class PlaybackController {
         self.engine = engine
     }
 
-    /// The engine has no stall detection before its first frame, so a stream
-    /// that stops sending would keep the spinner up for good. This ends the
-    /// attempt with an error instead. It never moves down the delivery
+    /// Ends the attempt with an error. It never moves down the delivery
     /// ladder: that takes the engine's verdict on the samples.
     private func watchStart(of engine: SampleBufferPlayerEngine, at startSeconds: Double) {
         startWatch.begin(engine) { [weak self, weak engine] stall in
@@ -875,8 +859,6 @@ final class PlaybackController {
         return taskCancelled || closed
     }
 
-    /// Which resume position wins when a title starts.
-    ///
     /// An override (a fallback retry or a SyncPlay position) wins even over
     /// "start from the beginning". Otherwise a download's local position
     /// replaces the server's.
@@ -912,9 +894,6 @@ final class PlaybackController {
         }
     }
 
-    /// Records a choice the viewer just made, or drops the override it
-    /// replaces.
-    ///
     /// The selection callback fires only for deliberate choices, not
     /// automatic selection. Recorded now, not at exit, because by exit the
     /// item, layout or engine may belong to the next episode.
@@ -943,8 +922,8 @@ final class PlaybackController {
         }
     }
 
-    /// The device's caption setting. Closed captioning turned on in
-    /// Accessibility means always on, whatever the caption style says.
+    /// Closed captioning turned on in Accessibility means always on, whatever
+    /// the caption style says.
     private static var systemCaptionDisplay: SystemCaptionDisplay {
         if UIAccessibility.isClosedCaptioningEnabled { return .alwaysOn }
         switch MACaptionAppearanceGetDisplayType(.user) {
@@ -1108,8 +1087,6 @@ final class PlaybackController {
         )
     }
 
-    /// Roll into the next episode or list entry without leaving the player.
-    ///
     /// The finished title's stop report must land before the next one
     /// starts, or Jellyfin leaves it unresolved instead of marking it played.
     func playNext() async {
@@ -1126,8 +1103,7 @@ final class PlaybackController {
         await restart(next, scope: "handoff", prepared: prepared, preservingPreparedNext: true)
     }
 
-    /// A row of the Episodes list, by the same hand-off as previous and
-    /// next. In a list the queue moves to it, so next follows on from there.
+    /// In a list the queue moves to the row, so next follows on from there.
     func playEpisode(_ row: PlayerEpisodeList.Row) async {
         guard !row.isCurrent, !isAdvancing, groupTransport == nil, client != nil else { return }
         if case .list(let list) = queue {
@@ -1142,10 +1118,7 @@ final class PlaybackController {
         await restart(row.media, scope: "handoff", preservingPreparedNext: false)
     }
 
-    /// The previous button: the start of this title, or within its first
-    /// seconds the episode or list entry before it, by the same hand-off as
-    /// Up Next. The warmed successor is for the title after this one, so it
-    /// goes.
+    /// The warmed successor is for the title after this one, so it goes.
     func playPrevious() async {
         guard !isAdvancing, groupTransport == nil else { return }
         if PlayerEpisodeButtons.previousAction(position: currentPosition) == .restart {
@@ -1162,12 +1135,8 @@ final class PlaybackController {
         await restart(previous, scope: "handoff", preservingPreparedNext: false)
     }
 
-    /// Replaces the engine on the same surface: stop, wait for the outgoing
-    /// engine to release the display layer, then start. The one path for an
-    /// episode hand-off, a group item change and a delivery fallback.
-    ///
-    /// The new item resumes from its own position unless `startPosition`
-    /// says otherwise. `isStillWanted` is checked after the stop, when the
+    /// The one path for an episode hand-off, a group item change and a
+    /// delivery fallback. `isStillWanted` is checked after the stop, when the
     /// caller's reason to restart may have gone.
     private func restart(
         _ media: MediaItem,
@@ -1259,7 +1228,6 @@ final class PlaybackController {
         publishDisplayState()
     }
 
-    /// Back on screen: the picture restarts from the playhead.
     private func applicationWillEnterForeground() {
         guard !isClosed else { return }
         isInBackground = false
@@ -1300,10 +1268,9 @@ final class PlaybackController {
 
     // MARK: - Group playback
 
-    /// Swaps the item in one player session when the group moves on. Same
-    /// stop-then-start as `playNext`, so the video surface survives,
-    /// without the successor warm-up. The group's order replaces any list
-    /// the viewer started.
+    /// Same stop-then-start as `playNext`, so the video surface survives,
+    /// without the successor warm-up. The group's order replaces any list the
+    /// viewer started.
     func startGroupItem(_ media: MediaItem, startPosition: Double) async {
         guard !isAdvancing, !isClosed, client != nil else { return }
         isAdvancing = true
@@ -1459,7 +1426,6 @@ final class PlaybackController {
         nextUpTask = nil
         neighbours.cancel()
         startWatch.end()
-        // A sleeping countdown must not wake on a gone engine.
         automation.invalidate()
         qualityOffer.withdraw()
         transcodeNotice.withdraw()
@@ -1584,10 +1550,8 @@ final class PlaybackController {
         _ = report
     }
 
-    /// The rung to retry on after an engine failure, or nil when the failure
-    /// is final: the player is closing, a fallback is already under way and
-    /// owns the next attempt, there is nothing to negotiate with, or the
-    /// source itself refused (`PlaybackSourceRefusal`).
+    /// Nil when the failure is final. A fallback already under way owns the
+    /// next attempt.
     nonisolated static func fallbackDelivery(
         after cause: PlaybackEngineFailure.Cause,
         transport: PlaybackTransportFailure? = nil,
@@ -1639,8 +1603,6 @@ final class PlaybackController {
         delivery = next
     }
 
-    /// Retries the same media on the next rung, from where it failed.
-    ///
     /// `next` only moves down, so a stream that fails every way still ends
     /// in the error overlay.
     private func fallBack(to next: PlaybackDelivery, after failure: PlaybackEngineFailure) async {
@@ -1696,10 +1658,8 @@ final class PlaybackController {
         if offers { qualityOffer.present() }
     }
 
-    /// Records the stalls since the last count. True when they should bring
-    /// up the offer of a lower quality, which never applies to a download,
-    /// which has no link, nor in a group, where a restart is the group's to
-    /// make.
+    /// Never true for a download, which has no link, nor in a group, where a
+    /// restart is the group's to make.
     nonisolated static func recordStalls(
         _ count: Int,
         after observed: Int,
@@ -1717,8 +1677,7 @@ final class PlaybackController {
         return offers && !isClosed && !isLocalPlayback && !isInGroup
     }
 
-    /// Re-negotiates under a lower ceiling and resumes at the playhead, on
-    /// the same rung. The viewer asked for it, so it is not a fallback.
+    /// On the same rung: the viewer asked for it, so it is not a fallback.
     private func switchToLowerQuality() async {
         guard !isClosed, !isFallingBack, !isChangingQuality, groupTransport == nil,
               let client, let media = currentMedia else { return }
@@ -1751,8 +1710,7 @@ final class PlaybackController {
         )
     }
 
-    /// Re-negotiates with every cap off and resumes at the playhead, on the
-    /// same rung. The viewer chose the original over what a cap played.
+    /// Re-negotiates with every cap off, on the same rung.
     private func switchToOriginalQuality() async {
         guard !isClosed, !isFallingBack, !isChangingQuality, groupTransport == nil,
               let media = currentMedia else { return }

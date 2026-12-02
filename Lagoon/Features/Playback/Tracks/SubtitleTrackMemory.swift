@@ -45,7 +45,6 @@ nonisolated struct RememberedSubtitleChoice: RememberedTrackChoice {
     /// 1-based, in the engine's subtitle ordinal space: embedded tracks first,
     /// then external ones, with 0 meaning no subtitles.
     var ordinal: Int
-    /// Fingerprint of the layout the ordinal was measured against.
     var layout: String
     var updatedAt: Double
 
@@ -75,7 +74,6 @@ nonisolated enum SubtitleTrackMemoryPolicy {
     /// The engine's ordinal for "no subtitles".
     static let offOrdinal = 0
 
-    /// Stable description of a layout's shape.
     static func fingerprint(of streams: [SubtitleLayoutStream]) -> String {
         TrackLayoutFingerprint.of(streams.map { stream in
             [
@@ -89,9 +87,7 @@ nonisolated enum SubtitleTrackMemoryPolicy {
         })
     }
 
-    /// The ordinal when the description names exactly one track, else nil. A
-    /// release with "English" three times (full, forced, SDH) names none of them
-    /// by language alone.
+    /// The ordinal when the description names exactly one track, else nil.
     static func uniqueDescriptiveOrdinal(
         matchingLanguage language: String?,
         title: String?,

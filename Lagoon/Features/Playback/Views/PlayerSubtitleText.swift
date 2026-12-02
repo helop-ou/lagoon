@@ -1,13 +1,12 @@
 import LagoonEngine
 import SwiftUI
 
-/// Bench hook (`debug.benchFlatCues`): skip `rasterizedCue()` for an
-/// on-device A/B. Cue shadow and background filtered every frame cost dropped
-/// frames on Apple TV HDR. Rasterizing them fixes that.
+/// Bench hook: skips `rasterizedCue()` for an on-device A/B.
 private let benchFlatCues = UserDefaults.standard.bool(forKey: "debug.benchFlatCues")
 
 private extension View {
-    /// Bakes the cue into one texture. Apply after edge and background, and
+    /// Bakes the cue into one texture: a shadow and background filtered every
+    /// frame drop frames on Apple TV HDR. Apply after edge and background, and
     /// before the accessibility identifier, so UI tests can still query
     /// `player.subtitle.text`.
     @ViewBuilder

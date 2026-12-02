@@ -10,8 +10,6 @@ nonisolated struct PlaybackDeliveryFallbackRecord: Equatable {
     let message: String
 }
 
-/// What the server holds, as far as the delivery ladder cares.
-///
 /// For a disc, Jellyfin says `VideoType` `Iso` but still reports
 /// `SupportsDirectPlay` true and a `Container` probed inside the disc. The
 /// static stream then serves the raw image or folder, which libavformat
@@ -86,11 +84,8 @@ nonisolated enum DolbyVisionBaseLayer {
     }
 }
 
-/// A read failure no other rung can fix. Remux and transcode come from the
-/// same server with the same credential over the same network, so a refused
-/// sign-in, a missing file, an untrusted certificate or a lost network fails
-/// them all, and the viewer would wait through three failures for the same
-/// answer.
+/// A read failure no other rung can fix: remux and transcode come from the
+/// same server with the same credential over the same network.
 nonisolated enum PlaybackSourceRefusal: Equatable {
     case signedOut
     case forbidden
@@ -133,15 +128,13 @@ nonisolated enum PlaybackSourceRefusal: Equatable {
     private static let unreachableErrors: Set<Int> = [-1003, -1004]
 }
 
-/// Which rung to try after a failure, or nil when the ladder is spent.
-///
 /// Descend one rung at a time, and only on the engine's verdict: a transcode
 /// is minutes of server CPU per viewer. Both lower rungs arrive as HLS and
 /// lose the embedded subtitle tracks. A `.delivery` verdict never skips to
 /// the re-encode.
 nonisolated enum PlaybackFallbackPolicy {
-    /// The best rung to try before anything has failed. Sources Lagoon
-    /// cannot open start at `.remux` rather than spend a doomed open.
+    /// Sources Lagoon cannot open start at `.remux` rather than spend a doomed
+    /// open.
     static func start(for layout: PlaybackSourceLayout) -> PlaybackDelivery {
         switch layout {
         case .file, .blurayImage, .dvdImage: .negotiated

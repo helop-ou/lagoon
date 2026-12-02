@@ -2,8 +2,7 @@ import Foundation
 
 /// What plays after the current title.
 nonisolated enum PlayQueue: Equatable {
-    /// The server picks the next episode, as it always has. Nothing follows
-    /// a movie.
+    /// The server picks the next episode. Nothing follows a movie.
     case series
     /// A fixed sequence, a collection or a playlist, which may mix movies
     /// and episodes.

@@ -10,7 +10,6 @@ enum PlayerControlFocus: Hashable {
     /// buttons report through `PlayerRowMenus` instead.
     case control(String)
 
-    /// Focus has left the surface for the row's own controls.
     var isTransportControl: Bool {
         if case .control = self { return true }
         return false

@@ -1,8 +1,8 @@
 import LagoonEngine
 import SwiftUI
 
-/// The playback options panel. Values and actions are injected so the Debug
-/// gallery can drive the same controls.
+/// Values and actions are injected so the Debug gallery can drive the same
+/// controls.
 struct PlayerControlPanel: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var selectedTab: PlayerPanelTab
@@ -90,8 +90,6 @@ struct PlayerControlPanel: View {
     }
 
     #if os(tvOS)
-    /// Entering lands on Done. Leaving lands on the downloaded track, else
-    /// Search.
     private func moveFocusForSubtitleBrowsing(_ isBrowsing: Bool?) {
         guard let isBrowsing, case .track(let id)? = focus.wrappedValue else { return }
         let target: PlayerControlFocus?
@@ -405,7 +403,7 @@ struct PlayerControlPanel: View {
                     alignment: .topLeading
                 )
                 .padding(.trailing, Metrics.Space.l)
-                // See the Audio tab's Divider.
+                // A standalone vertical Divider takes the sheet's full height.
                 .overlay(alignment: .trailing) {
                     Divider()
                 }
@@ -502,7 +500,6 @@ struct PlayerControlPanel: View {
         #endif
     }
 
-    /// Either choosing a track or browsing results, never both.
     private var subtitleCard: some View {
         VStack(alignment: .leading, spacing: Metrics.Space.l) {
             if let subtitleSearch, subtitleSearch.isBrowsingResults {
@@ -588,7 +585,7 @@ struct PlayerControlPanel: View {
         .focused(focus, equals: .track(Self.subtitleSearchCloseID))
         .accessibilityIdentifier("player.subtitleSearch.close")
         #if os(iOS)
-        // Shared Form row. See `togetherOptions`.
+        // Shared Form row. An automatic button would also fire its neighbour.
         .buttonStyle(.borderless)
         #endif
     }
@@ -684,7 +681,7 @@ struct PlayerControlPanel: View {
                         .focused(focus, equals: .track("subtitle-retry"))
                         .accessibilityIdentifier("player.subtitleLoad.retry")
                         #if os(iOS)
-                        // Shared Form row. See `togetherOptions`.
+                        // Shared Form row. An automatic button would also fire its neighbour.
                         .buttonStyle(.borderless)
                         #endif
                 }
@@ -807,10 +804,8 @@ struct PlayerControlPanel: View {
         #endif
     }
 
-    /// Lazy, because dozens of subtitle streams are normal. The rows are
-    /// inset by `rowFocusInset` and the scroll view pulled back out by the
-    /// same amount, so a focused row is not clipped. The list is as tall as
-    /// its rows, up to `maxHeight`.
+    /// Lazy, because dozens of subtitle streams are normal. The scroll view is
+    /// pulled back out by the rows' inset so a focused row is not clipped.
     private func focusInsetList<Rows: View>(
         rowCount: Int,
         rowHeight: CGFloat,
