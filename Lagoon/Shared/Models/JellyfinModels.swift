@@ -299,7 +299,7 @@ nonisolated struct Person: Decodable, Identifiable, Hashable {
 /// A person's own item, `Users/{uid}/Items/{personId}`: what the cast entry
 /// leaves out. Jellyfin keeps the birth date in `PremiereDate`, the death
 /// date in `EndDate` and the birthplace in `ProductionLocations`. The dates
-/// stay strings (see the wire format rules).
+/// stay strings.
 nonisolated struct PersonDetails: Decodable, Hashable {
     let id: String
     let name: String?
@@ -478,7 +478,6 @@ nonisolated extension MediaSource {
     var audioStreams: [MediaStream] { (mediaStreams ?? []).filter(\.isAudio) }
     var subtitleStreams: [MediaStream] { (mediaStreams ?? []).filter(\.isSubtitle) }
 
-    /// The stream the server marks default, else the first audio stream.
     var defaultAudioStream: MediaStream? {
         let audio = audioStreams
         return audio.first(where: { $0.isDefault == true }) ?? audio.first

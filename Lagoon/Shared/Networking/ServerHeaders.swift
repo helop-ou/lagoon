@@ -87,16 +87,13 @@ nonisolated struct CustomHTTPHeader: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Custom headers for a Jellyfin or Seerr server behind a forward-auth proxy.
 /// Sent only over HTTPS and its socket form, WSS: a fallback to plain HTTP
 /// must never carry a proxy secret in clear.
 ///
 /// Stored per host, in scopes. While connecting, headers sit in the host-wide
-/// scope, because connecting tries several schemes and ports for the host the
-/// viewer typed. Once a server answers, `narrow(toServer:)` moves them to that
-/// server's port and path. So a Jellyfin and a Seerr on one host, at different
-/// ports or paths, keep separate headers, and a request gets the most specific
-/// scope that covers it.
+/// scope, because connecting tries several schemes and ports. Once a server
+/// answers, `narrow(toServer:)` moves them to that server's port and path, so
+/// a Jellyfin and a Seerr on one host keep separate headers.
 ///
 /// One keychain item per host holds every scope, since the values are
 /// credentials. Reads are cached, because every request asks.
@@ -192,7 +189,6 @@ nonisolated final class ServerHeaderStore: Sendable {
         try save(scopes, forHost: host)
     }
 
-    /// Replaces the headers of the server at `url`.
     func setHeaders(_ headers: [CustomHTTPHeader], forServer url: URL) throws {
         guard let host = url.host() else { return }
         try setHeaders(headers, forHost: host, scope: Self.scope(for: url))
@@ -298,7 +294,6 @@ nonisolated final class ServerHeaderRedirectGuard: NSObject, URLSessionTaskDeleg
 }
 
 extension URLRequest {
-    /// This request with its server's proxy headers, if it has any.
     nonisolated func withServerHeaders(_ store: ServerHeaderStore = .shared) -> URLRequest {
         var request = self
         store.apply(to: &request)

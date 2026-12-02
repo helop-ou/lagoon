@@ -1,6 +1,5 @@
 import Foundation
 
-/// A classified stretch of the item: intro, recap, credits.
 nonisolated struct MediaSegment: Identifiable, Equatable {
     /// The segment type, with Jellyfin's `MediaSegmentType` strings as raw
     /// values. Only `intro` and `recap` are skippable: real films carry
@@ -16,7 +15,6 @@ nonisolated struct MediaSegment: Identifiable, Equatable {
 
         var isSkippable: Bool { self == .intro || self == .recap }
 
-        /// The skip button's title.
         var skipTitle: String {
             self == .recap ? String(localized: "Skip Recap") : String(localized: "Skip Intro")
         }

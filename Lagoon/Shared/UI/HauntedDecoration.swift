@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// A haunted page's backdrop decoration: a cobweb in each top corner, a
-/// spider sitting in one and another lowering itself from the other, and now
-/// and then a ghost crossing behind the content. Nothing moves under Reduce
-/// Motion or while the player is up.
+/// Nothing moves under Reduce Motion or while the player is up.
 struct HauntedDecoration: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.playerCover) private var playerCover
@@ -56,7 +53,6 @@ private struct HauntedCobwebs: View {
         .frame(height: max(Metrics.cobwebSize, Self.hang.y + Self.drop + spider * 1.2))
     }
 
-    /// One web, brightest at its hub.
     private static func draw(_ web: CobwebGeometry.Web, in context: inout GraphicsContext, silk: Color) {
         let line = Metrics.cobwebLineWidth
         let fade = GraphicsContext.Shading.radialGradient(
@@ -67,8 +63,7 @@ private struct HauntedCobwebs: View {
         context.stroke(web.spiral, with: fade, style: StrokeStyle(lineWidth: line * 0.7, lineCap: .round))
     }
 
-    /// A spider, head at `head`, pale with the accent's hourglass. Drawn in
-    /// one layer so overlapping legs do not show through each other.
+    /// Drawn in one layer so overlapping legs do not show through each other.
     static func drawSpider(at head: CGPoint, in context: inout GraphicsContext, silk: Color, accent: Color) {
         let size = Metrics.cobwebSpiderSize
         context.drawLayer { layer in
@@ -84,8 +79,6 @@ private struct HauntedCobwebs: View {
     }
 }
 
-/// A spider head-down on its thread, slowly letting itself down and climbing
-/// back up, swaying a little as it goes.
 private struct HangingSpider: View {
     let isStill: Bool
     let silk: Color
@@ -116,9 +109,8 @@ private struct HangingSpider: View {
     }
 }
 
-/// Ghosts crossing the page now and then, on `GhostFlight`'s schedule. Only
-/// redraws while one is in the air. A page left before the wait is over
-/// never shows one.
+/// Only redraws while a ghost is in the air. A page left before the wait is
+/// over never shows one.
 private struct GhostFlyby: View {
     let isStill: Bool
     let color: Color
@@ -170,7 +162,6 @@ private struct GhostFlyby: View {
         let rect = CGRect(x: -width / 2, y: -height / 2, width: width, height: height)
         let shape = GhostGeometry.path(in: rect, wave: elapsed * 3 + ghost.phase)
         drifter.opacity = pose.opacity
-        // A soft glow, then the body, fading out toward its hem.
         var glow = drifter
         glow.addFilter(.blur(radius: height * 0.12))
         glow.fill(shape, with: .color(color.opacity(0.22)), style: GhostGeometry.fillStyle)

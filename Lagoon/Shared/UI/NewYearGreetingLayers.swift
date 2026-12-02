@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The greeting in motion, as Core Animation layers: a picture for the line,
-/// one for each numeral and one for each star, moved by the render server,
-/// so the page keeps its frame rate.
+/// Core Animation layers moved by the render server, so the page keeps its
+/// frame rate.
 struct NewYearGreetingLayers: UIViewRepresentable {
     let startedAt: Date
     let year: Int
@@ -219,7 +218,6 @@ final class NewYearGreetingLayerView: TimedLayerView {
 
     private static var band: CGImage?
 
-    /// The band of light: clear at both edges, white in the middle.
     private static func bandPicture() -> CGImage? {
         if let band { return band }
         let size = CGSize(width: 128, height: 8)

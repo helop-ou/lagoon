@@ -1,10 +1,7 @@
 import SwiftUI
 
-/// The New Year surprise: fireworks and the year in gold over the pages, once
-/// per profile, the first time Lagoon is on screen on 1 January or as the year
-/// turns. It waits for a playing title to close. Ignores touches and focus.
-///
-/// Reduce Motion gets one still moment of the show.
+/// Plays once per profile, the first time Lagoon is on screen on 1 January or
+/// as the year turns.
 struct NewYearOverlay: View {
     var body: some View {
         SurpriseOverlay(
@@ -31,8 +28,7 @@ struct NewYearOverlay: View {
     }
 }
 
-/// The show at one moment: a scrim, the shells in the theme's colours and
-/// the greeting.
+/// The show at one moment.
 struct FireworksFrame: View {
     let time: TimeInterval
     let palette: ThemePalette
@@ -43,7 +39,6 @@ struct FireworksFrame: View {
 
     static let tintCount = 4
 
-    /// The show's colours: the theme's two, gold and white.
     static func tints(for palette: ThemePalette) -> [Color] {
         [palette.accent, palette.signal, NewYearGreeting.gold, Color.white]
     }
@@ -113,7 +108,6 @@ struct FireworksFrame: View {
                 style: StrokeStyle(lineWidth: line * look.width, lineCap: .round)
             )
         }
-        // A soft glow about the brightest piece, and a white-hot head.
         if let brightest = pieces.last {
             context.stroke(
                 brightest, with: .color(tint.opacity(strength * 0.15)),
@@ -127,9 +121,7 @@ struct FireworksFrame: View {
     }
 }
 
-/// "Happy New Year" over the year in gold numerals. The numerals pop in one
-/// after another, a shine crosses them now and then, and stars twinkle about
-/// them. With no `time` it stands still at full strength.
+/// With no `time` it stands still at full strength.
 struct NewYearGreeting: View {
     let time: TimeInterval?
     let year: Int
@@ -158,7 +150,6 @@ struct NewYearGreeting: View {
 
     // MARK: - Pieces
 
-    /// The line above the numerals, as it stands.
     static var title: some View {
         Text("Happy New Year")
             .textCase(.uppercase)
@@ -182,7 +173,6 @@ struct NewYearGreeting: View {
 
     // MARK: - Moments
 
-    /// When a numeral pops in, by its place in the year.
     static func arrival(ofNumeral index: Int) -> Double {
         arrives + Double(index) * stagger
     }
@@ -191,13 +181,10 @@ struct NewYearGreeting: View {
     static let titleRise = 0.5
     static let numeralRise = 0.12
 
-    /// How present the whole greeting is: full until it leaves with the
-    /// last sparks.
     static func presence(at time: Double) -> Double {
         max(0, min(1, (leaves - time) / 1.1))
     }
 
-    /// How bright a star is at a moment.
     static func brightness(of star: Star, at time: Double) -> Double {
         pow(max(0, sin(time * star.speed + star.phase)), 3) * rise(since: arrives + 0.3, at: time, over: 0.6)
     }
@@ -235,7 +222,6 @@ struct NewYearGreeting: View {
         .minimumScaleFactor(0.5)
     }
 
-    /// A band of light that crosses the numerals, left to right.
     private var shine: some View {
         let position = Self.shinePosition(at: time)
         return LinearGradient(
@@ -297,7 +283,6 @@ struct NewYearGreeting: View {
         let rest: Double
     }
 
-    /// Stars in a wide ring about the numerals, clear of their middle.
     static func scatter(count: Int, seed: UInt64) -> [Star] {
         var generator = SeededGenerator(seed: seed)
         return (0..<count).map { index in
@@ -313,7 +298,6 @@ struct NewYearGreeting: View {
         }
     }
 
-    /// A four-pointed star: two thin diamonds crossed.
     static func star(at center: CGPoint, radius: Double) -> Path {
         SantaGeometry.star.applying(
             CGAffineTransform(translationX: center.x, y: center.y).scaledBy(x: radius, y: radius)

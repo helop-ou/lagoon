@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The red failure line under an onboarding screen's controls.
 struct OnboardingErrorText: View {
     let message: String
 
@@ -17,8 +16,8 @@ struct OnboardingErrorText: View {
 }
 
 /// The label of an onboarding screen's second button, such as Back or Not
-/// Now. As wide as the column on iOS, so it is as easy to hit as the first:
-/// sized to its text it was 31 points tall. tvOS keeps it compact.
+/// Now. As wide as the column on iOS, so it is as easy to hit as the first.
+/// tvOS keeps it compact.
 struct OnboardingSecondaryLabel: View {
     let title: LocalizedStringKey
 

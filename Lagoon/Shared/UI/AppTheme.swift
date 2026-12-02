@@ -43,7 +43,6 @@ nonisolated enum AppTheme: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What drifts up through the bloom when this theme is chosen.
     var bloomMotif: BloomMotif {
         switch self {
         case .lagoon: .jellyfish
@@ -53,21 +52,18 @@ nonisolated enum AppTheme: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Cobwebs in the page corners and a ghost in loading and empty states.
     var isHaunted: Bool { self == .spooky }
 
-    /// Frost in the page corners and light snow falling behind every page.
     var isSnowy: Bool { self == .winter }
 }
 
-/// The roles a theme fills. A theme colours brand moments (progress,
-/// selection, glow, ground), never text. A nil role means the system default.
+/// A theme colours brand moments (progress, selection, glow, ground), never
+/// text. A nil role means the system default.
 nonisolated struct ThemePalette: Equatable, Sendable {
     /// The one bright colour: progress fills, selection marks, the jellyfish.
     let accent: Color
     /// The brand's ground, used as a wash over the background.
     let ground: Color
-    /// The surface behind all content.
     let background: Color
     /// Grouped form rows, one step lighter than `background`. Nil keeps the
     /// system grey, which only suits a black page.
@@ -150,10 +146,8 @@ nonisolated extension ThemePalette {
         chrome: Color(red: 0x2B / 255, green: 0x14 / 255, blue: 0x33 / 255).opacity(0.25)
     )
 
-    /// A ghost is white, warmed a little by the accent.
     var ghost: Color { Color.white.mix(with: accent, by: 0.12) }
 
-    /// Snow is white, cooled a little by the accent.
     var snow: Color { Color.white.mix(with: accent, by: 0.2) }
 
     /// Ice blue over a night-blue sky, with a periwinkle glow.
@@ -173,9 +167,9 @@ nonisolated extension ThemePalette {
     )
 }
 
-/// Which theme is on. The choice belongs to the Jellyfin profile, not the
-/// device. `SessionStore` points the store at the active account. While
-/// nobody is active, the last profile's theme stays up.
+/// The choice belongs to the Jellyfin profile, not the device.
+/// `SessionStore` points the store at the active account. While nobody is
+/// active, the last profile's theme stays up.
 @Observable
 final class ThemeStore {
     static let shared = ThemeStore()
@@ -184,9 +178,8 @@ final class ThemeStore {
     /// Whether the profile wears each season's theme over its own.
     private(set) var followsSeasons = true
     private(set) var accountID: String?
-    /// Bumped when the bloom should play: the viewer chose a theme, or
-    /// switched from one profile to another, which then arrives in its own
-    /// theme. Never at launch, and never by returning to the same profile.
+    /// Bumped when the bloom should play: a chosen theme, or a switch to
+    /// another profile. Never at launch or on returning to the same profile.
     private(set) var bloomCount = 0
     /// Bumped when the New Year fireworks should play.
     private(set) var newYearCount = 0
@@ -296,7 +289,6 @@ final class ThemeStore {
         defaults.object(forKey: followsSeasonsKey(accountID)) as? Bool ?? true
     }
 
-    /// The saved theme, or `.lagoon` when none or unknown.
     static func storedTheme(for accountID: String?, in defaults: UserDefaults) -> AppTheme {
         guard let accountID, let raw = defaults.string(forKey: key(accountID)) else { return .lagoon }
         return AppTheme(rawValue: raw) ?? .lagoon
@@ -331,8 +323,8 @@ final class ThemeStore {
     }
 }
 
-/// The current theme's colours. Reading them in a body registers with
-/// Observation, so views re-render on a theme change.
+/// Reading these in a body registers with Observation, so views re-render on
+/// a theme change.
 enum Theme {
     static var current: AppTheme { ThemeStore.shared.theme }
     static var palette: ThemePalette { ThemeStore.shared.theme.palette }
@@ -350,9 +342,6 @@ enum Theme {
     }
 }
 
-/// Behind every page: the theme's background, its cobwebs, spiders and
-/// passing ghosts when it is haunted, and its frost and snow when it is
-/// snowy.
 struct ThemePageBackground: View {
     var body: some View {
         ZStack(alignment: .top) {
@@ -364,8 +353,6 @@ struct ThemePageBackground: View {
     }
 }
 
-/// A small ghost bobbing above a loading or empty state's glyph, when the
-/// theme is haunted. Still under Reduce Motion.
 struct ThemeStateGhost: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

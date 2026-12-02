@@ -42,17 +42,9 @@ enum DetailLayout {
 }
 #endif
 
-/// A detail page's actions, shared by film, series and Seerr pages.
-///
-/// - tvOS: one row, primary first so it takes first focus, accessory beneath.
-/// - Wide (an iPad, an open Duo): the same row, wrapping onto a second when
-///   the page is too narrow for it.
-/// - Landscape phone: secondary, accessory, then primary on one line,
-///   aligned on `detailPillCenter`.
-/// - Portrait phone: primary alone and wide, secondary in a centred row
-///   beneath that wraps when it cannot fit, accessory below that.
-///
-/// The accessory is the series page's season picker.
+/// Shared by film, series and Seerr pages. On tvOS the primary action comes
+/// first so it takes first focus. The accessory is the series page's season
+/// picker.
 struct DetailActionLayout<Primary: View, Secondary: View, Accessory: View>: View {
     @ViewBuilder let primary: Primary
     @ViewBuilder let secondary: Secondary
@@ -117,7 +109,6 @@ struct DetailActionLayout<Primary: View, Secondary: View, Accessory: View>: View
 }
 
 extension View {
-    /// The label of a detail page's hero action (Play, Resume, Request...).
     func detailPrimaryLabel() -> some View {
         modifier(DetailPrimaryLabelModifier())
     }

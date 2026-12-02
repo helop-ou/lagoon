@@ -18,7 +18,6 @@ nonisolated enum LibraryMediaKind: String, Codable, CaseIterable, Identifiable {
         case .shows: [.series]
         }
     }
-    /// Movie and show libraries. Lagoon browses no other collection type.
     static func isBrowsable(collectionType: String?) -> Bool {
         ["movies", "tvshows"].contains(collectionType ?? "")
     }
@@ -89,7 +88,6 @@ nonisolated struct LibraryDecade: RawRepresentable, Codable, Equatable, Hashable
     var title: String { "\(rawValue)–\(rawValue + 9)" }
     var years: [Int] { Array(rawValue..<(rawValue + 10)) }
 
-    /// Only decades present in the server catalogue, newest first.
     static func choices(years: [Int]) -> [Self] {
         Set(years.filter { (1...9999).contains($0) }
             .compactMap { Self(rawValue: $0 - $0 % 10) })

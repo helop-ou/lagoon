@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The show in motion, as Core Animation layers: one small picture a spark,
-/// a rocket or a flash, moved by the render server, so the page keeps its
+/// Core Animation layers moved by the render server, so the page keeps its
 /// frame rate.
 struct FireworksLayers: UIViewRepresentable {
     let startedAt: Date
@@ -83,7 +82,6 @@ final class FireworksLayerView: TimedLayerView {
 
     // MARK: - Shells
 
-    /// One shell: its rocket, its flash and every spark of its burst.
     func addShell(_ index: Int) {
         let shell = FireworksFrame.shells[index]
         let page = bounds.size
@@ -126,8 +124,7 @@ final class FireworksLayerView: TimedLayerView {
         )
     }
 
-    /// A streak layer following `lays`, one for each of `count` even steps
-    /// over `seconds`, beginning `after` the show does.
+    /// `lays` are even steps over `seconds`, beginning `after` the show does.
     private func streakLayer(
         picture: CGImage?, lays: [Lay], brightness: [Double], blinks: Bool, seconds: Double, after: Double
     ) -> CALayer {
@@ -268,8 +265,6 @@ final class FireworksLayerView: TimedLayerView {
         return image
     }
 
-    /// A spark with its tail: fainter and thinner toward the tail's end, a
-    /// soft glow about the brightest piece, and a white-hot head.
     private static func streakPicture(_ tint: UIColor, scale: CGFloat) -> CGImage? {
         let line = Metrics.fireworkLineWidth
         let height = streakHeight
@@ -301,7 +296,6 @@ final class FireworksLayerView: TimedLayerView {
         }
     }
 
-    /// A rocket's tail: one white line.
     private static func rocketPicture(scale: CGFloat) -> CGImage? {
         let height = streakHeight
         return picture("rocket", size: CGSize(width: streakLength, height: height), scale: scale) { pen in
@@ -314,7 +308,6 @@ final class FireworksLayerView: TimedLayerView {
         }
     }
 
-    /// A burst's flash: white at its heart, the shell's colour about it.
     private static func flashPicture(_ tint: UIColor, scale: CGFloat) -> CGImage? {
         let side: CGFloat = 256
         return picture("flash-\(tint.description)", size: CGSize(width: side, height: side), scale: 1) { pen in

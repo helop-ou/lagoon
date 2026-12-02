@@ -1,8 +1,6 @@
 import Foundation
 import LagoonEngine
 
-/// Trickplay preview sheets: resolved URLs plus each sheet's grid.
-/// `tile(at:)` maps a position to a tile.
 nonisolated struct TrickplaySource: Equatable {
     let sheetURLs: [URL]
     /// One thumbnail's pixel size as the server declared it.

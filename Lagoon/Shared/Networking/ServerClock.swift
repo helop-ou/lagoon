@@ -103,12 +103,10 @@ final class ServerClock {
         start()
     }
 
-    /// What the server's clock reads now.
     func serverSeconds(now: Date = Date()) -> Double {
         now.timeIntervalSince1970 + (offset ?? 0)
     }
 
-    /// The local instant at which the server's clock will read `seconds`.
     func localDate(forServer seconds: Double) -> Date {
         Date(timeIntervalSince1970: seconds - (offset ?? 0))
     }

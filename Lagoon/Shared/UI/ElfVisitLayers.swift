@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The elf's visit in motion, as Core Animation layers: a picture for its
-/// body, one for each leg and one for the rope, moved by the render server,
-/// so the app does nothing while it is on the page.
+/// Core Animation layers moved by the render server, so the app does nothing
+/// while the elf is on the page.
 struct ElfVisitLayers: UIViewRepresentable {
     /// How far down it comes, as a share of the longest rope.
     let depth: Double
@@ -61,8 +60,7 @@ final class ElfVisitLayerView: TimedLayerView {
         handLayer = nil
     }
 
-    /// The visit, set going from `began`. Outside it the elf rests out of
-    /// sight above the page.
+    /// Outside the visit the elf rests out of sight above the page.
     override func addLayers() {
         let unit = ElfVisit.unit
         let scale = max(1, traitCollection.displayScale)

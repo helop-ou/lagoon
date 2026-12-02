@@ -7,12 +7,9 @@ nonisolated enum ContentNavigationRoute: Hashable {
     case item(MediaItem)
     case genre(name: String, includeTypes: [MediaItemType])
     case search(String)
-    /// A cast or crew member's page.
     case person(Person)
-    /// Every video playlist, from Library.
     case playlists
     #if os(iOS)
-    /// The offline downloads list (tvOS has no downloads).
     case downloads
     #endif
 
@@ -98,10 +95,9 @@ extension View {
     }
 }
 
-/// Something a screen asks `MainTabView` to do. Any two compare equal, so
-/// handing one down again on every update redraws no screen that reads it.
-/// That is sound while the action only reaches the tab view's own state,
-/// which every copy of the view shares.
+/// Any two compare equal, so handing one down again on every update redraws
+/// no screen that reads it. That is sound while the action only reaches the
+/// tab view's own state, which every copy of the view shares.
 struct TabViewAction: Equatable {
     private let run: @MainActor () -> Void
 
@@ -119,8 +115,8 @@ struct TabViewAction: Equatable {
 }
 
 extension EnvironmentValues {
-    /// Opens "Who's watching?" over the app, keeping the current profile.
-    /// `MainTabView` provides the action.
+    /// Opens over the app without leaving the current profile. `MainTabView`
+    /// provides the action.
     @Entry var openProfilePicker: TabViewAction?
 }
 

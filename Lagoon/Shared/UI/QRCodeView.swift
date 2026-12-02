@@ -55,8 +55,6 @@ enum QRCode {
     }
 }
 
-/// A QR code for handing an address from the TV to a phone.
-///
 /// **Deliberately plain square modules.** Rounded or dotted modules lose
 /// contrast, and a sofa is a bad place to scan from. The branding is the
 /// centre mark only.

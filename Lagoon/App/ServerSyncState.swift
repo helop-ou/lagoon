@@ -23,7 +23,7 @@ nonisolated enum ServerRefreshTrigger: String {
     case manual
 }
 
-/// Five minutes. Debug builds let UI tests shorten it.
+/// Debug builds let UI tests shorten the interval.
 nonisolated enum ServerRefreshPolicy {
     static let standardIntervalSeconds = 5 * 60.0
 
@@ -64,8 +64,7 @@ final class ServerSyncState {
         generation &+= 1
     }
 
-    /// Returning to the foreground invalidates content only for a signed-in
-    /// session in an active scene. The sign-in screens have nothing to refresh.
+    /// The sign-in screens have nothing to refresh.
     nonisolated static func foregroundAdvancesGeneration(sceneIsActive: Bool, isSignedIn: Bool) -> Bool {
         sceneIsActive && isSignedIn
     }

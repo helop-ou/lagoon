@@ -1,12 +1,8 @@
 import SwiftUI
 
-/// The New Year fireworks: a fixed, seeded show of shells. Each climbs from
-/// the bottom of the page and bursts with a flash into sparks that fly out,
-/// trail, droop and glitter as they die. The show opens with one big shell,
-/// builds, and ends in a volley. Where everything is depends only on the
-/// time since the show began, so any moment can be drawn.
+/// A fixed, seeded show. Where everything is depends only on the time since
+/// the show began, so any moment can be drawn.
 nonisolated enum Fireworks {
-    /// How a shell bursts.
     enum Kind: Equatable, Sendable, CaseIterable {
         /// A full ball of sparks, flying at every speed.
         case peony
@@ -70,7 +66,6 @@ nonisolated enum Fireworks {
         let trails: [[CGPoint]]
     }
 
-    /// The flash as a shell bursts.
     struct Flash: Equatable {
         let center: CGPoint
         let radius: Double
@@ -83,7 +78,6 @@ nonisolated enum Fireworks {
     static let duration: Double = 13
     /// When the first shell of the closing volley bursts.
     static let finale: Double = 8.2
-    /// How long a burst's flash lasts.
     static let flashTime: Double = 0.4
     /// From this share of its burn on, a spark glitters: it blinks as it dies.
     static let glitterFrom: Double = 0.55
@@ -93,8 +87,7 @@ nonisolated enum Fireworks {
     static let stillMoment: Double = 9.3
     static let stillDuration: Double = 6
 
-    /// How present the show is, 0 to 1: it fades in as it starts and out as
-    /// the last sparks die.
+    /// How present the show is, 0 to 1.
     static func presence(at time: Double) -> Double {
         max(0, min(1, time / fadeIn, (duration - time) / fadeOut))
     }

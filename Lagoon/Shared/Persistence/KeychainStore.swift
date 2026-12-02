@@ -1,8 +1,6 @@
 import Foundation
 import Security
 
-/// Minimal keychain wrapper for the access token and device identity —
-/// the pieces that shouldn't live in UserDefaults.
 nonisolated enum KeychainStore {
     enum StoreError: LocalizedError {
         case operationFailed(String, OSStatus)

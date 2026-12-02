@@ -115,8 +115,6 @@ nonisolated enum ServerAddress {
     }
 }
 
-/// What answered a connection attempt: the server's public info, and the
-/// base URL to keep for it.
 nonisolated struct ServerProbe {
     let info: PublicSystemInfo
     let baseURL: URL

@@ -70,11 +70,8 @@ nonisolated struct SeerrPersonCredits: Decodable, Hashable {
     /// TMDB's News, Reality and Talk genres: appearances as themselves.
     static let selfAppearanceGenres: Set<Int> = [10763, 10764, 10767]
 
-    /// The person page's TMDB rail: movies and shows with a poster, one card
-    /// per title however many roles, best known first. Leaves out
-    /// self-appearances and anything the library already has, by Seerr's
-    /// availability or by the library's own TMDB ids (`"movie:13"`), so no
-    /// title sits in both rails.
+    /// Leaves out anything the library already has, by Seerr's availability
+    /// or by `libraryKeys` (`"movie:13"`), so no title sits in both rails.
     func filmography(excluding libraryKeys: Set<String> = []) -> [SeerrDiscoverResult] {
         let candidates = (cast + crew).filter { credit in
             Self.belongsInRail(credit) && !libraryKeys.contains(Self.key(credit.media))

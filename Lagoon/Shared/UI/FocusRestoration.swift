@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// tvOS does not restore focus to the presenting screen after dismissing a
-/// fullScreenCover that contained custom focusable content (the player's
-/// surface) — the remote goes dead. This scope asks the focus system to
-/// re-resolve a default once the player item goes nil, after the dismissal
-/// transition has finished.
+/// fullScreenCover that contained custom focusable content, such as the
+/// player's surface: the remote goes dead. This scope asks the focus system
+/// to re-resolve a default once the player item goes nil, after the
+/// dismissal transition has finished.
 struct PlayerDismissFocusScope: ViewModifier {
     let isPresented: Bool
 

@@ -1,8 +1,6 @@
 import SwiftUI
 
 #if os(tvOS)
-/// The label of a tvOS checkmark toggle: title on the left, a circle that
-/// fills with a checkmark on the right.
 struct TVCheckmarkToggleLabel: View {
     let title: LocalizedStringKey
     let isOn: Bool

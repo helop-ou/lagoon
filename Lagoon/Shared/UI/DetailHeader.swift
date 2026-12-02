@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Title, metadata, badges, actions and synopsis at the bottom of a detail
-/// page's first screen.
 struct DetailHeader<Buttons: View>: View {
     let item: MediaItem
     #if os(iOS)
@@ -155,8 +153,6 @@ struct DetailMetadataHeader<Title: View, Buttons: View>: View {
             buttons
                 .padding(.top, Metrics.Space.xs)
             #else
-            // Touch: title, facts and actions over the artwork, then the
-            // full synopsis below (no expand button).
             if usesLandscapeRow {
                 HStack(alignment: .center, spacing: Metrics.Space.xl) {
                     title
@@ -323,8 +319,6 @@ struct DetailMetadataHeader<Title: View, Buttons: View>: View {
     }
 }
 
-/// The synopsis: three lines on tvOS, the whole text on touch.
-///
 /// `reservesLines` keeps three lines of height on tvOS, so a series page's
 /// synopsis, which follows the focused episode, does not shift the episode
 /// rail below it.
@@ -347,7 +341,6 @@ private struct DetailOverview: View {
     }
 }
 
-/// An age rating such as "PG-13" in a thin outline.
 struct OfficialRatingBadge: View {
     let rating: String
 

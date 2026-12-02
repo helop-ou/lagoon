@@ -7,8 +7,6 @@ import TVServices
 ///     log stream --predicate 'subsystem == "ee.helop.lagoon"'
 private let log = Logger(subsystem: "ee.helop.lagoon", category: "topshelf")
 
-/// Full-screen Top Shelf carousel for Continue Watching.
-///
 /// No networking and no credentials (so no keychain access group): the app
 /// writes a snapshot and composed JPEGs to the App Group container, and this
 /// reads them. The title is drawn into the artwork.

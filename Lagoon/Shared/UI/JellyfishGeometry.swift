@@ -108,7 +108,7 @@ enum JellyfishGeometry {
         )
     }
 
-    /// Apex, rim, and the widest point of the bell at rest.
+    /// The bell's apex and rim heights, and its centre line, at rest.
     private static let apex: CGFloat = 42
     private static let rim: CGFloat = 188
     private static let axis: CGFloat = 128

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The colours the Christmas figures are drawn in, shared so the sleigh's
-/// driver and a visiting elf wear the same red.
+/// Shared so the sleigh's driver and a visiting elf wear the same red.
 nonisolated enum ChristmasInk {
     static let gold = Color(red: 1, green: 0xD7 / 255, blue: 0x78 / 255)
     static let paleGold = Color(red: 1, green: 0xF6 / 255, blue: 0xD6 / 255)
@@ -22,7 +21,6 @@ nonisolated enum SantaGeometry {
     /// Body, neck, head, ear and tail as one silhouette.
     static let reindeer: Path = {
         var path = Path()
-        // Body: rump, back, shoulder, chest, belly, haunch.
         path.move(to: CGPoint(x: -47, y: -7))
         path.addCurve(to: CGPoint(x: 28, y: -17), control1: CGPoint(x: -28, y: -19), control2: CGPoint(x: 4, y: -13))
         path.addCurve(to: CGPoint(x: 47, y: -3), control1: CGPoint(x: 37, y: -19), control2: CGPoint(x: 47, y: -13))
@@ -31,8 +29,6 @@ nonisolated enum SantaGeometry {
         path.addCurve(to: CGPoint(x: -50, y: 2), control1: CGPoint(x: -40, y: 15), control2: CGPoint(x: -52, y: 11))
         path.addCurve(to: CGPoint(x: -47, y: -7), control1: CGPoint(x: -51, y: -3), control2: CGPoint(x: -50, y: -6))
         path.closeSubpath()
-        // Neck and head: up the back of the neck, over the crown, down the
-        // face to the nose, back along the jaw and down the throat.
         path.move(to: CGPoint(x: 22, y: -15))
         path.addCurve(to: CGPoint(x: 49, y: -47), control1: CGPoint(x: 33, y: -26), control2: CGPoint(x: 42, y: -37))
         path.addCurve(to: CGPoint(x: 67, y: -43), control1: CGPoint(x: 54, y: -51), control2: CGPoint(x: 61, y: -47))
@@ -41,12 +37,10 @@ nonisolated enum SantaGeometry {
         path.addCurve(to: CGPoint(x: 56, y: -24), control1: CGPoint(x: 61, y: -30), control2: CGPoint(x: 58, y: -28))
         path.addCurve(to: CGPoint(x: 46, y: 2), control1: CGPoint(x: 53, y: -16), control2: CGPoint(x: 51, y: -6))
         path.closeSubpath()
-        // Ear, laid back.
         path.move(to: CGPoint(x: 49, y: -46))
         path.addQuadCurve(to: CGPoint(x: 38, y: -53), control: CGPoint(x: 42, y: -45))
         path.addQuadCurve(to: CGPoint(x: 49, y: -46), control: CGPoint(x: 46, y: -53))
         path.closeSubpath()
-        // Tail, a short tuft.
         path.move(to: CGPoint(x: -47, y: -7))
         path.addQuadCurve(to: CGPoint(x: -59, y: -13), control: CGPoint(x: -55, y: -6))
         path.addQuadCurve(to: CGPoint(x: -50, y: 0), control: CGPoint(x: -57, y: -3))
@@ -59,13 +53,10 @@ nonisolated enum SantaGeometry {
         var path = Path()
         path.move(to: CGPoint(x: 52, y: -47))
         path.addCurve(to: CGPoint(x: 57, y: -86), control1: CGPoint(x: 43, y: -58), control2: CGPoint(x: 44, y: -78))
-        // Brow tine, forward over the face.
         path.move(to: CGPoint(x: 50, y: -53))
         path.addQuadCurve(to: CGPoint(x: 64, y: -62), control: CGPoint(x: 58, y: -53))
-        // Back tine.
         path.move(to: CGPoint(x: 46.5, y: -65))
         path.addQuadCurve(to: CGPoint(x: 35, y: -76), control: CGPoint(x: 39, y: -67))
-        // Top tine.
         path.move(to: CGPoint(x: 49, y: -77))
         path.addQuadCurve(to: CGPoint(x: 43, y: -90), control: CGPoint(x: 43, y: -82))
         return path
@@ -86,7 +77,6 @@ nonisolated enum SantaGeometry {
     /// Where the traces meet a reindeer, at its shoulder.
     static let collar = CGPoint(x: 30, y: -16)
 
-    /// A leg as its three joints.
     struct Leg: Equatable {
         let hip: CGPoint
         let knee: CGPoint
@@ -120,7 +110,6 @@ nonisolated enum SantaGeometry {
 
     static let harnessLine: Double = 4.4
 
-    /// The bell hanging from the harness.
     static let bell = CGRect(x: 39.5, y: 7, width: 8, height: 8)
 
     /// The four legs partway through a stride: 0 stretched out, 1 gathered.
@@ -143,7 +132,6 @@ nonisolated enum SantaGeometry {
 
     // MARK: - Sleigh
 
-    /// The sleigh's body: a high curled back, a low side and a swept-up dash.
     static let sleigh: Path = {
         var path = Path()
         path.move(to: CGPoint(x: -60, y: 27))
@@ -160,8 +148,7 @@ nonisolated enum SantaGeometry {
         return path
     }()
 
-    /// The runner, curling up at both ends, and the struts that carry the
-    /// body on it. Stroked.
+    /// The runner and the struts that carry the body on it. Stroked.
     static let runner: Path = {
         var path = Path()
         path.move(to: CGPoint(x: -86, y: 30))
@@ -186,7 +173,6 @@ nonisolated enum SantaGeometry {
     /// The bright streak behind the sleigh.
     static let wake = CGRect(x: -200, y: 9, width: 136, height: 18)
 
-    /// The sack of presents behind the driver, tied at the top.
     static let sack: Path = {
         var path = Path()
         path.addEllipse(in: CGRect(x: -64, y: -56, width: 50, height: 60))
@@ -201,7 +187,6 @@ nonisolated enum SantaGeometry {
     static let suit: Path = {
         var path = Path()
         path.addEllipse(in: CGRect(x: -16, y: -35, width: 35, height: 42))
-        // Cap: from the brow, a crown arcing back to the tip.
         path.move(to: CGPoint(x: -3, y: -46))
         path.addLine(to: CGPoint(x: 21, y: -49))
         path.addCurve(to: CGPoint(x: -23, y: -52), control1: CGPoint(x: 17, y: -71), control2: CGPoint(x: -9, y: -72))
@@ -217,7 +202,6 @@ nonisolated enum SantaGeometry {
     /// Beard, the cap's bobble and the cuff at the driver's hand.
     static let fur: Path = {
         var path = Path()
-        // The beard hangs from the cheek, under the nose, to the chest.
         path.move(to: CGPoint(x: 0, y: -41))
         path.addCurve(to: CGPoint(x: 15, y: -15), control1: CGPoint(x: -2, y: -26), control2: CGPoint(x: 6, y: -15))
         path.addCurve(to: CGPoint(x: 24, y: -40), control1: CGPoint(x: 25, y: -15), control2: CGPoint(x: 28, y: -30))

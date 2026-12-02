@@ -1,10 +1,8 @@
 import Foundation
 import LagoonEngine
 
-// Capability profile sent with PlaybackInfo so the server can choose direct
-// play or transcode. It mirrors what the engine plays. Anything outside it
-// arrives as the fMP4 HLS transcode. The generated table is
-// docs/codec-support.md.
+// Mirrors what the engine plays. Anything outside it arrives as the fMP4 HLS
+// transcode. The generated table is docs/codec-support.md.
 nonisolated enum DeviceProfile {
     struct Profile: Encodable {
         var maxStreamingBitrate: Int
@@ -394,7 +392,6 @@ nonisolated enum DeviceProfile {
     /// The defaults key behind Settings → Playback → Full Quality on Cellular.
     static let meteredOverrideKey = "playback.allowFullQualityOnMetered"
 
-    /// Whether the metered cap bounds a negotiation started now.
     static var meteredCapApplies: Bool {
         #if os(iOS)
         MeteredPathPolicy.applies(
@@ -410,9 +407,8 @@ nonisolated enum DeviceProfile {
     /// direct-play figure, not an encoder target.
     static let realtimeTranscodeBitrateCeiling = 20_000_000
 
-    /// Bounds the transcode rung to HD. Unbounded, a server without a
-    /// hardware encoder re-encodes 4K far below realtime (9.5 fps for a
-    /// 30 fps source) and stalls. Never apply to `remux`: a resolution
+    /// Unbounded, a server without a hardware encoder re-encodes 4K far
+    /// below realtime and stalls. Never apply to `remux`: a resolution
     /// condition there forces the re-encode that rung avoids.
     static func boundedForRealtimeTranscode(_ profile: Profile) -> Profile {
         var bounded = profile
@@ -484,8 +480,8 @@ nonisolated enum DeviceProfile {
         return boundedToHD(profile)
     }
 
-    /// Software AV1's ceiling. Threaded dav1d decodes 30 s of 4K in 1.66 s.
-    /// 8K is unmeasured, so it stays bounded.
+    /// Threaded dav1d keeps up with 4K. 8K is unmeasured, so it stays
+    /// bounded.
     private static func boundedTo4K(_ profile: CodecProfile, codec: String) -> CodecProfile {
         guard profile.codec == codec else { return profile }
         return boundedTo(profile, width: 3840, height: 2160)

@@ -3,8 +3,6 @@ import Foundation
 import UIKit
 #endif
 
-/// Builds the full-screen images the Top Shelf carousel shows.
-///
 /// `TVTopShelfCarouselItem` has no `title`, so the name is drawn into the
 /// artwork. The app composes finished JPEGs into the shared container. The
 /// extension only reads them, so it needs no credentials or network.
@@ -13,14 +11,11 @@ nonisolated enum TopShelfArtwork {
     static let scale2x = CGSize(width: 3840, height: 2160)
     static let scale1x = CGSize(width: 1920, height: 1080)
 
-    /// Bump whenever `compose` would draw the same inputs differently.
-    /// Artwork is cached by item id, so without a bump upgraders keep the old
-    /// pictures forever.
+    /// Bump whenever `compose` would draw the same inputs differently, or
+    /// upgraders keep the old pictures, which are cached by item id.
     static let layoutVersion = 2
 
     #if os(tvOS)
-    /// Composes one carousel image: backdrop, scrim, and the title as logo
-    /// art, or as type when there is no logo (as `TitleArtImage` does).
     static func compose(
         backdrop: UIImage,
         logo: UIImage?,
@@ -67,7 +62,6 @@ nonisolated enum TopShelfArtwork {
         ))
     }
 
-    /// Darkens only the top-left corner the title occupies.
     private static func drawScrim(in size: CGSize, context: CGContext) {
         let colors = [
             UIColor.black.withAlphaComponent(0.85).cgColor,
@@ -134,8 +128,6 @@ nonisolated enum TopShelfArtwork {
     }
     #endif
 
-    /// Where composed artwork lives inside the App Group container.
-    ///
     /// Must be under `Library/Caches`: a real Apple TV allows only 500 KB of
     /// persistent storage and refuses the write elsewhere (simulators do not).
     /// `publishIfEmpty` redraws the artwork if the system purges it.
