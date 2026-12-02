@@ -236,7 +236,8 @@ reports after the push.
   iPhone Duo on its newest iOS, which starts closed, against the public
   demo. It runs on pull requests only and is not a required check.
 - Both test jobs collect coverage, and `scripts/coverage-to-sonar.py` turns
-  each result bundle into Sonar's format. A third job then runs the SonarCloud
+  each result bundle into Sonar's format, without blank and comment lines:
+  xccov counts those inside a function as executable. A third job then runs the SonarCloud
   scan with both reports, using the `SONAR_TOKEN` secret, and SonarCloud's
   app reports the quality gate on the pull request. The scan action is the
   one action from outside GitHub that the repository allows, pinned to a

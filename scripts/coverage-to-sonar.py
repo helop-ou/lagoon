@@ -8,6 +8,9 @@ command line reaches the file system or xccov.
 
 Only the app and Top Shelf sources are kept. Sonar ignores coverage for test
 files, and the engine package lives in its own repository.
+
+Blank and comment lines are left out. xccov marks the ones inside a function
+as executable, so a reworded comment would count as uncovered new code.
 """
 import json
 import subprocess
@@ -22,6 +25,11 @@ OUTPUTS = {
     "tvOS": ROOT / "build" / "coverage-tvOS.xml",
     "iOS": ROOT / "build" / "coverage-iOS.xml",
 }
+
+
+def is_code(source: list[str], number: int) -> bool:
+    text = source[number - 1].strip() if 0 < number <= len(source) else ""
+    return bool(text) and not text.startswith("//")
 
 
 def main() -> None:
@@ -43,7 +51,11 @@ def main() -> None:
             continue
         if relative.parts[0] not in SOURCE_ROOTS:
             continue
-        executable = [line for line in archive[path] if line.get("isExecutable")]
+        source = (ROOT / relative).read_text(encoding="utf-8").splitlines()
+        executable = [
+            line for line in archive[path]
+            if line.get("isExecutable") and is_code(source, line["line"])
+        ]
         if not executable:
             continue
         files += 1
