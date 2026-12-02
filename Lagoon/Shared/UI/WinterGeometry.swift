@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The winter theme's snowflake: six arms about the origin, each with pairs
-/// of side branches. Stroked, never filled.
+/// Stroked, never filled.
 nonisolated enum SnowflakeGeometry {
     static let arms = 6
 
@@ -55,10 +54,7 @@ nonisolated enum SnowflakeGeometry {
     }
 }
 
-/// The winter theme's falling snow: a fixed set of flakes, each on its own
-/// lane, falling from above the page to below it and starting again. A near
-/// flake is a crystal that turns as it falls, a far one a soft dot. Where a
-/// flake is depends only on the time, so any moment can be drawn.
+/// Where a flake is depends only on the time, so any moment can be drawn.
 nonisolated enum Snowfall {
     struct Flake: Equatable, Sendable {
         /// Across the page: 0 at the leading edge, 1 at the trailing.
@@ -146,10 +142,7 @@ nonisolated enum Snowfall {
     }
 }
 
-/// Frost in the top-left corner of a page: ice crystals grown along both
-/// edges out of the corner, the biggest at the corner and smaller ones
-/// further along, with specks of ice between them. `seed` makes each corner
-/// its own.
+/// Frost in the top-left corner of a page. `seed` makes each corner its own.
 nonisolated enum FrostGeometry {
     struct Crystal: Equatable, Sendable {
         let center: CGPoint

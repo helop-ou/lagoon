@@ -1,15 +1,12 @@
 import Foundation
 import LagoonEngine
 
-/// Resolves the frame-loss bench's or a UI regression journey's title from
-/// the launch flags, with the signed-in client. The flags are documented in
-/// `docs/reference/regression-lane.md`. It is not `#if DEBUG` because the
-/// bench runs in Release builds.
+/// The launch flags are in `docs/reference/regression-lane.md`. Not
+/// `#if DEBUG`, because the frame-loss bench runs in Release builds.
 struct LaunchFixtureResolver {
     let client: JellyfinClient
 
     enum Outcome {
-        /// No bench or regression launch flags asked for a title.
         case notRequested
         /// `probe` is the `player.regression.resolution` value, `missing:…` or `error:…`.
         case unresolved(probe: String)
@@ -17,7 +14,6 @@ struct LaunchFixtureResolver {
         case resolved(MediaItem, startFromBeginning: Bool, replaysLifecycle: Bool)
     }
 
-    /// Whether the launch flags ask for a title at all.
     var isRequested: Bool { benchTerm != nil }
 
     func resolve() async -> Outcome {
@@ -116,9 +112,8 @@ struct LaunchFixtureResolver {
             }
             episodeItems = page.items
         }
-        // Pick the earliest episode of any series with two or more.
-        // Calling `episodeAfter` per item was slow enough to trip the
-        // XCTest watchdog on the demo server.
+        // Grouped locally: calling `episodeAfter` per item trips the XCTest
+        // watchdog on the demo server.
         let candidates = Dictionary(
             grouping: episodeItems.filter { $0.seriesId != nil },
             by: { $0.seriesId! }
@@ -273,10 +268,8 @@ struct LaunchFixtureResolver {
         return .resolved(item, startFromBeginning: regressionRun, replaysLifecycle: false)
     }
 
-    /// The shared "series by name, then its episodes" lookup. Callers
-    /// distinguish the failure modes because they report different probe
-    /// values: a search failure is a broken server (`error:`), a missing
-    /// series is a missing fixture (`missing:`).
+    /// The failures stay apart: a search failure is a broken server
+    /// (`error:`), a missing series is a missing fixture (`missing:`).
     private enum SeriesEpisodesLookup {
         case resolved([MediaItem])
         case seriesSearchFailed

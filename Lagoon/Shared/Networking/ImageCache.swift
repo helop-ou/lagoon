@@ -3,8 +3,6 @@ import LagoonEngine
 import ImageIO
 import UIKit
 
-/// Downsampling image loader with an in-memory cache.
-///
 /// Decodes off-main to `maxPixelSize` and force-decodes, so scrolling never
 /// stalls on JPEG work. Concurrent loads of a key are coalesced.
 final class ImageCache {
@@ -56,8 +54,6 @@ final class ImageCache {
     }
 
     #if os(iOS)
-    /// A downloaded title's artwork from disk, decoded off-main like a
-    /// network fetch.
     private func localImage(for url: URL, maxPixelSize: Int) async -> UIImage? {
         guard let fileURL = localArtworkURL?(url) else { return nil }
         return await Task.detached(priority: .utility) {

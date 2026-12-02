@@ -11,7 +11,6 @@ nonisolated struct HeroItem<Route: Hashable>: Identifiable {
     let backdropURL: URL?
     let logoURL: URL?
     let route: Route
-    /// The info line under the title, joined with dots.
     var facts: [String] = []
     var ageRating: String?
     /// Out of ten.
@@ -21,8 +20,6 @@ nonisolated struct HeroItem<Route: Hashable>: Identifiable {
 }
 
 extension MediaItem {
-    /// "S2 E5 · Episode title" for an episode, else the year, up to two
-    /// genres and a film's runtime.
     var heroFacts: [String] {
         if type == .episode {
             return [episodeLabel, name].compactMap(\.self)
@@ -36,7 +33,6 @@ extension MediaItem {
     }
 }
 
-/// Hero panel with touch paging on iOS and remote paging on tvOS.
 /// Auto-advances every 7s while visible, idle and unfocused.
 struct HeroSection<Route: Hashable>: View {
     let items: [HeroItem<Route>]
@@ -59,7 +55,6 @@ struct HeroSection<Route: Hashable>: View {
     @State private var fold: FoldCrossing?
     #endif
 
-    /// The phone layout: smaller type and a smaller logo.
     private var isCompact: Bool {
         #if os(iOS)
         !usesExpandedLayout
@@ -435,9 +430,7 @@ struct HeroSection<Route: Hashable>: View {
     }
 }
 
-/// Under the title: the info line, on Apple TV the synopsis, the ratings,
-/// and a started title's progress. Phones leave the synopsis to the detail
-/// page.
+/// Phones leave the synopsis to the detail page.
 private struct HeroDetails<Route: Hashable>: View {
     let item: HeroItem<Route>
     let isCompact: Bool

@@ -120,8 +120,8 @@ nonisolated enum SeerrAvailabilityStatus: Int, Hashable {
 }
 
 /// Jellyseerr's `MediaRequestStatus`. An unrecognised value maps to
-/// `.unknown`, never to `.pending`: guessing a state is how completed and
-/// failed requests once showed "Pending Approval" forever.
+/// `.unknown`, never to `.pending`, or a finished request shows "Pending
+/// Approval" forever.
 nonisolated enum SeerrRequestStatus: Int, Hashable {
     case pending = 1
     case approved = 2
@@ -224,7 +224,6 @@ nonisolated enum SeerrRequestProgress: Hashable {
             switch availability {
             case .available: .available
             case .partiallyAvailable: .partiallyAvailable
-            // A completed request whose media was since removed.
             case .deleted: .removed
             case .blocklisted: .blocked
             // Granted, not in the library yet.
@@ -269,8 +268,6 @@ nonisolated struct SeerrDownloadItem: Decodable, Hashable, Identifiable {
     }
 }
 
-/// What the queue adds up to for one title.
-///
 /// Deduplicated by `downloadId`: Sonarr reports a season pack once per
 /// episode, each row with the pack's full size, so summing rows overcounts.
 nonisolated struct SeerrDownloadProgress: Hashable {
@@ -370,7 +367,6 @@ nonisolated struct SeerrDiscoverResult: Decodable, Hashable, Identifiable {
         case posterPath, backdropPath, profilePath, releaseDate, firstAirDate, voteAverage, genreIds, mediaInfo
     }
 
-    /// A person result, as the person page takes it.
     var person: SeerrPerson? {
         guard mediaType == .person else { return nil }
         return SeerrPerson(id: id, name: displayTitle, profilePath: profilePath)
@@ -380,8 +376,7 @@ nonisolated struct SeerrDiscoverResult: Decodable, Hashable, Identifiable {
     var date: String? { releaseDate ?? firstAirDate }
     var year: String? { date.map { String($0.prefix(4)) }.flatMap { $0.isEmpty ? nil : $0 } }
 
-    /// The hero's info line: the year and up to two genres, named from
-    /// `genreNames` by TMDB id.
+    /// `genreNames` is keyed by TMDB genre id.
     func heroFacts(genreNames: [Int: String]) -> [String] {
         [year].compactMap(\.self) + genreIds.lazy.compactMap { genreNames[$0] }.prefix(2)
     }
@@ -417,15 +412,11 @@ nonisolated struct SeerrMediaDetails: Decodable, Hashable, Identifiable {
     var year: String? { date.map { String($0.prefix(4)) }.flatMap { $0.isEmpty ? nil : $0 } }
     var trailers: [RemoteTrailer] { relatedVideos?.trailers ?? [] }
 
-    /// A show's seasons as the request sheet lists them. Specials only when
-    /// the server offers them.
     func requestSeasons(includingSpecials: Bool) -> [SeerrSeason] {
         (seasons ?? []).filter { $0.seasonNumber > 0 || includingSpecials }
     }
 
-    /// Nothing of the season is in the library or on its way, and no live
-    /// request covers it. Asked per season because the show's own status
-    /// does not answer it: Seerr keeps a show Available or Processing while
+    /// Asked per season: Seerr keeps a show Available or Processing while
     /// seasons nobody requested remain.
     func canRequestSeason(_ seasonNumber: Int) -> Bool {
         let status = mediaInfo?.seasons?.first { $0.seasonNumber == seasonNumber }?.availability ?? .unknown

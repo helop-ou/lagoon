@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// A snowy page's backdrop decoration: frost in the top corners, light snow
-/// falling behind the content, and now and then an elf down a rope at the
-/// page's side. The snow stands still under Reduce Motion and while the
-/// player is up, and no elf comes.
+/// The snow stands still under Reduce Motion and while the player is up, and
+/// no elf comes.
 struct WinterDecoration: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.playerCover) private var playerCover
@@ -31,8 +29,7 @@ struct WinterDecoration: View {
     }
 }
 
-/// Frost in both top corners: a haze, ice crystals and specks, all fading
-/// away from the corner. Drawn once.
+/// Drawn once.
 struct FrostCorners: View {
     let color: Color
 
@@ -139,9 +136,8 @@ struct SnowfallFrame: View {
     }
 }
 
-/// The moving snow, as Core Animation layers: one small layer a flake, moved
-/// by the render server thirty times a second, so the app does nothing to
-/// keep a page snowing.
+/// Core Animation layers moved by the render server, so the app does nothing
+/// to keep a page snowing.
 struct SnowfallLayers: UIViewRepresentable {
     let color: Color
 
@@ -167,7 +163,6 @@ final class SnowfallLayerView: MovingLayerView {
         flakeLayers = []
     }
 
-    /// Every flake where the clock has it, set falling.
     override func addLayers() {
         let now = now()
         for flake in SnowfallFrame.flakes {
@@ -239,9 +234,8 @@ final class SnowfallLayerView: MovingLayerView {
         flakeLayer.add(spin, forKey: Self.spinKey)
     }
 
-    /// Holds an animation to the snow's own frame rate. While anything on
-    /// the page moves, the system draws the whole screen again for every
-    /// frame, so slower snow costs the whole device less.
+    /// While anything on the page moves, the system redraws the whole screen
+    /// every frame, so slower snow costs the whole device less.
     private static func pace(_ animation: CAAnimation) {
         let rate = Motion.snowFramesPerSecond
         animation.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
@@ -253,7 +247,6 @@ final class SnowfallLayerView: MovingLayerView {
 
     private static var softDots: [UIColor: CGImage] = [:]
 
-    /// A soft flake's picture in `ink`: full in the middle, gone at the edge.
     /// Stretched to each dot's size.
     private static func softDot(_ ink: UIColor) -> CGImage? {
         if let made = softDots[ink] { return made }

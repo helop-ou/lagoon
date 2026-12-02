@@ -1,10 +1,7 @@
 import SwiftUI
 
-/// An elf coming down a rope at the side of a snowy page now and then, on
-/// `ElfVisit`'s schedule, while the elves are about. Its layers exist only
-/// while one is on the page. A page left before the wait is over never
-/// shows one, and nothing comes under Reduce Motion or while the player is
-/// up.
+/// Its layers exist only while an elf is on the page. A page left before the
+/// wait is over never shows one.
 struct ElfVisitor: View {
     let isStill: Bool
     @State private var plan: ElfVisit.Plan?
@@ -125,7 +122,7 @@ enum ElfArt {
         )
     }
 
-    /// A leg hanging straight, with its shoe and the bell on its toe.
+    /// A leg hanging straight.
     static func drawLeg(side: Double, in context: GraphicsContext) {
         let leg = ElfGeometry.restingLeg(side: side)
         var limb = Path()
@@ -143,8 +140,8 @@ enum ElfArt {
         )
     }
 
-    /// Everything that holds its shape: the arm on the rope, tunic, head and
-    /// cap, over a soft shadow. `unit` is points to one of its units.
+    /// Everything that holds its shape, over a soft shadow. `unit` is points
+    /// to one of its units.
     static func drawBody(in context: GraphicsContext, unit: Double) {
         context.drawLayer { layer in
             layer.addFilter(.shadow(color: .black.opacity(0.45), radius: 2.5 * unit))

@@ -1,8 +1,6 @@
 import Foundation
 import LagoonEngine
 
-/// Which backend stands behind `Diagnostics.shared`.
-///
 /// The DSN is injected at build time, never committed: a tracked one lets
 /// any checkout's Release build flood the quota. No DSN means no sink.
 /// `-diagnostics.sentryDSN <dsn>` overrides it for a local capture run.

@@ -71,8 +71,7 @@ enum TopShelfStore {
         items.prefix(limit).map { item in
             let backdrop = client.imageURL(for: item, kind: .backdrop, maxWidth: Int(TopShelfArtwork.scale2x.width))
             let logo = client.imageURL(for: item, kind: .logo, maxWidth: 1200)
-            // Include account identity and presentation inputs. Identical IDs
-            // from different servers must not share artwork.
+            // Identical IDs from different servers must not share artwork.
             let key = "\(client.sessionIdentity?.serverURL.absoluteString ?? "")|\(client.userId ?? "")|\(item.id)|\(item.railTitle)|\(backdrop?.absoluteString ?? "")|\(logo?.absoluteString ?? "")|layout-\(TopShelfArtwork.layoutVersion)"
             return Source(item: item, backdrop: backdrop, logo: logo, name: TopShelfPublisher.accountOwner(key))
         }

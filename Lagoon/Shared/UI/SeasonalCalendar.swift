@@ -1,12 +1,10 @@
 import Foundation
 
-/// Every date a seasonal theme or surprise goes by, in one place. Each is a
-/// month and a day with no year, so all of them come round again by
-/// themselves: the year is only ever read from the clock.
+/// Each date is a month and a day with no year: the year is only ever read
+/// from the clock.
 ///
-/// The dates are Gregorian whatever calendar the device keeps: October is
-/// the tenth month of no other. The device's calendar only says where the
-/// viewer's midnight falls.
+/// The dates are Gregorian whatever calendar the device keeps. The device's
+/// calendar only says where the viewer's midnight falls.
 nonisolated enum SeasonalCalendar {
     /// The Gregorian calendar on `calendar`'s clock.
     static func gregorian(on calendar: Calendar) -> Calendar {
@@ -16,7 +14,6 @@ nonisolated enum SeasonalCalendar {
         return gregorian
     }
 
-    /// A day of the year.
     struct Day: Equatable, Comparable, Sendable {
         let month: Int
         let day: Int
@@ -26,7 +23,6 @@ nonisolated enum SeasonalCalendar {
             self.day = day
         }
 
-        /// The day `date` falls on.
         init?(of date: Date, calendar: Calendar) {
             let parts = gregorian(on: calendar).dateComponents([.month, .day], from: date)
             guard let month = parts.month, let day = parts.day else { return nil }
@@ -65,16 +61,11 @@ nonisolated enum SeasonalCalendar {
         }
     }
 
-    /// The Spooky theme's season.
     static let spooky = Stretch(first: Day(month: 10, day: 1), last: Day(month: 10, day: 31))
     /// The night the ghosts come in flocks.
     static let halloween = Day(month: 10, day: 31)
-    /// The Winter theme's season.
     static let winter = Stretch(first: Day(month: 12, day: 1), last: Day(month: 1, day: 6))
-    /// The days an elf may come down a rope on a snowy page.
     static let elves = Stretch(first: Day(month: 12, day: 1), last: Day(month: 12, day: 26))
-    /// The days Santa's sleigh crosses the sky.
     static let santa = Stretch(first: Day(month: 12, day: 24), last: Day(month: 12, day: 25))
-    /// The day of the fireworks.
     static let newYear = Day(month: 1, day: 1)
 }

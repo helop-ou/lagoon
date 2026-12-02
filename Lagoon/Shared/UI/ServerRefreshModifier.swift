@@ -105,8 +105,7 @@ struct ServerRefreshButton: View {
     /// Nonisolated storage for an immutable value passed to the UIKit
     /// control. The action itself runs on the main actor.
     nonisolated let moveDownAction: (@MainActor @Sendable () -> Void)?
-    /// Right, to the profile button beside it. See
-    /// `TopChromeButton.moveRightAction`.
+    /// Right, to the profile button beside it.
     nonisolated let moveRightAction: (@MainActor @Sendable () -> Void)?
     @Binding var topChromeOffset: CGFloat
     @Environment(ServerSyncState.self) private var serverSync

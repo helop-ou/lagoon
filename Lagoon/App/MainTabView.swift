@@ -48,8 +48,6 @@ struct MainTabView: View {
     @State private var showsProfilePicker = false
     @State private var addsProfileAfterPicker = false
     @State private var profileAfterPicker: StoredAccount?
-    /// The active profile's portrait for the chrome: the top-left button on
-    /// tvOS, the Settings tab icon on iOS.
     @State private var profileImage: UIImage?
     /// Tab roots on screen. A pushed page takes its tab's root away.
     @State private var visibleTabRoots: Set<MainTabSelection> = []
@@ -94,8 +92,6 @@ struct MainTabView: View {
             guard oldAccountID != newAccountID else { return }
             resetForAccountChange()
         }
-        // Launch-only harness hooks: resolve a named item with the signed-in
-        // client and present it the way a user selection would.
         .task {
             await launchBenchItemIfRequested()
             #if DEBUG
@@ -140,7 +136,6 @@ struct MainTabView: View {
                 playerItem = PlayerItem(media: item)
             }
         }
-        // Top Shelf More Info opens the detail page on Home's stack.
         .task(id: "\(deepLinks.pendingDetailItemID ?? ""):\(deepLinkRetry)") {
             await resolveDeepLinkItem(pendingID: \.pendingDetailItemID) { item in
                 homeNavigationPath.append(ContentNavigationRoute.item(item))
@@ -241,9 +236,6 @@ struct MainTabView: View {
         deepLinks.clear()
     }
 
-    /// Resolves a Top Shelf deep link once the signed-in client exists, and
-    /// hands the item to `onResolved`. Play and open-detail links differ only
-    /// in what happens with the resolved item.
     private func resolveDeepLinkItem(
         pendingID: ReferenceWritableKeyPath<DeepLinkRouter, String?>,
         onResolved: (MediaItem) -> Void
@@ -296,13 +288,11 @@ struct MainTabView: View {
         return focusHomeHero
     }
 
-    /// Left from the profile button to Refresh, where Refresh is shown.
     private var profileMoveLeftAction: (@MainActor @Sendable () -> Void)? {
         guard serverSync.activeTarget != nil else { return nil }
         return focusRefresh
     }
 
-    /// Right from Refresh to the profile button, where it is shown.
     private var refreshMoveRightAction: (@MainActor @Sendable () -> Void)? {
         guard session.activeAccount != nil, showsProfileButton else { return nil }
         return focusProfile
@@ -329,7 +319,6 @@ struct MainTabView: View {
     }
     #endif
 
-    /// Redraws the portrait when the profile, its picture or its name changes.
     private var profileImageKey: String {
         guard let account = session.activeAccount else { return "" }
         return "\(account.id)|\(account.primaryImageTag ?? "")|\(account.displayName)|\(displayScale)"
@@ -409,8 +398,8 @@ struct MainTabView: View {
         }
     }
 
-    /// On iOS the gear gives way to the active profile's portrait, drawn
-    /// untinted. Settings is where the profile is switched.
+    /// The portrait replaces the gear on iOS because Settings is where the
+    /// profile is switched.
     @ViewBuilder
     private var settingsTabLabel: some View {
         #if os(iOS)
@@ -430,8 +419,6 @@ struct MainTabView: View {
     }
 
     #if os(iOS)
-    /// Settings > Downloads > Show Downloads switches to Library and replaces
-    /// its stack with the downloads list.
     private func showDownloadsList() {
         selectedTab = .library
         let downloads = NavigationPath([ContentNavigationRoute.downloads])
@@ -467,10 +454,8 @@ struct MainTabView: View {
         )
     }
 
-    /// Both wait until the picker is gone. Two covers cannot overlap, so
-    /// RootView's add-profile cover has to. A switch done under the closing
-    /// picker repaints it in the new profile's theme on its way out. After
-    /// it, the new profile arrives whole, under its theme's bloom.
+    /// Both wait until the picker is gone: two covers cannot overlap, and a
+    /// switch under the closing picker repaints it in the new theme.
     private func finishProfilePicker() {
         if let account = profileAfterPicker {
             profileAfterPicker = nil
@@ -481,7 +466,6 @@ struct MainTabView: View {
         }
     }
 
-    /// Retries with backoff. The cached list stands in until a fetch succeeds.
     private func loadLibraries() async {
         let accountID = session.activeAccount?.id
         if libraries.isEmpty {
@@ -640,7 +624,6 @@ private struct PlaybackLifecycleRegressionProbe: View {
 }
 #endif
 
-/// Routes an item to the right detail screen off its type.
 struct ItemDetailRouter: View {
     let item: MediaItem
 

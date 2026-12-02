@@ -30,8 +30,8 @@ enum SeerrError: LocalizedError, Equatable {
     }
 }
 
-/// HTTP client for Seerr. Holds only a per-user session cookie. Jellyfin
-/// credentials and Seerr's global API key never enter it.
+/// Holds only a per-user session cookie. Jellyfin credentials and Seerr's
+/// global API key never enter it.
 final class SeerrClient {
     private(set) var serverURL: URL?
     private(set) var sessionCookie: String?
@@ -129,9 +129,6 @@ final class SeerrClient {
 
     // MARK: - Discovery
 
-    /// The movie or TV route segment for a media type. Every route folded
-    /// through this treats anything but `.movie` as TV, matching each
-    /// route's existing fallback.
     private func routeSegment(for mediaType: SeerrMediaType, movie: String, tv: String) -> String {
         mediaType == .movie ? movie : tv
     }
@@ -212,13 +209,11 @@ final class SeerrClient {
 
     // MARK: - People
 
-    /// A TMDB person's biography and headshot.
     func person(id: Int) async throws -> SeerrPersonDetails {
         try await get("person/\(id)")
     }
 
-    /// Every movie and show TMDB credits a person with, each carrying its
-    /// Seerr `mediaInfo` when Seerr knows the title.
+    /// Each credit carries Seerr's `mediaInfo` when Seerr knows the title.
     func personCredits(id: Int) async throws -> SeerrPersonCredits {
         try await get("person/\(id)/combined_credits")
     }
@@ -313,7 +308,7 @@ final class SeerrClient {
 
     // MARK: - Radarr / Sonarr
 
-    /// Configured servers for a media type. Readable without admin.
+    /// Readable without admin.
     func services(_ mediaType: SeerrMediaType) async throws -> [SeerrService] {
         try await get("service/\(routeSegment(for: mediaType, movie: "radarr", tv: "sonarr"))")
     }

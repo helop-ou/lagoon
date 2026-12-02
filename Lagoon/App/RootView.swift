@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Switches between onboarding and the main UI off the session phase.
 struct RootView: View {
     @State private var session = SessionStore()
     private var seerr: SeerrSessionStore { session.seerr }

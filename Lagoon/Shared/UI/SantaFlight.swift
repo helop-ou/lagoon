@@ -1,15 +1,12 @@
 import SwiftUI
 
-/// The Christmas surprise: Santa's sleigh and three pairs of reindeer cross
-/// the sky over the pages, leaving gold dust that twinkles and falls. Where
-/// everything is depends only on the time since the flight began, so any
-/// moment can be drawn.
+/// Where everything is depends only on the time since the flight began, so
+/// any moment can be drawn.
 nonisolated enum SantaFlight {
     /// Seconds the sleigh takes from one edge of the page to the other.
     static let crossing: Double = 9.5
     /// Seconds a mote of dust stays alight.
     static let dustLife: ClosedRange<Double> = 1.5...3.2
-    /// The whole show, the last of the dust included.
     static var duration: Double { crossing + dustLife.upperBound }
     /// Seconds a page is on screen before the sleigh sets out.
     static let wait: Double = 2.5
@@ -55,7 +52,6 @@ nonisolated enum SantaFlight {
         return size.height * 0.23 + climb * (1 - sin(.pi * (0.08 + 0.78 * across)))
     }
 
-    /// Where a figure is and how it leans.
     struct Placement: Equatable {
         let center: CGPoint
         /// Radians, following the arc.
@@ -77,7 +73,6 @@ nonisolated enum SantaFlight {
         )
     }
 
-    /// One of the team: the sleigh or a reindeer.
     struct Member: Equatable, Sendable {
         enum Kind: Equatable, Sendable {
             case sleigh
@@ -126,8 +121,7 @@ nonisolated enum SantaFlight {
         0.5 - 0.5 * cos(time * 2 * .pi * gallop + phase)
     }
 
-    /// How much of the show is on the page, for the dimming behind it: it
-    /// arrives over a second and leaves with the last of the dust.
+    /// How much of the show is on the page, for the dimming behind it.
     static func presence(at time: Double) -> Double {
         max(0, min(1, time / dimIn, (duration - time) / dimOut))
     }
@@ -165,7 +159,6 @@ nonisolated enum SantaFlight {
 
     static let dust = motes(count: 230, seed: 1224)
 
-    /// Motes leaving the sleigh evenly for as long as it is over the page.
     static func motes(count: Int, seed: UInt64) -> [Mote] {
         var generator = SeededGenerator(seed: seed)
         return (0..<count).map { index in
@@ -190,7 +183,6 @@ nonisolated enum SantaFlight {
         }
     }
 
-    /// The dust still alight at a moment.
     static func sparks(at time: Double, in size: CGSize) -> [Spark] {
         dust.compactMap { spark(of: $0, aged: time - $0.born, in: size) }
     }

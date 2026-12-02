@@ -8,7 +8,6 @@ nonisolated struct FoldCrossing: Equatable {
 }
 
 #if os(iOS)
-/// The two sides of an active fold through a view, whichever way it runs.
 nonisolated struct FoldSplit: Equatable {
     enum Side {
         case before
@@ -90,12 +89,10 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Reports the active vertical fold crossing this view.
     func onFoldCrossingChange(_ action: @escaping (FoldCrossing?) -> Void) -> some View {
         modifier(FoldCrossingReader(action: action))
     }
 
-    /// Reports the two sides of an active fold through this view.
     func onFoldSplitChange(_ action: @escaping (FoldSplit?) -> Void) -> some View {
         modifier(FoldSplitReader(action: action))
     }

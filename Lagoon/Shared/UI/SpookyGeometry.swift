@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The spooky theme's ghost: a dome over a scalloped hem, with two eyes and a
-/// small round mouth cut out, so it reads over any backdrop with an even-odd
-/// fill. Drawn in a rect five units wide and six tall.
+/// The eyes and mouth are cut out by an even-odd fill, so the ghost reads
+/// over any backdrop. Drawn in a rect five units wide and six tall.
 nonisolated enum GhostGeometry {
     /// Width to height.
     static let aspect: Double = 5.0 / 6.0
@@ -14,14 +13,12 @@ nonisolated enum GhostGeometry {
             CGPoint(x: rect.minX + x * w, y: rect.minY + y * h)
         }
         var path = Path()
-        // Dome and sides.
         path.move(to: point(0, 0.42))
         path.addArc(
             center: point(0.5, 0.42), radius: w / 2,
             startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false
         )
         path.addLine(to: point(1, 0.9))
-        // Hem: three scallops, right to left, swaying with `wave`.
         let scallops = 3
         for index in 0..<scallops {
             let right = 1 - Double(index) / Double(scallops)
@@ -42,11 +39,8 @@ nonisolated enum GhostGeometry {
     static let fillStyle = FillStyle(eoFill: true)
 }
 
-/// A cobweb in the top-left corner of a square: a hub set out from the
-/// corner, radials running to a frame thread tied to both screen edges (or
-/// tying off on an edge themselves), and a capture spiral that follows the
-/// frame and droops between radials, with a few strands broken. `seed` makes
-/// each corner's web its own.
+/// A cobweb in the top-left corner of a square. `seed` makes each corner's
+/// web its own.
 nonisolated enum CobwebGeometry {
     struct Web {
         let threads: Path
@@ -66,8 +60,6 @@ nonisolated enum CobwebGeometry {
         func jitter(_ range: ClosedRange<Double>) -> Double { .random(in: range, using: &random) }
         func point(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * size, y: y * size) }
 
-        // The frame: tied to the top edge, down to a low corner, back to the
-        // side edge.
         let top = point(jitter(0.88...0.98), 0)
         let low = point(jitter(0.58...0.68), jitter(0.52...0.62))
         let side = point(0, jitter(0.86...0.96))
@@ -124,15 +116,12 @@ nonisolated enum CobwebGeometry {
     }
 }
 
-/// A spider seen from above, head up: a small head with palps, a round
-/// abdomen, and four jointed legs a side, the front pairs reaching forward and
-/// the back pairs trailing. Drawn about the head, in units of `size`. It
+/// Seen from above, head up, drawn about the head in units of `size`. It
 /// spans about 1.25 across and 1.15 from palps to feet.
 nonisolated enum SpiderGeometry {
     static func body(at center: CGPoint, size: Double) -> Path {
         var path = Path()
         path.addEllipse(in: CGRect(x: center.x - size * 0.12, y: center.y - size * 0.13, width: size * 0.24, height: size * 0.26))
-        // Abdomen: round in front, drawn to a blunt point behind.
         let front = center.moved(by: 0, size * 0.1)
         let back = center.moved(by: 0, size * 0.56)
         path.move(to: front)
@@ -160,7 +149,6 @@ nonisolated enum SpiderGeometry {
                 path.addLine(to: ankle)
                 path.addLine(to: foot)
             }
-            // Palps.
             path.move(to: center.moved(by: side * size * 0.04, -size * 0.11))
             path.addLine(to: center.moved(by: side * size * 0.07, -size * 0.2))
         }
@@ -184,8 +172,7 @@ nonisolated enum SpiderGeometry {
 }
 
 /// How far a hanging spider has let itself down, from 0 (tucked under its
-/// web) to 1, through one cycle of `period`: a rest, a slow descent, a pause
-/// at the bottom, and a climb back up.
+/// web) to 1, through one cycle of `period`.
 nonisolated enum SpiderDrop {
     static func reach(at time: TimeInterval, period: TimeInterval) -> Double {
         let phase = time.truncatingRemainder(dividingBy: period) / period
@@ -207,8 +194,6 @@ nonisolated enum SpiderDrop {
     private static func smooth(_ t: Double) -> Double { t * t * (3 - 2 * t) }
 }
 
-/// Ghosts crossing a haunted page's background now and then: one every few
-/// minutes, more often after dark, and a little flock on Halloween night.
 nonisolated enum GhostFlight {
     struct Ghost: Equatable {
         /// Height of the flight path, as a share of the page.
@@ -237,7 +222,6 @@ nonisolated enum GhostFlight {
     static let nightWait: ClosedRange<TimeInterval> = 60...150
     static let halloweenWait: ClosedRange<TimeInterval> = 45...90
 
-    /// From 19:00 to 06:00 on the viewer's clock.
     static func isAfterDark(_ date: Date, calendar: Calendar) -> Bool {
         let hour = calendar.component(.hour, from: date)
         return hour >= 19 || hour < 6
@@ -259,7 +243,6 @@ nonisolated enum GhostFlight {
         let lane = Double.random(in: 0.06...0.5, using: &random)
         var ghosts = [Ghost(lane: lane, leftward: leftward, start: 0, scale: 1, phase: .random(in: 0...6, using: &random))]
         if halloween {
-            // Two smaller ones trailing the first, above and below its path.
             for (index, scale) in [0.78, 0.62].enumerated() {
                 let side: Double = index == 0 ? -1 : 1
                 ghosts.append(Ghost(
@@ -274,14 +257,12 @@ nonisolated enum GhostFlight {
         return Plan(wait: .random(in: wait, using: &random), ghosts: ghosts)
     }
 
-    /// How long a plan's flight lasts once it sets off.
     static func duration(of plan: Plan, crossing: TimeInterval) -> TimeInterval {
         (plan.ghosts.map(\.start).max() ?? 0) + crossing
     }
 
-    /// Where `ghost` is, `elapsed` seconds into the flight, on a page `size`
-    /// for a ghost `height` tall, nil before it sets off and after it leaves.
-    /// It enters and leaves wholly off the page, bobbing and rising a little.
+    /// Nil before the ghost sets off and after it leaves. It enters and
+    /// leaves wholly off the page.
     static func pose(of ghost: Ghost, elapsed: TimeInterval, crossing: TimeInterval, in size: CGSize, height: Double) -> Pose? {
         let progress = (elapsed - ghost.start) / crossing
         guard (0...1).contains(progress) else { return nil }

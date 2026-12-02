@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Long-press menu on any card: watched/unwatched and favourite, as in
-/// `ItemActionRow`.
-///
 /// State is optimistic because the menu dismisses instantly. `onChange`
 /// reconciles: the rails re-fetch and the card redraws from the server.
 private struct ItemUserDataMenu: ViewModifier {
@@ -90,8 +87,7 @@ private struct ItemUserDataMenu: ViewModifier {
 }
 
 extension View {
-    /// Attaches the watched/favourite long-press menu to a card. Pass
-    /// `onChange` wherever the surrounding list can re-fetch itself.
+    /// Pass `onChange` wherever the surrounding list can re-fetch itself.
     func itemUserDataMenu(item: MediaItem, onChange: (() async -> Void)? = nil) -> some View {
         modifier(ItemUserDataMenu(item: item, onChange: onChange))
     }

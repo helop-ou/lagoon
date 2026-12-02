@@ -1,7 +1,5 @@
 import Foundation
 
-// SyncPlay: shared playback across the devices in a group.
-//
 // - Every server enum decodes with an `unknown` fallback, so a new value
 //   never fails the whole update.
 // - `When`, `EmittedAt` and `LastUpdate` stay `String`: they are instants on

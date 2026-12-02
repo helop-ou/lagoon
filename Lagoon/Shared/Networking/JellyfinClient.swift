@@ -53,8 +53,6 @@ nonisolated enum JellyfinError: LocalizedError {
     }
 }
 
-/// Thin async HTTP client for a single Jellyfin server.
-///
 /// Jellyfin JSON is PascalCase. The decoder and encoder convert key casing,
 /// so models never add CodingKeys for casing.
 final class JellyfinClient {
@@ -104,9 +102,7 @@ final class JellyfinClient {
     /// Internal so tests can check its cache and redirect configuration.
     let session: URLSession
     private let downloads: BoundedDownload
-    /// The proxy headers this client sends. See `ServerHeaderStore`.
     let headerStore: ServerHeaderStore
-    /// Where failed requests are recorded and reported.
     let diagnostics: DiagnosticsHub
 
     nonisolated static let decoder: JSONDecoder = {
@@ -203,15 +199,8 @@ final class JellyfinClient {
         return copy
     }
 
-    /// One `Users/Me` fetch that resolves subtitle, download and transcode
-    /// permissions together and caches all three, so a caller warming
-    /// several in a row sends one request instead of one per flag.
-    /// Concurrent callers join the same in-flight fetch.
-    ///
-    /// Returns the fetched user, or nil when the server didn't answer (the
-    /// caller falls back to whatever it has cached). Throws
-    /// `CancellationError` when this session stopped being current while
-    /// the request was in flight. A caller must not apply that answer.
+    /// Nil when the server didn't answer. Throws `CancellationError` when
+    /// the session changed mid-flight: a caller must not apply that answer.
     private func refreshPolicy() async throws -> UserDto? {
         let fetch: PolicyFetch
         // Only join a fetch started for the still-current session. One
@@ -264,8 +253,7 @@ final class JellyfinClient {
         return user.policy?.allowsSubtitleManagement ?? true
     }
 
-    /// Whether the account may download. Unlike subtitles, unknown means no.
-    /// Administrators always pass.
+    /// Unlike subtitles, unknown means no. Administrators always pass.
     func canDownloadContent() async -> Bool {
         if let contentDownloadingAllowed { return contentDownloadingAllowed }
         return await refreshContentDownloadingPermission() ?? false

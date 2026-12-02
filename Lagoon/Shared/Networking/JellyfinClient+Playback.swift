@@ -2,7 +2,6 @@ import CoreGraphics
 import Foundation
 import LagoonEngine
 
-// Stream resolution and progress reporting.
 extension JellyfinClient {
     nonisolated struct PlaybackInfoRequest: Encodable {
         let deviceProfile: DeviceProfile.Profile
@@ -72,9 +71,8 @@ extension JellyfinClient {
         let isInNetwork: Bool?
     }
 
-    /// Negotiates a stream and lets the server pick freely. `maxBitrate`
-    /// overrides the connection's ceiling, for a viewer who asked for a lower
-    /// quality mid-title.
+    /// `maxBitrate` overrides the connection's ceiling, for a viewer who
+    /// asked for a lower quality mid-title.
     func playbackInfo(
         itemId: String,
         maxBitrate: Int? = nil
@@ -192,8 +190,6 @@ extension JellyfinClient {
         )
     }
 
-    /// Resolves a media source to a playable URL, preferring direct play,
-    /// then direct stream, then the server-negotiated transcode.
     func streamURL(itemId: String, source: MediaSource) throws -> (url: URL, method: PlayMethod) {
         if source.supportsDirectPlay == true, accessToken != nil {
             return (
@@ -223,7 +219,6 @@ extension JellyfinClient {
         throw JellyfinError.unplayable(.noRoute)
     }
 
-    /// An external subtitle's DeliveryUrl as a fetchable absolute URL.
     func externalSubtitleURL(deliveryUrl: String?) -> URL? {
         guard let deliveryUrl, serverURL != nil, accessToken != nil,
               let url = serverRelativeURL(deliveryUrl) else { return nil }
@@ -232,8 +227,7 @@ extension JellyfinClient {
 
     // MARK: - Remote subtitles
 
-    /// Searches the server's subtitle providers. `language` is an ISO code.
-    /// Results keep provider ranking.
+    /// `language` is an ISO code. Results keep provider ranking.
     func searchRemoteSubtitles(itemId: String, language: String) async throws -> [RemoteSubtitleInfo] {
         try await get(
             ["Items", itemId, "RemoteSearch", "Subtitles", language],
@@ -310,7 +304,6 @@ extension JellyfinClient {
 
     // MARK: - Transport extras
 
-    /// Chapters and trickplay geometry, as the item endpoint reports them.
     nonisolated struct PlaybackExtras: Decodable {
         let chapters: [ChapterInfo]
         let originalLanguage: String?
@@ -345,7 +338,6 @@ extension JellyfinClient {
         return (try? await get("Users/\(userId)/Items/\(itemId)")) ?? .none
     }
 
-    /// Trickplay tiles for a media source, or nil when there are none.
     func trickplaySource(itemId: String, mediaSourceId: String, extras: PlaybackExtras) -> TrickplaySource? {
         // Fall back to the only entry: transcodes report a different
         // source id than the tiles were made from.

@@ -1,10 +1,8 @@
 import Foundation
 import LagoonEngine
 
-/// Builds Sentry envelope bytes from an incident. No SDK: every byte comes
-/// from here, so nothing adds breadcrumbs, a user, a device name or a stack.
-/// See https://develop.sentry.dev/sdk/data-model/envelopes/ and
-/// https://develop.sentry.dev/sdk/data-model/event-payloads/.
+/// No SDK: every byte comes from here, so nothing adds breadcrumbs, a user,
+/// a device name or a stack.
 nonisolated struct SentryEnvelope: Equatable, Sendable {
     static let sdkName = "lagoon.diagnostics"
     static let sdkVersion = "1.0.0"

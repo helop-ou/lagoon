@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The flight in motion, as Core Animation layers: a picture a figure and a
-/// small layer a mote, moved by the render server, so the page keeps its
+/// Core Animation layers moved by the render server, so the page keeps its
 /// frame rate.
 struct SantaFlightLayers: UIViewRepresentable {
     let startedAt: Date
@@ -36,7 +35,6 @@ final class SantaFlightLayerView: TimedLayerView {
         moteLayers = []
     }
 
-    /// The whole flight, set going from `began`.
     override func addLayers() {
         let size = bounds.size
         let unit = SantaFlight.scale(in: size)
@@ -227,8 +225,6 @@ final class SantaFlightLayerView: TimedLayerView {
         }
     }
 
-    /// A mote's whole life: falling behind the sleigh, twinkling, shrinking
-    /// and, for a star, turning.
     private static func drift(of mote: SantaFlight.Mote, size: CGSize, start: CFTimeInterval) -> CAAnimationGroup {
         let steps = max(2, Int((mote.life * samplesPerSecond / 2).rounded()))
         let sparks = (0...steps).compactMap { step in

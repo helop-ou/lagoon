@@ -3,16 +3,13 @@ import SwiftUI
 // Focus: no custom scaling. Cards use the system `.card` lift and add only
 // an artwork-sampled halo.
 
-/// The 2:3 poster shape shared by every poster card: artwork, clip, focus
-/// and caption. `badge` draws over the artwork and positions itself (see
-/// `ItemProgressBar` and `StatusCapsule`). A corner mark is the caller's
-/// `.downloadedBadge`.
+/// `badge` draws over the artwork and positions itself. A corner mark is the
+/// caller's `.downloadedBadge`.
 struct PosterCardShell<Route: Hashable, Badge: View>: View {
     let route: Route
     let imageURL: URL?
     let maxPixelSize: Int
     let title: String
-    /// Shown in the placeholder while artwork loads. Defaults to `title`.
     let placeholderTitle: String?
     let subtitle: String?
     let accessibilityLabel: String
@@ -122,8 +119,6 @@ private extension View {
     }
 }
 
-/// 2:3 poster card that navigates to the item's detail page.
-///
 /// Name and year sit **under** the artwork, never over the poster.
 struct PosterCard: View {
     let item: MediaItem
@@ -174,8 +169,7 @@ struct PosterCard: View {
     }
 }
 
-/// 16:9 card for landscape rails. Resume rails play directly. Others open
-/// the detail page.
+/// Resume rails play directly. Others open the detail page.
 struct LandscapeCard: View {
     let item: MediaItem
     var showsMetadata = false
@@ -252,10 +246,8 @@ struct LandscapeCard: View {
     }
 }
 
-/// 16:9 artwork with a clip, an optional bottom-gradient metadata wash and a
-/// playback-progress bar. Shared by landscape rail cards and episode tiles.
-/// `metadata` draws the caller's own title block inside the wash, and a
-/// corner mark is the caller's `.downloadedBadge`.
+/// Shared by landscape rail cards and episode tiles. A corner mark is the
+/// caller's `.downloadedBadge`.
 struct LandscapeArtwork<Metadata: View>: View {
     let imageURL: URL?
     let maxPixelSize: Int
@@ -307,9 +299,7 @@ struct LandscapeArtwork<Metadata: View>: View {
 }
 
 #if os(tvOS)
-/// An ambient halo behind a focused card, sampled from its artwork.
-///
-/// Strictly additive to the system `.card` focus. Nothing here scales. Rails
+/// Strictly additive to the system `.card` focus: nothing here scales. Rails
 /// carry extra padding for it on top of the lift.
 private struct ArtworkFocusHue: ViewModifier {
     let url: URL?
@@ -361,7 +351,6 @@ private struct ArtworkFocusHue: ViewModifier {
 #endif
 
 extension View {
-    /// Adds the artwork-derived focus halo on tvOS, and nothing anywhere else.
     @ViewBuilder
     func artworkFocusHue(url: URL?, cornerRadius: CGFloat) -> some View {
         #if os(tvOS)
@@ -372,7 +361,6 @@ extension View {
     }
 }
 
-/// 6pt playback progress bar pinned to a card's bottom edge.
 struct ItemProgressBar: View {
     let progress: Double
 
@@ -404,7 +392,6 @@ struct DownloadedMark: View {
 }
 #endif
 
-/// A started series' unwatched episode count, in the theme's signal colour.
 struct UnwatchedMark: View {
     let count: Int
 
@@ -426,8 +413,7 @@ struct UnwatchedMark: View {
     }
 }
 
-/// Badge for a watched title: a checkmark on `DownloadedMark`'s disc. No
-/// colour, like every watched state in the app.
+/// No colour, like every watched state in the app.
 struct WatchedMark: View {
     var body: some View {
         Image(systemName: "checkmark")
@@ -447,9 +433,8 @@ private extension View {
 }
 
 extension View {
-    /// The "downloaded" badge in a card's top-trailing corner, iOS only.
-    /// `leading` draws beside it in the same corner group on both platforms
-    /// (e.g. `WatchedMark`, which is not download-gated).
+    /// The "downloaded" badge is iOS only. `leading` draws beside it on both
+    /// platforms.
     @ViewBuilder
     func downloadedBadge<Leading: View>(
         itemID: String,
@@ -482,16 +467,14 @@ private struct DownloadedBadge<Leading: View>: ViewModifier {
 }
 
 extension String {
-    /// Appends ", downloaded" for a downloaded item, for a card's
-    /// accessibility label.
     func appendingDownloadedSuffix(if isDownloaded: Bool) -> String {
         isDownloaded ? "\(self), \(String(localized: "downloaded"))" : self
     }
 }
 
-/// A landscape shelf card's title, drawn over a dimming wash. Shared by
-/// `GenreCard` and `SeerrGenreCard`, so the two never drift in font, wrap
-/// rules or placement. The artwork beneath takes `genreArtworkTreatment()`.
+/// Shared by `GenreCard` and `SeerrGenreCard`, so the two never drift in
+/// font, wrap rules or placement. The artwork beneath takes
+/// `genreArtworkTreatment()`.
 struct GenreCardLabel: View {
     let name: String
 
@@ -520,8 +503,6 @@ struct GenreCardLabel: View {
 }
 
 extension View {
-    /// Softens a genre card's artwork so the name over it reads, however
-    /// colourful the poster or whatever title is painted into it.
     func genreArtworkTreatment() -> some View {
         saturation(Metrics.genreArtworkSaturation)
             .blur(radius: Metrics.genreArtworkBlur, opaque: true)
@@ -555,7 +536,6 @@ extension MediaItem {
         type != .episode && imageTags?["Thumb"] != nil
     }
 
-    /// Rail label: episodes show their series, everything else its own name.
     var railTitle: String {
         if type == .episode, let seriesName { return seriesName }
         return name ?? ""

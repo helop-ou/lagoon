@@ -4,8 +4,8 @@ import SwiftUI
 /// readability scrim travels with the content block instead.
 struct DetailBackdropView: View {
     let url: URL?
-    /// Portrait artwork for the compact touch layout, where it replaces the
-    /// backdrop as the hero. Regular-width iPad windows keep the backdrop.
+    /// Portrait artwork for the compact touch hero. Regular-width iPad
+    /// windows keep the backdrop.
     var posterURL: URL? = nil
     /// Set by the scaffold so the content inset and the fade agree.
     var posterHeight: CGFloat = 0
@@ -88,8 +88,8 @@ struct DetailBackdropView: View {
                     }
                     .frame(width: proxy.size.width, height: proxy.size.height)
                 } else {
-                    // Fill edge to edge. The decode budget follows the image:
-                    // the backdrop is requested wider than the poster.
+                    // The decode budget follows the image: the backdrop is
+                    // requested wider than the poster.
                     CachedAsyncImage(
                         url: heroURL,
                         maxPixelSize: heroIsPoster ? Metrics.detailPosterDecodeSize : Metrics.detailBackdropDecodeSize
@@ -196,9 +196,6 @@ struct DetailBackdropView: View {
     }
 }
 
-/// The shell both detail pages sit in: full-bleed backdrop with content inset
-/// below it.
-///
 /// The hero space is a **scroll content margin, not a spacer view**. A spacer
 /// is non-focusable content above the first button, so Up from Play goes
 /// nowhere and the tab bar is unreachable.

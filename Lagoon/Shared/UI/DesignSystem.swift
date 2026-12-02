@@ -12,20 +12,17 @@ enum Metrics {
     static let heroHeight: CGFloat = 620
     static let gridColumns = 5
     static let gridRowSpacing: CGFloat = 72
-    /// Room under a poster for its title and year.
     static let posterCaptionHeight: CGFloat = 58
-    /// Room under a landscape card for a name and a count. Taller than a
-    /// poster's because long collection names wrap to two lines.
+    /// Taller than a poster's because long collection names wrap to two lines.
     static let landscapeCaptionHeight: CGFloat = 96
-    /// Width reserved for the oversized rank beside a Top 10 card.
     static let topTenRankWidth: CGFloat = 150
     /// Pulls the card over the rank so the number reads as part of the card.
     static let topTenRankOverlap: CGFloat = 28
     static let railTopPadding: CGFloat = 48    // headroom for the system focus lift and the focus halo
     static let railBottomPadding: CGFloat = 96
     static let scrubberHeight: CGFloat = 16    // glass transport rail, thick enough for its glass to read
-    /// Backdrop left uncovered above the info block. A scroll inset, not a
-    /// spacer (see DetailPageScaffold).
+    /// Backdrop left uncovered above the info block. A scroll inset, not
+    /// a spacer.
     static let detailHeroSpace: CGFloat = 210
     static let detailHeaderSpacing: CGFloat = 16
     static let detailSectionSpacing: CGFloat = 40
@@ -36,10 +33,8 @@ enum Metrics {
     /// Seerr's credits open nothing, so their strip is a fixed row that
     /// focus passes over: eight fit across the screen.
     static let castCount = 8
-    /// The headshot at the top of a person page.
     static let personPortraitSize: CGFloat = 260
-    /// Box the title's logo fits inside. The height cap keeps wide and
-    /// stacked logos looking the same size.
+    /// The height cap keeps wide and stacked logos looking the same size.
     static let logoMaxWidth: CGFloat = 620
     static let logoMaxHeight: CGFloat = 150
     /// Shorter than a detail page's: the hero pairs it with a synopsis.
@@ -47,17 +42,11 @@ enum Metrics {
     /// The hero's text column, bounded so it doesn't run under the artwork.
     static let heroTextWidth: CGFloat = 640
     static let heroTextInset: CGFloat = 56
-    /// The bar beside "28 min left" on a started title.
     static let heroProgressWidth: CGFloat = 200
-    /// A profile's round portrait in the "Who's watching?" picker: one row
-    /// when every profile is on one server, and smaller when rows are
-    /// grouped by server, so three servers fit one screen.
     static let profilePortraitSize: CGFloat = 200
+    /// Smaller, so three servers' rows fit one screen.
     static let groupedProfilePortraitSize: CGFloat = 130
-    /// The active profile's portrait in the top-left chrome button.
     static let chromeProfilePortraitSize: CGFloat = 44
-    /// Refresh and the profile button: one glass circle each, side by side
-    /// at the top left.
     static let topChromeButtonSize: CGFloat = Space.xxl + Space.xl
     static let lockupSymbolHeight: CGFloat = 150
     /// A smaller lockup for a screen that already has a title of its own.
@@ -95,7 +84,6 @@ enum Metrics {
     static let wideRailTopPadding: CGFloat = Space.l
     static let wideRailBottomPadding: CGFloat = Space.xxl + Space.m
     static let wideGridRowSpacing: CGFloat = Space.xxl + Space.m
-    /// A profile's round portrait in the "Who's watching?" picker.
     static let profilePortraitSize: CGFloat = 84
     static let groupedProfilePortraitSize: CGFloat = 84
     /// The active profile's portrait as the Settings tab icon.
@@ -105,14 +93,12 @@ enum Metrics {
     static let detailHeroSpace: CGFloat = 100
     static let expandedDetailHeroSpace: CGFloat = 240
     /// Cap on the poster hero as a share of the safe-area height, so the
-    /// title is never pushed off-screen. On a phone the hero shows the
-    /// poster's upper part.
+    /// title is never pushed off-screen.
     static let detailPosterHeroMaxShare: CGFloat = 0.72
-    /// Landscape artwork as a portrait hero: this share of the window
-    /// height, filled and centred, with the sides cropped.
+    /// Landscape artwork as a portrait hero, as a share of the window height.
     static let detailBackdropHeroShare: CGFloat = 0.6
     /// The share of a page's height an empty state centres in, below the
-    /// page title (Discover's Connect Seerr).
+    /// page title.
     static let emptyPageStateShare: CGFloat = 0.6
     /// How far the metadata block overlaps the poster hero, as a share of
     /// its height. The fade beneath it is drawn to match.
@@ -144,8 +130,6 @@ enum Metrics {
     static let heroTextWidth: CGFloat = .infinity
     static let expandedHeroTextWidth: CGFloat = 520
     static let heroProgressWidth: CGFloat = 100
-    /// The detail header's info column in a regular-width iPad window,
-    /// laid out beside the artwork as on the TV.
     static let expandedDetailColumnWidth: CGFloat = 640
     /// An entry card or the kind picker on the wide Library page.
     static let libraryControlWidth: CGFloat = 340
@@ -155,7 +139,6 @@ enum Metrics {
     /// The onboarding column on iPad: fields and Sign In stay phone-sized
     /// instead of stretching to the readable width.
     static let onboardingColumnWidth: CGFloat = 440
-    /// An onboarding text field row inside its grouped card.
     static let onboardingFieldHeight: CGFloat = 52
     static let onboardingFieldCornerRadius: CGFloat = 22
     static let jellyfishAccentHeight: CGFloat = 38
@@ -166,8 +149,8 @@ enum Metrics {
 
     /// The touch detail page's poster hero, in pixels. The decode budget is
     /// the 2:3 image's longest edge, because `maxPixelSize` caps the longest
-    /// edge. A width-sized budget would decode soft. Declared on both
-    /// platforms because the URL is built unconditionally.
+    /// edge. Declared on both platforms because the URL is built
+    /// unconditionally.
     static let detailPosterRequestWidth = 1200
     static let detailPosterDecodeSize = 1800
     /// Decoded at the request width, so a full-width landscape hero is not
@@ -204,8 +187,8 @@ enum Metrics {
         static let section: CGFloat = 56
     }
 
-    /// Columns for a poster grid: fixed on tvOS (one screen size), adaptive
-    /// on iOS, where a fixed count cut the outer cards off small screens.
+    /// Adaptive on iOS, where a fixed count cuts the outer cards off small
+    /// screens.
     static var posterGridColumns: [GridItem] {
         #if os(tvOS)
         Array(repeating: GridItem(.flexible(), spacing: cardSpacing), count: gridColumns)
@@ -226,11 +209,8 @@ enum Metrics {
 
     static let cardCornerRadius: CGFloat = 12
     static let cardArtRadius: CGFloat = 10
-    /// Opacity of the bottom gradient wash behind a landscape tile's
-    /// metadata text, shared by rail cards and episode tiles.
+    /// Shared by rail cards and episode tiles.
     static let landscapeMetadataGradientOpacity: Double = 0.85
-    /// Bottom padding under a landscape tile's metadata text: tighter with
-    /// no progress bar than when reserving room above one.
     static let landscapeMetadataPadding: CGFloat = 12
     static let landscapeMetadataPaddingWithProgress: CGFloat = 22
     /// The focused card's artwork halo: blurred so no edge reads as a shape,
@@ -239,8 +219,7 @@ enum Metrics {
     static let focusHaloOpacity: Double = 0.55
     /// A genre card's artwork under its name: blurred so a poster's own
     /// painted-in title stops competing, desaturated and dimmed so the name
-    /// reads while the art stays recognisable. Lighter on the phone's
-    /// smaller cards.
+    /// reads while the art stays recognisable.
     #if os(tvOS)
     static let genreArtworkBlur: CGFloat = 5
     #else
@@ -248,21 +227,16 @@ enum Metrics {
     #endif
     static let genreArtworkSaturation: Double = 0.7
     static let genreArtworkDim: Double = 0.4
-    /// The soft shadow lifting a name drawn over artwork.
     static let artworkTitleShadowRadius: CGFloat = 6
     static let artworkTitleShadowOpacity: Double = 0.6
     static let badgeCornerRadius: CGFloat = 6
     static let panelCornerRadius: CGFloat = 32
 
-    /// The QR code's side, and a floor under its white margin.
-    ///
     /// A code scans from about ten times its width, so the TV needs a large
-    /// one to scan from a sofa. iOS opens the link instead. Its size exists
-    /// only for the component gallery.
-    ///
-    /// The real quiet zone is four modules, measured from the generated code
-    /// by `QRCode.quietZone(side:modulesAcross:)`. This is the floor before
-    /// a code exists.
+    /// one. iOS opens the link instead: its size is only for the component
+    /// gallery. The real quiet zone is four modules
+    /// (`QRCode.quietZone(side:modulesAcross:)`), with this floor before a
+    /// code exists.
     #if os(tvOS)
     static let qrCodeSize: CGFloat = 420
     static let qrCodeMinimumQuietZone: CGFloat = 32
@@ -274,8 +248,7 @@ enum Metrics {
     static let heroCornerRadius: CGFloat = 16
     static let progressBarHeight: CGFloat = 6
     static let themeSwatchSize: CGFloat = 28
-    /// A card's small round badges, "downloaded" and "watched". On iOS this
-    /// matches `downloadMarkSize` so the badge and the ring match.
+    /// On iOS this matches `downloadMarkSize` so the badge and the ring match.
     #if os(tvOS)
     static let cardMarkSize: CGFloat = 28
     static let cardMarkInset: CGFloat = Space.s
@@ -284,27 +257,19 @@ enum Metrics {
     static let cardMarkInset: CGFloat = Space.xs
     #endif
     static let touchTarget: CGFloat = 44
-    /// A column of text or controls that should not stretch across a wide screen.
     static let readableWidth: CGFloat = 700
-    /// The detail page synopsis.
     static let detailOverviewWidth: CGFloat = 1000
-    /// The tvOS settings list row.
     static let settingsRowMinHeight: CGFloat = 66
     static let settingsRowCornerRadius: CGFloat = 18
-    /// The hero's page dots.
     static let heroDotSize: CGFloat = 8
     static let heroActiveDotWidth: CGFloat = 24
-    /// Runway under Home's last rail.
     static let homeBottomPadding: CGFloat = 60
     /// An episode card is this share of `landscapeWidth`.
     static let episodeCardWidthRatio: CGFloat = 0.89
     /// Glyph frame inside a small inline glass button, like the Home section
     /// reorder arrows.
     static let inlineIconButtonSize: CGFloat = 28
-    /// A state glyph when off: weight and opacity, not colour.
     static let offStateGlyphOpacity: Double = 0.55
-    /// A haunted theme's corner cobweb, its thread and its spiders, the ghost
-    /// above a loading or empty state, and a ghost crossing the background.
     #if os(tvOS)
     static let cobwebSize: CGFloat = 300
     static let cobwebLineWidth: CGFloat = 1.5
@@ -327,10 +292,8 @@ enum Metrics {
     static let stateGhostSize: CGFloat = 34
     static let flyingGhostSize: CGFloat = 56
     #endif
-    /// A snowy theme's falling snow: how many flakes a page has, the
-    /// farthest and nearest soft flake's radius, and the same for the flakes
-    /// close enough to be crystals. Then the frost in a page's top corners:
-    /// its size and its thinnest line.
+    /// Radius ranges run from the farthest flake to the nearest.
+    /// `frostLineWidth` is the frost's thinnest line.
     #if os(tvOS)
     static let snowflakeCount = 56
     static let snowflakeRadius: ClosedRange<Double> = 1.8...4.8
@@ -353,9 +316,8 @@ enum Metrics {
     static let elfSize: CGFloat = 52
     static let elfDrop: CGFloat = 150
     #endif
-    /// The New Year fireworks: how thick a spark is drawn, the height of the
-    /// year's numerals, a display size outside the Dynamic Type scale, and the
-    /// space between the letters of the line above them.
+    /// The numerals are display type outside the Dynamic Type scale.
+    /// `newYearTracking` spaces the letters of the line above them.
     #if os(tvOS)
     static let fireworkLineWidth: CGFloat = 4.4
     static let newYearNumeralSize: CGFloat = 260
@@ -371,13 +333,12 @@ enum Metrics {
 /// artwork and display type that acts as a logo. All other text uses a
 /// semantic style. Keep `.system(size:)` out of the screens.
 enum Typography {
-    /// Big SF Symbol standing in for artwork — empty and error states.
+    /// Big SF Symbol standing in for artwork in empty and error states.
     static let glyph: Font = .system(size: 48)
     static let largeGlyph: Font = .system(size: 56)
     /// Monospaced so the digits don't jitter as the code polls.
     static let quickConnectCode: Font = .system(size: 42, weight: .bold, design: .monospaced)
     static let quickConnectCodeTracking: CGFloat = 6
-    /// Oversized display number used by the ranked Home shelves.
     #if os(tvOS)
     static let topTenRank: Font = .system(size: 190, weight: .black, design: .rounded)
     #else
@@ -396,10 +357,9 @@ enum Motion {
     static let ghostBob: TimeInterval = 2.4
     /// One lowering and climb of a haunted theme's hanging spider.
     static let spiderDrop: TimeInterval = 20
-    /// A ghost's crossing of a haunted page's background.
     static let ghostCrossing: TimeInterval = 16
-    /// How often a snowy page's falling snow is drawn. Snow drifts slowly
-    /// enough that half the display's rate shows no difference.
+    /// Snow drifts slowly enough that half the display's rate shows no
+    /// difference.
     static let snowFramesPerSecond: Float = 30
 }
 
@@ -413,7 +373,6 @@ extension Color {
     nonisolated static let lagoonAqua = Color(red: 0x2E / 255, green: 0xD4 / 255, blue: 0xC7 / 255)
     /// Deep Navy. A wash over black, not a content background.
     nonisolated static let lagoonNavy = Color(red: 0x0B / 255, green: 0x1D / 255, blue: 0x28 / 255)
-    /// Lagoon Teal in the brand package — the mark's upper shore.
     nonisolated static let lagoonShore = Color(red: 0x0D / 255, green: 0x4A / 255, blue: 0x57 / 255)
     /// Ink, for dark-on-light.
     nonisolated static let lagoonInk = Color(red: 0x07 / 255, green: 0x16 / 255, blue: 0x1D / 255)
@@ -422,7 +381,6 @@ extension Color {
 }
 
 extension Color {
-    /// The fill behind artwork that has not loaded or does not exist.
     static let artworkPlaceholder = Color.white.opacity(0.07)
 }
 
@@ -462,14 +420,12 @@ nonisolated enum ContentIcon {
         static let homeRows = "rectangle.grid.1x2.fill"
     }
 
-    /// Jellyfin's collection type for a library, as a glyph.
     static func library(collectionType: String?) -> String {
         collectionType == "tvshows" ? shows : movies
     }
 }
 
 extension View {
-    /// System card style on tvOS (lift, parallax, specular). Plain elsewhere.
     @ViewBuilder
     func cardButtonStyle() -> some View {
         #if os(tvOS)
@@ -483,17 +439,14 @@ extension View {
     func stateGlyph(isOn: Bool) -> some View { opacity(isOn ? 1 : Metrics.offStateGlyphOpacity) }
 }
 
-/// The onboarding screens' background: the theme's `ground` (Deep Navy under
-/// Lagoon). Past onboarding, content sits on the theme's background.
-/// `ThemeStore` picks the theme: the last profile's until another signs in.
+/// The onboarding screens' background. Past onboarding, content sits on the
+/// theme's background.
 struct GroundBackground: View {
     var body: some View {
         Theme.ground.ignoresSafeArea()
     }
 }
 
-/// The Twin Shores lockup: the two-tone symbol beside or above the wordmark.
-///
 /// Composed here because the brand package has no dark-background lockup.
 /// Ratios are measured from `Lagoon_Lockup_Stacked_Color` and
 /// `_Horizontal_Color`. `import-brand-vectors.swift` crops both to their ink,
@@ -523,7 +476,6 @@ struct LagoonLockup: View {
     }
 
     var layout: Layout = .stacked
-    /// Everything else derives from this.
     var symbolHeight: CGFloat = Metrics.lockupSymbolHeight
 
     private var wordmarkHeight: CGFloat { symbolHeight * layout.wordmarkRatio }

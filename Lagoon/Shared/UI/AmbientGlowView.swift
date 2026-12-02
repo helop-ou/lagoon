@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Blurred radial blobs of the artwork's colors behind the hero panel.
 struct AmbientGlowView: View {
     let palette: ArtworkPalette
 

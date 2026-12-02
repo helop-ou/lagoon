@@ -88,8 +88,6 @@ extension EnvironmentValues {
     @Entry var posterCardWidth: CGFloat?
 }
 
-/// Gaps between cards and rows on rails and grids. The wide layout gets a
-/// little more room. tvOS has one.
 struct BrowseSpacing: DynamicProperty {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -199,17 +197,12 @@ struct PosterLayout: DynamicProperty {
     var imageSize: Int { ArtworkSizing.pixels(for: height, displayScale: displayScale) }
 }
 
-/// A paged poster grid: the `LazyVGrid` sized by `PosterLayout`, the
-/// `posterCardWidth` environment injection, and the geometry read that
-/// measures it, shared by every browse screen that pages cards. A screen
-/// keeps its own loading, error and footer chrome around this. It owns only
-/// the grid itself.
+/// Shared by every browse screen that pages cards. A screen keeps its own
+/// loading, error and footer chrome around this.
 struct PosterGridView<Item: Identifiable, Card: View, Trailing: View>: View {
     let items: [Item]
     /// Fires once per appearance when an item nears the end of the loaded
-    /// set, so the caller can request the next page. `nil` when a screen
-    /// pages with another control instead, such as a manual "Load More"
-    /// button.
+    /// set. Nil when a screen pages with another control.
     var onNearEnd: (() -> Void)?
     @ViewBuilder var card: (Item) -> Card
     /// An extra cell after the items, such as an in-grid loading spinner.

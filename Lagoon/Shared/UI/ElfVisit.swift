@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// An elf's visit to a snowy page: down a rope from the top of the page, a
-/// look round and a wave, and back up hand over hand. Where it is depends
-/// only on the time since the visit began, so any moment can be drawn.
+/// Where the elf is depends only on the time since the visit began, so any
+/// moment can be drawn.
 nonisolated enum ElfVisit {
     struct Plan: Equatable {
         /// Seconds to wait before it comes down.
         let wait: TimeInterval
-        /// Which side of the page it comes down.
         let onLeading: Bool
         /// Where across the side's free lane the rope hangs, 0 to 1.
         let lane: Double
@@ -135,7 +133,6 @@ nonisolated enum ElfGeometry {
     static let rightShoulder = CGPoint(x: 10, y: 59)
     static let armLine: Double = 7
 
-    /// The arm that stays on the rope.
     static let holdingArm: Path = {
         var path = Path()
         path.move(to: leftShoulder)
@@ -162,7 +159,6 @@ nonisolated enum ElfGeometry {
 
     static let head = Path(ellipseIn: CGRect(x: -13, y: 31, width: 26, height: 26))
 
-    /// Two pointed ears.
     static let ears: Path = {
         var path = Path()
         for side in [-1.0, 1.0] {
@@ -218,7 +214,6 @@ nonisolated enum ElfGeometry {
     static let bandLine: Double = 6
     static let bobble = Path(ellipseIn: CGRect(x: 20.5, y: 26.5, width: 9.5, height: 9.5))
 
-    /// The tunic, with a pointed hem.
     static let tunic: Path = {
         var path = Path()
         path.move(to: CGPoint(x: -10.5, y: 57))
@@ -261,7 +256,6 @@ nonisolated enum ElfGeometry {
         let hip: CGPoint
         let knee: CGPoint
         let ankle: CGPoint
-        /// The shoe's curled toe.
         let toe: CGPoint
     }
 

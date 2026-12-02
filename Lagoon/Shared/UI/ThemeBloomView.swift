@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Plays when a theme is chosen or another profile arrives in its own: a
-/// bloom of the new accent with the theme's motif drifting through it, under
-/// two seconds. Ignores touches and focus.
-///
+/// Plays when a theme is chosen or another profile arrives in its own.
 /// Reduce Motion keeps only the fade.
 struct ThemeBloomOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,7 +72,6 @@ nonisolated enum BloomMotif: Equatable, Sendable {
         }
     }
 
-    /// Snow comes down.
     var falls: Bool { self == .snowflakes }
 }
 

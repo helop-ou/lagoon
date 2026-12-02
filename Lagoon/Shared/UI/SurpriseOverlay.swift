@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// What every dated surprise plays in: over the pages, out of the way of
-/// touches, focus and VoiceOver. It asks whether the surprise is due once a
-/// profile is on screen with no title playing, and plays it when the theme
-/// store's count for it moves.
+/// Asks whether the surprise is due once a profile is on screen with no title
+/// playing, and plays it when the theme store's count for it moves.
 struct SurpriseOverlay<Still: View, Moving: View>: View {
     /// The theme store's count for this surprise. Each step plays it once.
     let count: Int

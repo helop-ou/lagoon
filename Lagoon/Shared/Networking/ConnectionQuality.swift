@@ -19,7 +19,6 @@ nonisolated enum MaximumQuality: String, CaseIterable, Identifiable, Sendable {
 
     static var current: MaximumQuality { stored(in: .standard) }
 
-    /// Auto when nothing is saved or the saved value is not a known step.
     static func stored(in defaults: UserDefaults) -> MaximumQuality {
         defaults.string(forKey: defaultsKey).flatMap(MaximumQuality.init(rawValue:)) ?? .auto
     }
@@ -37,7 +36,6 @@ nonisolated enum MaximumQuality: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Compact form for a settings row's value column.
     var shortTitle: String {
         String(localized: title)
     }
@@ -81,10 +79,9 @@ nonisolated enum PlaybackQualityLimit {
     static let headroom = 0.7
     /// Below this a transcode is not worth watching. The cap stops here.
     static let minimumBitrate = 1_000_000
-    /// A link that reads this fast gets no cap. The probe's 8 MB download
-    /// cannot read much past it, so 70% of the reading held every 4K remux
-    /// to a transcode on Wi-Fi that played it fine. Stalls still bring the
-    /// offer of a lower quality.
+    /// A link that reads this fast gets no cap: the probe's 8 MB download
+    /// cannot read much past it. Stalls still bring the offer of a lower
+    /// quality.
     static let unboundedLinkBitsPerSecond = 40_000_000
 
     static func maxBitrate(setting: MaximumQuality, connection: ConnectionMeasurement?) -> Int? {
@@ -119,11 +116,9 @@ nonisolated enum PlaybackQualityLimit {
     }
 }
 
-/// How a remote link is measured: Jellyfin's `Playback/BitrateTest`, timed
-/// from the first response byte to the last. A small download first, and a
-/// larger one only when the link is fast enough for the small one to end
-/// before TCP has ramped up: against the public demo server 0.5, 2 and 8 MiB
-/// read 8, 24 and 44 Mbit/s, with half a second to the first byte each.
+/// Jellyfin's `Playback/BitrateTest`, timed from the first response byte to
+/// the last. The larger step runs only on a link fast enough for the small
+/// one to end before TCP has ramped up.
 nonisolated enum ConnectionBitrateProbe {
     struct Step: Equatable, Sendable {
         let bytes: Int

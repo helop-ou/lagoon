@@ -32,8 +32,6 @@ enum SantaArt {
             )
     }
 
-    /// Two of a reindeer's legs: the pair beyond its body, or the pair on
-    /// the viewer's side.
     static func drawLegs(_ legs: [SantaGeometry.Leg], isFar: Bool, isBeyond: Bool, in context: GraphicsContext) {
         let shading = GraphicsContext.Shading.color(legColor(isFar: isFar, isBeyond: isBeyond))
         for index in isBeyond ? [0, 2] : [1, 3] {
@@ -70,7 +68,6 @@ enum SantaArt {
         context.fill(Path(ellipseIn: SantaGeometry.bell), with: .color(ChristmasInk.paleGold))
     }
 
-    /// The lead's nose, glowing red.
     static func drawNose(in context: GraphicsContext) {
         let center = SantaGeometry.nose
         let glow = SantaGeometry.noseGlow
@@ -126,7 +123,6 @@ enum SantaArt {
         )
     }
 
-    /// The bright streak straight behind the sleigh, fading away from it.
     static func drawWake(in context: GraphicsContext) {
         let wake = SantaGeometry.wake
         context.fill(
@@ -142,7 +138,7 @@ enum SantaArt {
 
     static let dustTints = [ChristmasInk.paleGold, ChristmasInk.gold, Color.white]
 
-    /// A mote of radius 1 about the origin: a star in a soft glow, or a dot.
+    /// A mote of radius 1 about the origin.
     static func drawMote(isStar: Bool, tint: Color, opacity: Double, in context: GraphicsContext) {
         guard isStar else {
             context.fill(Path(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2)), with: .color(tint.opacity(opacity)))
@@ -161,9 +157,8 @@ enum SantaArt {
 
     // MARK: - Glow
 
-    /// A soft gold halo behind `art`, then `art` itself over a shadow, as
-    /// the figures are always drawn. `context` is in points, and `unit` is
-    /// points to one of the figures' units.
+    /// `context` is in points, and `unit` is points to one of the figures'
+    /// units.
     static func drawGlowing(_ art: (GraphicsContext) -> Void, in context: GraphicsContext, unit: Double) {
         context.drawLayer { halo in
             halo.addFilter(.blur(radius: 9 * unit))
@@ -198,7 +193,6 @@ enum SantaArt {
         return renderer.cgImage
     }
 
-    /// A reindeer's body, glowing, with the lead's nose when it has one.
     static func bodyPicture(isFar: Bool, isLead: Bool, unit: Double, scale: Double) -> CGImage? {
         picture(of: SantaGeometry.bodyFrame, unit: unit, scale: scale) { context in
             drawGlowing({ drawBody(isFar: isFar, in: inUnits($0, unit: unit)) }, in: context, unit: unit)
@@ -216,7 +210,8 @@ enum SantaArt {
         }
     }
 
-    /// A mote of radius 1 drawn `points` across, for a layer to stretch.
+    /// Drawn at `SantaGeometry.motePictureRadius` points to the unit, for a
+    /// layer to stretch.
     static func motePicture(isStar: Bool, tint: Color, scale: Double) -> CGImage? {
         let reach = isStar ? SantaGeometry.starGlow : 1
         let unit = SantaGeometry.motePictureRadius

@@ -45,8 +45,6 @@ extension JellyfinClient {
         return page.years
     }
 
-    /// One browse query for the library screens and Home's rows. Unset
-    /// filters are left out of the URL.
     func items(
         parentId: String? = nil,
         includeTypes: [MediaItemType] = [],
@@ -117,7 +115,6 @@ extension JellyfinClient {
         return try await get("Users/\(userId)/Items", query: query)
     }
 
-    /// The genre catalogue for the user's video libraries.
     func genres(includeTypes: [MediaItemType] = [.movie, .series]) async throws -> [MediaGenre] {
         let userId = try requireUserId()
         let page: GenresPage = try await get("Genres", query: [
@@ -144,7 +141,6 @@ extension JellyfinClient {
         return try await getData("Users/\(userId)/Items/\(id)")
     }
 
-    /// A person's biography, dates, birthplace and provider ids.
     func person(id: String) async throws -> PersonDetails {
         let userId = try requireUserId()
         return try await get("Users/\(userId)/Items/\(id)")
@@ -164,8 +160,6 @@ extension JellyfinClient {
         return page.items.first { $0.tmdbID == tmdbID }
     }
 
-    /// The movies and series in the library that credit a person, in any
-    /// role, newest first.
     func itemsCrediting(personId: String, limit: Int = 200) async throws -> [MediaItem] {
         try await items(
             includeTypes: [.movie, .series],
@@ -229,7 +223,7 @@ extension JellyfinClient {
         }
     }
 
-    /// Note: unlike every other list endpoint, Latest returns a bare array.
+    /// Unlike every other list endpoint, Latest returns a bare array.
     func latest(parentId: String, limit: Int = 16) async throws -> [MediaItem] {
         let userId = try requireUserId()
         return try await get("Users/\(userId)/Items/Latest", query: [
@@ -262,10 +256,8 @@ extension JellyfinClient {
         return try await parentSeries(of: recent, check: check)
     }
 
-    /// A show library's most recently added series with the watched ones
-    /// kept: its newest episodes, each swapped for its series like
-    /// `latestSeries`. Episodes come a page at a time until enough series
-    /// turn up, since one show's new season can fill a page.
+    /// Keeps watched series, unlike `Items/Latest`. Pages through episodes
+    /// because one show's new season can fill a page.
     func recentlyAddedSeries(parentId: String, limit: Int = 16) async throws -> [MediaItem] {
         let userId = try requireUserId()
         let check = try sessionCheck()
@@ -367,7 +359,7 @@ extension JellyfinClient {
     /// `ChildCount` lets callers drop them (`CollectionShelf.minimumTitles`).
     ///
     /// Keep `EnableUserData=false`: with user data the server walks every
-    /// collection's children, 38.6 s against 0.25 s.
+    /// collection's children.
     func collections(limit: Int = 200) async throws -> [MediaItem] {
         try await items(
             includeTypes: [.boxSet],
@@ -377,10 +369,8 @@ extension JellyfinClient {
         ).items
     }
 
-    /// One collection's titles in the order its owner set: by name, or by
-    /// release date with `SortName` breaking ties for undated titles. Release
-    /// order when the server does not say. Not recursive: membership is
-    /// direct.
+    /// Release order unless the owner chose `SortName`. Not recursive:
+    /// membership is direct.
     func collectionItems(collectionId: String, displayOrder: String?, limit: Int = 200) async throws -> [MediaItem] {
         try await items(
             parentId: collectionId,
@@ -414,8 +404,8 @@ extension JellyfinClient {
         return latest
     }
 
-    /// The viewer's video playlists by name. Audio ones are left out. User
-    /// data off for the same reason as `collections`: a playlist is a folder.
+    /// User data off for the same reason as `collections`: a playlist is a
+    /// folder.
     func playlists(limit: Int = 100) async throws -> [MediaItem] {
         try await items(
             includeTypes: [.playlist],
@@ -452,8 +442,8 @@ extension JellyfinClient {
 
     // MARK: - User data
 
-    /// Marks an item played or unplayed. Marking played is the only way off
-    /// Continue Watching. Jellyfin has no "dismiss".
+    /// Marking played is the only way off Continue Watching. Jellyfin has no
+    /// "dismiss".
     func setPlayed(_ played: Bool, itemId: String) async throws {
         let userId = try requireUserId()
         let path = "Users/\(userId)/PlayedItems/\(itemId)"

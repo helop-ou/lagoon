@@ -1,10 +1,5 @@
 import SwiftUI
 
-/// The Christmas surprise: Santa's sleigh crosses the sky over the pages, the
-/// first time a profile is on screen on Christmas Eve and again on Christmas
-/// Day. It waits for a playing title to close. Ignores touches and focus.
-///
-/// Reduce Motion gets one still moment of the flight.
 struct SantaOverlay: View {
     var body: some View {
         SurpriseOverlay(
@@ -24,8 +19,7 @@ struct SantaOverlay: View {
     }
 }
 
-/// The flight at one moment, drawn once: the page dimmed a little, the dust,
-/// and the team in gold. It is what stands under Reduce Motion, and the
+/// The flight at one moment: what stands under Reduce Motion, and the
 /// picture the moving layers are checked against.
 struct SantaFlightFrame: View {
     let time: TimeInterval

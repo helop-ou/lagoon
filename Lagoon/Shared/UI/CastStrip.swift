@@ -16,9 +16,8 @@ struct CastCredit: Identifiable, Hashable {
     var opensPage: Bool { person != nil || tmdbPerson != nil }
 }
 
-/// Cast and crew: a rail of round cards that open the person's page. On
-/// tvOS, credits that open nothing stay a fixed, unfocusable row that focus
-/// moving past scrolls into view.
+/// On tvOS, credits that open nothing stay a fixed, unfocusable row that
+/// focus moving past scrolls into view.
 struct CastStrip: View {
     @Environment(\.displayScale) private var displayScale
     private let people: [Person]
