@@ -2,12 +2,8 @@ import Foundation
 import LagoonEngine
 import UIKit
 
-/// Gives up on a start that has stopped getting anywhere.
-///
 /// Until the first frame the engine has no stall detection, so a stream that
-/// stops sending keeps the spinner up for as long as the viewer waits. Bytes
-/// read and packets queued count as progress, so a slow start that is still
-/// moving is left alone. Pure so the limits can be pinned.
+/// stops sending keeps the spinner up for as long as the viewer waits.
 nonisolated struct PlaybackStartWatchdog: Equatable, Sendable {
     struct Progress: Equatable, Sendable {
         /// Bytes the cache has served. Zero without one, as for HLS.
@@ -65,8 +61,8 @@ nonisolated struct PlaybackStartWatchdog: Equatable, Sendable {
     }
 }
 
-/// Samples a starting engine every two seconds and reports a stall once. The
-/// controller ends it at the first frame and at every stop.
+/// Reports a stall once. The controller ends it at the first frame and at
+/// every stop.
 @MainActor
 final class PlaybackStartWatch {
     struct Stall: Equatable {

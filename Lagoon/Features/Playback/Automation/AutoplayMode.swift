@@ -1,8 +1,7 @@
 import Foundation
 import LagoonEngine
 
-/// What the player does when an episode runs out. Shaped like `SkipMode` so
-/// the two settings read as a pair.
+/// Shaped like `SkipMode` so the two settings read as a pair.
 nonisolated enum AutoplayMode: String, CaseIterable, Identifiable {
     /// The card counts down, then the next episode starts. Back/Menu means "no".
     case autoDelay
@@ -22,7 +21,6 @@ nonisolated enum AutoplayMode: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Compact form for a settings row's value column.
     var shortTitle: String {
         switch self {
         case .autoDelay: String(localized: "Automatic")

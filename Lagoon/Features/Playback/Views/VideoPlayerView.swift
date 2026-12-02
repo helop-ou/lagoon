@@ -28,9 +28,9 @@ struct VideoPlayerView: View {
     /// PiP. Swipe up opens the options panel.
     @State private var minimizeDrag: CGFloat = 0
     @State private var pinchGuard = PlayerPinchGuard()
-    /// Kept on the device: it suits the screen, not the account. State here
-    /// and stored by hand, not `@AppStorage`: that delivers a change after
-    /// the animation that made it, and the picture jumped to its new size.
+    /// Kept on the device: it suits the screen, not the account. Stored by
+    /// hand, not `@AppStorage`, which delivers a change after the animation
+    /// that made it, so the picture jumps to its new size.
     @State private var pictureScale = PlayerPictureScale.stored()
     #endif
     @State private var openPanelRequest = 0
@@ -437,7 +437,7 @@ struct VideoPlayerView: View {
             ) { [weak engine] in
                 // Weak, like `PlayerEngineRef`: SwiftUI keeps copies of this
                 // closure past an episode handoff, and a strong capture
-                // would pin the outgoing engine. Never capture it strongly.
+                // would pin the outgoing engine.
                 if let engine {
                     SampleBufferVideoSurface(engine: engine) { [weak engine] displayLayer in
                         let identity = String(ObjectIdentifier(displayLayer).hashValue)

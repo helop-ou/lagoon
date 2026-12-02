@@ -212,7 +212,6 @@ final class SubtitleSearchCoordinator {
         }
     }
 
-    /// Changing the language while browsing re-runs the search.
     func selectLanguage(_ language: String?) {
         selectedLanguage = language
         if isBrowsingResults { startSearch() }
@@ -407,10 +406,9 @@ final class SubtitleSearchCoordinator {
                 directFailure = SubtitleDownloadError.classify(error)
             }
 
-            // Jellyfin's save path is a fallback for formats Lagoon cannot parse and
-            // for servers without the direct endpoint. It fetches from the provider
-            // again, so skip it for failures a retry cannot fix (403, expired session)
-            // to save the provider's download quota.
+            // The server-save path covers formats Lagoon cannot parse and servers
+            // without the direct endpoint. It fetches from the provider again, so
+            // any other failure skips it to spare the provider's download quota.
             guard let directFailure,
                   directFailure == .unsupportedFile || directFailure.httpStatus == 404 else {
                 throw directFailure ?? .providerUnavailable
@@ -457,9 +455,8 @@ final class SubtitleSearchCoordinator {
         guard try isStillCurrent(generation: generation, selectionRevision: selectionRevision, engine: engine) else {
             return
         }
-        // The controller maps the selected track through its own stream list to
-        // carry the choice into the next episode. The server has no stream for
-        // this file until the upload lands, so add the candidate's description.
+        // The server has no stream for this file until the upload lands, and the
+        // controller needs one to carry the choice into the next episode.
         attach(ExternalSubtitleTrack(
             url: file.url,
             preloadedData: file.data,

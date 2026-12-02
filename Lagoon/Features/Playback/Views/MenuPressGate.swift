@@ -3,21 +3,17 @@ import LagoonEngine
 import SwiftUI
 import UIKit
 
-/// Hosts the tvOS player behind UIKit input hooks SwiftUI cannot express.
-///
 /// Inside a fullScreenCover, tvOS 26 never delivers Menu to `onExitCommand`:
 /// UIKit dismisses the cover itself, ignoring `interactiveDismissDisabled`.
 /// Intercepting it here makes panel-open vs exit our decision.
 ///
-/// It also keeps a light Siri Remote touch-surface tap apart from Select.
-/// The two must never share a path: a tap reveals the transport, Select
-/// toggles playback.
+/// A light Siri Remote touch-surface tap and Select must never share a path:
+/// a tap reveals the transport, Select toggles playback.
 ///
-/// Select is taken here too, not by the surface's `onTapGesture`. On a Siri
-/// Remote every click also touches the clickpad, and the swipe gesture behind
-/// `onMoveCommand` then beats the tap: a lone click did nothing and only a
-/// double-click got through. The simulator sends no touch, so it
-/// never showed.
+/// Select is taken here, not by the surface's `onTapGesture`. On a Siri Remote
+/// every click also touches the clickpad, and the swipe gesture behind
+/// `onMoveCommand` then beats the tap, so a lone click does nothing. The
+/// simulator sends no touch and never shows it.
 struct MenuPressGate<Content: View>: UIViewControllerRepresentable {
     let onMenu: () -> Void
     let canTakeSelect: () -> Bool

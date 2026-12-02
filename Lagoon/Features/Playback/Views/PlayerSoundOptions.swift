@@ -20,11 +20,10 @@ struct PlayerSoundOptions {
 
 
 #if os(tvOS)
-/// The tvOS buttons above the scrubber: previous, Episodes, Sound, Picture in
-/// Picture and next, each only where it has something to do. Focus comes
-/// here with Up from the surface while the transport is up, and Down sends
-/// it back, so the surface keeps the arrows for scrubbing. Episodes and
-/// Sound are UIKit buttons with system menus (`PlayerRowMenuButton`).
+/// The tvOS buttons above the scrubber. Focus comes here with Up from the
+/// surface while the transport is up, and Down sends it back, so the surface
+/// keeps the arrows for scrubbing. Episodes and Sound are UIKit buttons with
+/// system menus (`PlayerRowMenuButton`).
 ///
 /// Equatable on what it shows, so the transport's own updates leave the
 /// menus alone.
@@ -104,7 +103,7 @@ struct PlayerTVControlRow: View, Equatable {
     }
 
     /// One box for every symbol: the glass circle grows with its label, so
-    /// a wide symbol drew a wider button than a narrow one.
+    /// a wide symbol would draw a wider button than a narrow one.
     private func rowButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)

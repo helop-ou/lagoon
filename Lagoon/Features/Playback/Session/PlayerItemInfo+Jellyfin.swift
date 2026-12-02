@@ -1,10 +1,7 @@
 import Foundation
 import LagoonEngine
 
-/// The player chrome's description of a Jellyfin item and the source it
-/// plays.
 extension PlayerItemInfo {
-    // The facts line, skipping anything the server didn't know.
     init(
         for media: MediaItem,
         source: MediaSource,
@@ -68,7 +65,7 @@ extension PlayerItemInfo {
         )
     }
 
-    // "HEVC (4K DV)" — codec plus resolution class and dynamic range.
+    // "HEVC (4K DV)": codec, resolution class and dynamic range.
     private static func videoToken(for video: MediaStream?) -> String? {
         guard let video, let codec = video.codec else { return nil }
         var qualifiers: [String] = []

@@ -14,11 +14,8 @@ nonisolated struct PlayerItemInfo: Equatable {
     let videoSummary: String?
     /// Artwork for the system's Now Playing panel, if there is any.
     let posterURL: URL?
-    /// Empty when the item has no chapters.
     var chapters: [PlayerChapter] = []
-    /// nil when there are no trickplay tiles.
     var trickplay: TrickplaySource?
-    /// Empty when the server has no segments for the item.
     var segments: [MediaSegment] = []
 
     init(
@@ -48,7 +45,6 @@ nonisolated struct PlayerItemInfo: Equatable {
 nonisolated struct PlayerChapter: Identifiable, Equatable {
     /// Position in the chapter list, which is also its display number.
     let id: Int
-    /// What to call the chapter, if the container named it.
     let name: String?
     /// Where the chapter begins, in seconds.
     let start: Double

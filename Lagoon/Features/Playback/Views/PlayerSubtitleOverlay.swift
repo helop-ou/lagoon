@@ -1,8 +1,6 @@
 import LagoonEngine
 import SwiftUI
 
-/// The cue layer.
-///
 /// The subtitle properties change at tick rate and Observation tracks reads
 /// per body. Read them here and nowhere above, or every cue change
 /// re-evaluates the whole player.
@@ -35,7 +33,6 @@ struct PlayerSubtitleOverlay: View {
                 if !textCues.isEmpty,
                    textCues.allSatisfy({ $0.usesDefaultPlacement && $0.usesDefaultStyle }),
                    let text = engine.currentSubtitleText {
-                    // Plain SRT, WebVTT and unstyled dialogue.
                     VStack {
                         Spacer()
                         PlayerSubtitleText(text: text, style: style)
@@ -84,7 +81,6 @@ struct PlayerSubtitleOverlay: View {
         }
     }
 
-    /// The first cue keeps `player.subtitle.text`. The rest are suffixed.
     static func subtitleIdentifier(_ index: Int) -> String {
         index == 0 ? "player.subtitle.text" : "player.subtitle.text.\(index)"
     }
@@ -106,8 +102,8 @@ struct PlayerSubtitleOverlay: View {
     }
 }
 
-/// Places one authored cue in the video rect. `Layout` can anchor anywhere,
-/// which is what separates ASS `\an1` from `\an3` at the same `\pos`.
+/// `Layout` can anchor anywhere, which is what separates ASS `\an1` from
+/// `\an3` at the same `\pos`.
 private struct PositionedSubtitleLayout: Layout {
     let position: SubtitleTextPosition?
     let alignment: SubtitleTextAlignment

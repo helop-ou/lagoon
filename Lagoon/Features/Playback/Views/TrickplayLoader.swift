@@ -4,8 +4,6 @@ import ImageIO
 import LagoonEngine
 import Observation
 
-/// Feeds preview frames to the scrub chip.
-///
 /// Jellyfin trickplay sheets are typically 10×10 grids of 320×180 tiles, one
 /// per 10 s, so one sheet covers ~16 minutes and a frame is a crop.
 ///
@@ -27,8 +25,7 @@ final class TrickplayLoader {
     private var authorization: MediaRequestAuthorization? { source.authorization }
     /// Decoded sheets, most-recently-used first.
     private var sheets: [(index: Int, image: CGImage)] = []
-    /// Compressed sheets, capped at 32 MiB, so a revisit re-decodes
-    /// without downloading.
+    /// Compressed sheets, so a revisit re-decodes without downloading.
     private var sheetData: [Int: Data] = [:]
     private var sheetDataOrder: [Int] = []
     private var loading: Set<Int> = []

@@ -15,7 +15,6 @@ nonisolated struct PlayerItem: Identifiable {
 }
 
 nonisolated extension PlayerItem {
-    /// Plays a list from its current entry.
     init(list: PlayQueueList, startFromBeginning: Bool = false) {
         self.init(media: list.current.media, startFromBeginning: startFromBeginning, queue: .list(list))
     }

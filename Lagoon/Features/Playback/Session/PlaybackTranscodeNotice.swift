@@ -78,8 +78,6 @@ nonisolated enum PlaybackTranscodeNotice: Equatable, Sendable {
             || ["SecondaryAudioNotSupported", "UnknownAudioStreamInfo"].contains(reason)
     }
 
-    /// The notice for an attempt on `source`, reading its reasons from the
-    /// transcoding URL.
     static func notice(
         for source: MediaSource,
         method: PlayMethod,

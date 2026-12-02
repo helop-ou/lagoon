@@ -2,12 +2,8 @@
 import LagoonEngine
 import SwiftUI
 
-/// The iOS centre cluster: play/pause with a ±10 s skip either side, and the
-/// previous and next titles outside those when a queue has them.
-///
-/// Holds the engine weakly via `@PlayerEngineRef`, never strongly, so a stale
-/// copy after a handoff cannot leak the drained engine. Reading `isPaused`
-/// here is fine. Tick-rate state such as `timePosition` is not.
+/// Reading `isPaused` here is fine. Tick-rate state such as `timePosition` is
+/// not.
 struct PlayerTouchTransportCluster: View {
     @PlayerEngineRef var engine: any PlayerEngine
     /// `true` for the forward button, `false` for back.

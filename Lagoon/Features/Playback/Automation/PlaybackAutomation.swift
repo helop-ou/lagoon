@@ -2,14 +2,11 @@ import Foundation
 import LagoonEngine
 import Observation
 
-/// The player's two timed decisions, skipping an intro, recap or credits
-/// and rolling into the next episode, driven by the engine's clock rather
-/// than a view body so they keep working with the phone locked or in Picture
-/// in Picture.
+/// Skips and autoplay run on the engine's clock rather than a view body, so
+/// they keep working with the phone locked or in Picture in Picture.
 ///
 /// The overlays only draw this, so the pill and Select cannot disagree.
-/// `SkipSegmentPolicy` and `NextUpPolicy` decide where. This decides when,
-/// and remembers what the viewer already answered.
+/// `SkipSegmentPolicy` and `NextUpPolicy` decide where. This decides when.
 @Observable
 @MainActor
 final class PlaybackAutomation {
@@ -35,7 +32,6 @@ final class PlaybackAutomation {
             if oldValue != isBuffering, !isBuffering { commitDeferredSkip() }
         }
     }
-    /// A skip that came due while buffering, owed once the picture moves.
     private var deferredSkip: MediaSegment?
 
     /// What Back on the Up Next card said. Outlives the card, so the end of

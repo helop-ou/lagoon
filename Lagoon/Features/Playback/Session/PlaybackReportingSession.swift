@@ -13,7 +13,6 @@ final class PlaybackReportingSession {
         let isPaused: Bool
     }
 
-    /// The wait between progress reports.
     typealias ProgressSleep = @MainActor (Duration) async throws -> Void
     static let progressInterval: Duration = .seconds(10)
 
@@ -113,8 +112,6 @@ final class PlaybackReportingSession {
         progressTask = nil
     }
 
-    /// Within the last 2% of a known runtime counts as played through. Unknown
-    /// runtime never does.
     nonisolated static func isPlayedThrough(positionTicks: Int64, runtimeTicks: Int64?) -> Bool {
         guard let runtimeTicks, runtimeTicks > 0 else { return false }
         return Double(positionTicks) >= Double(runtimeTicks) * 0.98
@@ -159,8 +156,6 @@ final class PlaybackReportingSession {
                 reportLog.notice("stopped at \(seconds, format: .fixed(precision: 1)) s reported")
             } catch {
                 reportLog.error("stopped report failed: \(error.localizedDescription, privacy: .public)")
-                // The server never heard this stop, so keep the last position to report on
-                // reconnect.
                 #if os(iOS)
                 DownloadStore.shared.enqueuePendingReport(PendingPlaybackReport(
                     itemID: itemID,
