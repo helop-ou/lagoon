@@ -166,7 +166,7 @@ struct PlaybackLanguagePreferenceTests {
     }
 
     @Test func smartPicksAnUnflaggedSignsTrackForEnglishAudioAndDialogueForJapanese() {
-        // The signs track is Jellyfin's default, which once made it the
+        // The signs track is Jellyfin's default, which must not make it the
         // full-dialogue choice too.
         let streams = [
             candidate("eng", default: true, title: "Signs & Songs"),

@@ -2,8 +2,6 @@ import SwiftUI
 import Testing
 @testable import Lagoon
 
-/// Each theme's bloom halfway through, over its own background: the motif,
-/// its colour and which way it drifts.
 @Suite("Theme bloom snapshots", .serialized)
 @MainActor
 struct ThemeBloomSnapshotTests {

@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// Offline downloads: which resume position wins at start, and whether a
-/// stopped position counts as played through.
 @Suite("Download playback resume")
 struct DownloadResumeStartSecondsTests {
     @Test func fallbackOverrideOutranksEverything() {

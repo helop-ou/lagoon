@@ -17,9 +17,8 @@ struct SubtitleWorkflowTests {
         #expect(JellyfinSubtitleLanguageCode.threeLetter(for: "cs-CZ") == "ces")
     }
 
-    /// The only key a casing strategy could mangle: consecutive capitals.
     /// The default caption style names the system font ".SFUI-…", which does
-    /// not open by name: full-screen subtitles were drawn in Times.
+    /// not open by name and falls back to Times.
     @Test func theSystemCaptionFontStaysTheSystemFont() throws {
         let system = try #require(CTFontCreateUIFontForLanguage(.system, 30, nil))
         let font = SubtitlePreferencesStore.uiFont(system)
@@ -528,12 +527,9 @@ private nonisolated struct RecordedSubtitleRequest: Sendable {
     let body: String?
 }
 
-/// Fixture state for the subtitle-download flow tests: a fake Jellyfin
-/// transport where PlaybackInfo stays stale, so the coordinator must fetch
-/// and parse the provider's bytes before activating the track. The body is
-/// read once at request time (URLRequest's body stream can only be drained
-/// once), so it is captured into the recorded request rather than re-read
-/// later from the stub's own request log.
+/// A fake Jellyfin where PlaybackInfo stays stale, so the coordinator must
+/// fetch and parse the provider's bytes before activating the track. Bodies
+/// are captured at request time: URLRequest's body stream drains once.
 private nonisolated enum SubtitleDownloadFixture {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var recordedRequests: [RecordedSubtitleRequest] = []

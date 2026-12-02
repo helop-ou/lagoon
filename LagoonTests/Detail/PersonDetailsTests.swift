@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// The person page: what a person's item decodes to, how their dates and
-/// birthplace read, and the query for what the library credits them in.
 @Suite("Person details", .serialized)
 struct PersonDetailsTests {
     private let english = Locale(identifier: "en_US")

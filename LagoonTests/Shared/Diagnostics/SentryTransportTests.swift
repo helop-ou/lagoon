@@ -3,9 +3,6 @@ import os
 import Testing
 @testable import Lagoon
 
-/// Fixture state for `SentryTransportTests`. The DSN host is fixed, and
-/// `responder` is reassigned mid-test to script a sequence of responses.
-/// The body is always the same placeholder envelope acknowledgement.
 private nonisolated enum SentryFixture {
     private nonisolated struct State: Sendable {
         var responder: @Sendable (URLRequest) -> (status: Int, headers: [String: String]) = { _ in (200, [:]) }

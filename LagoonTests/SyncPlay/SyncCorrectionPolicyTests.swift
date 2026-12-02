@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// When to correct drift, how, and when a server instant arrives locally.
 @Suite("SyncPlay correction")
 struct SyncCorrectionPolicyTests {
     @Test func aDifferenceNobodyCanSeeIsLeftAlone() {

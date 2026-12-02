@@ -29,7 +29,7 @@ struct PlaybackQualityLimitTests {
         #expect(ceiling(35_000_000) == nil)
     }
 
-    /// A 3.1 Mbit/s 1080p episode under a 3.5 Mbit/s cap was re-encoded to
+    /// A 1080p episode already under the cap would otherwise be re-encoded to
     /// 720p, at more bits than the original. The ceiling bounds only what the
     /// server encodes, never which files direct-play.
     @Test func aCapNeverBoundsWhatDirectPlays() throws {
@@ -77,9 +77,8 @@ struct PlaybackQualityLimitTests {
         #expect(width(.negotiated) == uncapped)
     }
 
-    /// A 73.5 Mbit/s Dolby Vision remux transcoded on fast Wi-Fi to a
-    /// remote server: the probe read what it could and 70% of that was not
-    /// enough.
+    /// The probe reads only what it can, so on a fast link 70% of its reading
+    /// can fall short of a high-bitrate remux.
     @Test func autoLeavesAFastLinkUncapped() {
         let fast = PlaybackQualityLimit.unboundedLinkBitsPerSecond
         #expect(PlaybackQualityLimit.maxBitrate(setting: .auto, connection: .remote(bitsPerSecond: fast)) == nil)
@@ -89,7 +88,7 @@ struct PlaybackQualityLimitTests {
 
     @Test func autoLeavesAServerOnThisNetworkAtFullQuality() {
         #expect(PlaybackQualityLimit.maxBitrate(setting: .auto, connection: .inNetwork) == nil)
-        // An unanswered probe keeps today's ceiling rather than guessing.
+        // An unanswered probe leaves the ceiling alone rather than guessing.
         #expect(PlaybackQualityLimit.maxBitrate(setting: .auto, connection: nil) == nil)
         let untouched = DeviceProfile.cappedToBitrate(DeviceProfile.everything, nil)
         #expect(untouched.maxStreamingBitrate == DeviceProfile.everything.maxStreamingBitrate)
@@ -164,8 +163,6 @@ struct PlaybackQualityLimitTests {
         #expect(first.continueAbove > PlaybackQualityLimit.minimumBitrate)
     }
 
-    /// A stub server: `System/Endpoint` answers `inNetwork`, BitrateTest
-    /// serves the bytes asked for, PlaybackInfo answers with no sources.
     private static func stubServer(host: String, inNetwork: Bool) {
         StubURLProtocol.register(host: host) { request in
             let path = request.url?.path ?? ""
@@ -252,8 +249,8 @@ struct PlaybackQualityLimitTests {
         #expect(try Self.sentMaxStreamingBitrate(host: host) == DeviceProfile.lagoon.maxStreamingBitrate)
     }
 
-    /// A 4 Mbit/s reading taken far from the router held a whole evening
-    /// of 22-minute episodes to a transcode. The next one asks again.
+    /// A low reading taken far from the router would hold every later episode
+    /// to a transcode, so the next one asks again.
     @Test @MainActor func aLowReadingIsMeasuredAgainSooner() async {
         let cache = ConnectionMeasurementCache()
         var readings = [4_000_000, 90_000_000]
@@ -292,7 +289,6 @@ struct PlaybackQualityLimitTests {
         // Another Wi-Fi network: measure again.
         _ = await cache.measurement(for: "https://jf.example", now: 601, pathGeneration: 2, measure: measure)
         #expect(probes == 2)
-        // Half an hour on.
         _ = await cache.measurement(for: "https://jf.example", now: 601 + ConnectionBitrateProbe.lifetime, pathGeneration: 2, measure: measure)
         #expect(probes == 3)
         // Another server is its own measurement.

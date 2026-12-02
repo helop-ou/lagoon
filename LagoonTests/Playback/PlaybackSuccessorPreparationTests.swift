@@ -225,7 +225,6 @@ struct PlaybackSuccessorPreparationTests {
 
     // MARK: - What the server answers
 
-    /// Negotiates against a stub server answering PlaybackInfo with `sources`.
     private func negotiate(
         host: String,
         sources: String,

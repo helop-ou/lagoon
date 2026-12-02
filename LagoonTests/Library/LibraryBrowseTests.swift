@@ -20,7 +20,6 @@ struct LibraryBrowseTests {
         #expect(LibrarySelection.restore(accountID: "server|alice", defaults: defaults) == LibrarySelection())
     }
 
-    /// A build that adds a filter reads selections saved without it.
     @Test func aSelectionSavedBeforeAFilterExistedKeepsTheRest() {
         let name = "LibrarySelectionTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!

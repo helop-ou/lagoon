@@ -29,7 +29,6 @@ struct HomeRowPreferenceTests {
 
     // MARK: The default order
 
-    /// The six rows, in their default order.
     @Test func theDefaultOrderOpensWithWatchingThenWhatEachLibraryGained() {
         let opening = Array(order(HomeSectionPreferenceValues()).prefix(6))
 
@@ -54,7 +53,6 @@ struct HomeRowPreferenceTests {
         #expect(Array(ids.suffix(2)) == ["MyList", "Recommendations"])
     }
 
-    /// The point of the unified list: a plugin row can sit anywhere.
     @Test func anArrangementCanPutAPluginRowBetweenTwoNativeRows() {
         var layout = HomeSectionPreferenceResolver.defaultLayout
         layout.insert(HomeSectionPreferenceRow(id: "MyList", isEnabled: true), at: 1)
@@ -259,7 +257,6 @@ struct HomeRowPreferenceTests {
         #expect(values.layout.map(\.id) == HomeSectionPreferenceResolver.defaultLayout.map(\.id))
     }
 
-    /// The old single Recently Added toggle carries to all three rows.
     @Test func theSingleLegacyRecentlyAddedToggleHidesEveryRowItBecame() throws {
         let values = try decoded(
             #"{"nativeRows":[{"id":"lagoon.recentlyAdded","isEnabled":false}]}"#
@@ -449,9 +446,7 @@ struct HomeRowPreferenceTests {
         #expect(store.choices.count == HomeSectionPreferenceResolver.nativeChoices.count)
     }
 
-    /// The server's sections join a saved arrangement as soon as Settings
-    /// loads them, and the result is saved. Rows Lagoon draws natively are
-    /// never offered twice.
+    /// Rows Lagoon draws natively are never offered twice.
     @Test @MainActor func aLoadedCatalogueJoinsTheArrangementAndIsSaved() async throws {
         let suiteName = "HomeRowPreferenceTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

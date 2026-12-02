@@ -68,8 +68,6 @@ struct PlaybackTrackPlanTests {
         )
     }
 
-    /// Three audio tracks at stream indexes 1-3: English, Japanese, a
-    /// commentary.
     private func threeAudio() throws -> [MediaStream] {
         [
             try stream("Audio", index: 1, language: "eng", title: "Main"),
@@ -395,7 +393,6 @@ struct PlaybackTrackPlanTests {
         #expect(!plan(settings: always(), bench: "en").wantsClosedCaptions)
     }
 
-    /// What the settings picked is no override, but turning it off is.
     @Test func captionsTheSettingsPickedAreNotRememberedAndTurningThemOffIs() throws {
         let plan = plan(settings: always())
         #expect(plan.closedCaptionsAreAutomatic)

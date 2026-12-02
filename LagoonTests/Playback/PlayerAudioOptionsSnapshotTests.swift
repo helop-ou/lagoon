@@ -4,7 +4,6 @@ import Testing
 import UIKit
 @testable import Lagoon
 
-/// The player panel's audio tab: the tracks and the options beside them.
 @Suite("Player audio options snapshots", .serialized)
 @MainActor
 struct PlayerAudioOptionsSnapshotTests {

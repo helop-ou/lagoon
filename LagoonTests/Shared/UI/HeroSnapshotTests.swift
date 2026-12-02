@@ -11,7 +11,7 @@ struct HeroSnapshotTests {
     private static let backdropURL = URL(string: "https://jellyfin.snapshot.test/Items/hero/Images/Backdrop")!
     private static let logoURL = URL(string: "https://jellyfin.snapshot.test/Items/hero/Images/Logo")!
 
-    /// A wide wordmark, the shape that grew too large on phones.
+    /// A wide wordmark, the shape that would grow too large on phones.
     private static let wideLogo: UIImage = {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

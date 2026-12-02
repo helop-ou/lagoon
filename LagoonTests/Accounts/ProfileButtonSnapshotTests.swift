@@ -4,9 +4,7 @@ import Testing
 import UIKit
 @testable import Lagoon
 
-/// The top-left profile button with the time inside its glass, focused and
-/// not. Focus needs a key window and a focused tab bar to come from, as in
-/// the app.
+/// Focus needs a key window and a focused tab bar to come from, as in the app.
 @Suite("Profile button snapshots", .serialized)
 @MainActor
 struct ProfileButtonSnapshotTests {

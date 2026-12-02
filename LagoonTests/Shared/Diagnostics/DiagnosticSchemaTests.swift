@@ -177,7 +177,6 @@ struct IncidentSuppressorTests {
         #expect(suppressor.decide(fingerprint: key, now: 1) == .report(occurrences: 1))
         #expect(suppressor.decide(fingerprint: key, now: 2) == .suppress)
         #expect(suppressor.decide(fingerprint: key, now: 3) == .suppress)
-        // A different fingerprint is unaffected.
         #expect(suppressor.decide(fingerprint: ["api.requestFailed"], now: 3) == .report(occurrences: 1))
         // Once the hour passes, the next report carries the folded count.
         #expect(suppressor.decide(fingerprint: key, now: 61) == .report(occurrences: 3))

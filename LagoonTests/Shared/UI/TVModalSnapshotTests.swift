@@ -3,9 +3,8 @@ import SwiftUI
 import Testing
 @testable import Lagoon
 
-/// Every tvOS modal panel. A sheet toolbar once squeezed Cancel into "C…el",
-/// so tvOS modals keep their actions in the panel. The window is never key,
-/// so focus is not drawn here.
+/// A sheet toolbar squeezes Cancel into "C…el", so tvOS modals keep their
+/// actions in the panel. The window is never key, so focus is not drawn here.
 @Suite("tvOS modal snapshots", .serialized)
 @MainActor
 struct TVModalSnapshotTests {

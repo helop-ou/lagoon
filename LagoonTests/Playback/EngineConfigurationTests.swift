@@ -3,7 +3,6 @@ import Testing
 import LagoonEngine
 @testable import Lagoon
 
-/// The app's side of the engine's two configuration seams.
 @Suite("Engine configuration")
 struct EngineConfigurationTests {
     @Test func everyKnobComesFromTheKeyThatUsedToBeReadInsideTheEngine() {

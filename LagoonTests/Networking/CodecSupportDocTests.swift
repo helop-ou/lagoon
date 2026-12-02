@@ -38,8 +38,6 @@ struct CodecSupportDocTests {
     }
 }
 
-/// Turns the capability profile into the Markdown published as
-/// `docs/codec-support.md`.
 enum CodecSupportDocument {
     static func render(_ profile: DeviceProfile.Profile) -> String {
         var out = header()

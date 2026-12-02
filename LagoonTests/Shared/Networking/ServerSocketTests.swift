@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// The pure parts of Jellyfin's WebSocket: envelope, reconnect schedule, URL.
 @Suite("Server socket")
 struct ServerSocketTests {
     // MARK: - Envelope

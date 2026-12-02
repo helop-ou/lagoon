@@ -83,8 +83,8 @@ struct WideLayoutSnapshotTests {
         )
     }
 
-    /// A film has seven controls. A column of them is what an iPad drew
-    /// when the row had to fit the text column.
+    /// A film has seven controls, which stack into a column if the row has
+    /// to fit the text column.
     @Test func anIPadKeepsAFilmsActionsInOneRow() async throws {
         try await Snapshot.verify(
             try await filmPage(),
@@ -200,7 +200,6 @@ struct WideLayoutSnapshotTests {
             }
     }
 
-    /// A server that serves SyncPlay to a viewer who may join groups.
     private func joinableSyncPlay() async throws -> SyncPlayStore {
         let host = "syncplay.snapshot.test"
         StubURLProtocol.register(host: host) { request in
@@ -216,8 +215,6 @@ struct WideLayoutSnapshotTests {
         return store
     }
 
-    /// The wide film page with everything a started film shows: watched,
-    /// favourite, trailer, download and Watch Together.
     private func filmPage() async throws -> some View {
         let syncPlay = try await joinableSyncPlay()
         let item = try JellyfinClient.decoder.decode(MediaItem.self, from: Data(#"{"Id":"arrival","Name":"Arrival","Type":"Movie"}"#.utf8))

@@ -136,7 +136,6 @@ struct AppThemeTests {
         #expect(ThemeStore.storedTheme(for: "a", in: defaults) == .winter)
     }
 
-    /// Posters keep their own colours under the brand and Baby Pink.
     @Test func artworkGlowsAreLeftAloneByTheBrandAndPink() {
         let artwork = ArtworkPalette(colors: [.red, .green, .blue])
         #expect(AppTheme.lagoon.palette.glow(for: artwork) == artwork)
@@ -200,19 +199,16 @@ struct AppThemeTests {
         func pose(_ time: Double) -> Snowfall.Pose {
             Snowfall.pose(of: flake, at: time, in: page, dot: 1...3, crystal: 4...8)
         }
-        // Wholly above the page as it starts, and wholly below as it ends.
         let entering = pose(0)
         #expect(entering.center.y + entering.radius <= 0)
         let leaving = pose(seconds * 0.9999)
         #expect(leaving.center.y - leaving.radius > page.height - 1)
-        // Down all the way, never up.
         var last = entering.center.y
         for step in 1..<100 {
             let y = pose(seconds * Double(step) / 100).center.y
             #expect(y > last, "step \(step)")
             last = y
         }
-        // Then from the top again.
         #expect(abs(pose(seconds * 1.25).center.y - pose(seconds * 0.25).center.y) < 0.001)
         // It sways about its lane without leaving it far behind.
         for step in 0..<100 {
@@ -264,7 +260,6 @@ struct AppThemeTests {
         #expect(Snowfall.seconds(of: far) == Snowfall.fall.upperBound)
         #expect(Snowfall.progress(of: near, at: 0) == 0.25)
         #expect(abs(Snowfall.progress(of: near, at: Snowfall.fall.lowerBound / 2) - 0.75) < 0.0001)
-        // Once round, it is where it started.
         #expect(abs(Snowfall.progress(of: near, at: Snowfall.fall.lowerBound) - 0.25) < 0.0001)
         let pose = Snowfall.pose(of: near, at: 0, in: CGSize(width: 400, height: 800), dot: 1...3, crystal: 4...8)
         #expect(abs(pose.center.y - (-8 + 0.25 * 816)) < 0.0001)
@@ -285,18 +280,15 @@ struct AppThemeTests {
             #expect(fall.duration == Snowfall.seconds(of: flake))
             #expect(fall.repeatCount == .infinity)
             #expect(abs(fall.timeOffset / fall.duration - Snowfall.progress(of: flake, at: 100)) < 0.0001)
-            // From wholly above the page to wholly below it.
             let from = try #require(fall.fromValue as? Double)
             let to = try #require(fall.toValue as? Double)
             #expect(from < 0 && to > 800)
             #expect(layer.animation(forKey: SnowfallLayerView.swayKey) != nil)
-            // Drawn thirty times a second, whatever the display's rate.
             for key in [SnowfallLayerView.fallKey, SnowfallLayerView.swayKey, SnowfallLayerView.spinKey] {
                 guard let animation = layer.animation(forKey: key) else { continue }
                 #expect(animation.preferredFrameRateRange.maximum == Motion.snowFramesPerSecond)
                 #expect(animation.preferredFrameRateRange.preferred == Motion.snowFramesPerSecond)
             }
-            // Only a crystal turns.
             #expect((layer.animation(forKey: SnowfallLayerView.spinKey) != nil) == (layer is CAShapeLayer))
         }
         // Building again replaces the layers. It does not pile them up.
@@ -310,7 +302,6 @@ struct AppThemeTests {
         let frost = FrostGeometry.frost(size: 100, seed: 3)
         #expect(frost == FrostGeometry.frost(size: 100, seed: 3))
         #expect(frost != FrostGeometry.frost(size: 100, seed: 11))
-        // The biggest crystal sits in the corner.
         let corner = try #require(frost.crystals.first)
         #expect(corner.radius == 62)
         #expect(hypot(corner.center.x, corner.center.y) < 10)
@@ -323,13 +314,11 @@ struct AppThemeTests {
         #expect(side.allSatisfy { abs($0.center.x) <= $0.radius * 0.25 })
         #expect(zip(top, top.dropFirst()).allSatisfy { $0.center.x < $1.center.x && $0.radius > $1.radius })
         #expect(zip(side, side.dropFirst()).allSatisfy { $0.center.y < $1.center.y && $0.radius > $1.radius })
-        // Specks stay inside the frost, most of them near the corner.
         #expect(frost.specks.count == FrostGeometry.speckCount)
         let distances = frost.specks.map { hypot($0.center.x, $0.center.y) }
         #expect(distances.allSatisfy { $0 <= 100 * FrostGeometry.reach })
         #expect(distances.filter { $0 < 60 }.count > distances.filter { $0 >= 60 }.count)
         #expect(frost.specks.allSatisfy { $0.center.x >= 0 && $0.center.y >= 0 })
-        // Full strength in the corner, none where the frost ends.
         #expect(FrostGeometry.strength(at: .zero, size: 100) == 1)
         #expect(abs(FrostGeometry.strength(at: CGPoint(x: 60, y: 0), size: 100) - 0.5) < 0.0001)
         #expect(FrostGeometry.strength(at: CGPoint(x: 0, y: 120), size: 100) == 0)
@@ -341,7 +330,6 @@ struct AppThemeTests {
         let hairline = StrokeStyle(lineWidth: 1)
         let frost = SnowflakeGeometry.frostPath(radius: radius).strokedPath(hairline)
         let flake = SnowflakeGeometry.path(radius: radius).strokedPath(hairline)
-        // Both reach the radius on six arms.
         #expect(abs(SnowflakeGeometry.frostPath(radius: radius).boundingRect.height - 2 * radius) < 0.01)
         // The middle of one side of the hexagon at its heart.
         let heart = CGPoint(x: 2.42, y: -4.2)
@@ -365,7 +353,6 @@ struct AppThemeTests {
         #expect(bounds.contains(left.onSteepRadial(0.3)))
         #expect(bounds.contains(left.onSteepRadial(1)))
         #expect(left.steep.y > left.hub.y)
-        // Same seed, same web. Another seed, another web.
         #expect(CobwebGeometry.web(size: 100, seed: 3).spiral.description == left.spiral.description)
         #expect(CobwebGeometry.web(size: 100, seed: 11).spiral.description != left.spiral.description)
     }
@@ -583,7 +570,6 @@ struct AppThemeTests {
         store.setFollowsSeasons(true)
         #expect(store.theme == .winter)
         #expect(store.bloomCount == 2)
-        // Asking for what is already so does nothing.
         store.setFollowsSeasons(true)
         #expect(store.bloomCount == 2)
 

@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// The store's socket boundary: which commands it takes, where a rejoin
-/// puts the viewer, and what leaving the group clears.
 @Suite("SyncPlay store", .serialized)
 @MainActor
 struct SyncPlayStoreTests {

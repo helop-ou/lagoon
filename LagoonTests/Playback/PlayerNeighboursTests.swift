@@ -83,7 +83,6 @@ struct PlayerNeighboursTests {
         #expect(Self.seasonRequests() == 1)
     }
 
-    /// A hand-off forgets the outgoing title's predecessor and keeps the list.
     @Test func aHandOffKeepsTheListAndForgetsTheTitleBefore() throws {
         let client = Self.serveSeason()
         defer { StubURLProtocol.unregister(host: Self.host) }

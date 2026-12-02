@@ -19,7 +19,7 @@ struct PlayQueueTests {
 
     @Test func aSeriesQueueAsksTheServerAfterAnEpisodeOnly() throws {
         #expect(PlayQueue.series.successor(after: try item("e1", type: "Episode")) == .nextEpisode)
-        // A lone movie plays on its own, as it always has.
+        // A lone movie plays on its own.
         #expect(PlayQueue.series.successor(after: try item("m1")) == .none)
     }
 
@@ -38,7 +38,6 @@ struct PlayQueueTests {
         #expect(second.successor(after: try item("e1", type: "Episode")) == .entry(try item("m2")))
         let last = second.advanced()
         #expect(last.successor(after: try item("m2")) == .none)
-        // Advancing past the end goes nowhere.
         #expect(last.advanced() == last)
     }
 

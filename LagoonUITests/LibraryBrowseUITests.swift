@@ -255,9 +255,8 @@ final class LibraryBrowseUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.5)
     }
 
-    /// Chooses the first decade the menu offers and returns its title. Every
-    /// server with dated titles has one, so an empty menu is a failure and
-    /// never a skip: a skip once hid a menu the server had stopped filling.
+    /// Every server with dated titles offers a decade, so an empty menu fails
+    /// rather than skips: a skip would hide a menu the server stopped filling.
     private func chooseOfferedDecade(_ app: XCUIApplication, otherThan excluded: String? = nil) -> String {
         remote.press(.select)
         let parent = menuCell(app, title: "Decade")

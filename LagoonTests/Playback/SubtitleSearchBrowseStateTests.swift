@@ -4,7 +4,6 @@ import LagoonEngine
 @testable import Lagoon
 
 /// The Subtitles tab is either choosing a track or browsing search results.
-/// These pin the coordinator's side of that state.
 @Suite("Subtitle search browse state", .serialized)
 struct SubtitleSearchBrowseStateTests {
     @Test @MainActor func searchingOpensTheResultsBrowser() async throws {

@@ -58,7 +58,6 @@ struct JellyfinClientRequestTests {
 
     // MARK: - Authorization
 
-    /// docs/jellyfin-api.md, "Auth".
     @Test func aSignedInRequestCarriesTheDocumentedAuthorization() async throws {
         let client = makeClient()
         _ = try await client.getData("Sessions/Capabilities")

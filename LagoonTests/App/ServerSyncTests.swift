@@ -114,9 +114,8 @@ struct ServerSyncTests {
     }
 }
 
-/// Fixture state for `ServerSyncTests`. Tests mutate `revision`/`isFailing`
-/// after `makeClient()` already built the client, so the registered
-/// `StubURLProtocol` handler reads this live rather than a fixed capture.
+/// Tests change `revision` and `isFailing` after `makeClient()` built the
+/// client, so the stub handler reads this live rather than a fixed capture.
 private nonisolated enum ServerSyncFixture {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var revision = 1

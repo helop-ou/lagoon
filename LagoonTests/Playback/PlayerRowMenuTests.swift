@@ -5,7 +5,6 @@ import Testing
 
 import UIKit
 
-/// The system menus behind the player's Episodes and Sound buttons.
 @Suite("Player row menus")
 @MainActor
 struct PlayerRowMenuTests {

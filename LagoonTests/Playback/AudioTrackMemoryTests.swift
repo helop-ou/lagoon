@@ -73,7 +73,6 @@ struct AudioTrackMemoryTests {
         #expect(AudioTrackMemoryPolicy.ordinal(for: remembered, in: tagged) == nil)
     }
 
-    /// A description that names one track wins over the stored position.
     @Test func anUnambiguousDescriptionOutranksTheRememberedPosition() {
         let layout = [
             stream(language: "rus", title: "Russian"),
@@ -112,7 +111,6 @@ struct AudioTrackMemoryTests {
         #expect(AudioTrackMemoryPolicy.ordinal(for: remembered, in: layout) == 2)
     }
 
-    /// A changed layout with an ambiguous description gets the right language.
     @Test func anAmbiguousDescriptionFallsBackToTheRightLanguage() {
         let remembered = choice(
             language: "eng",

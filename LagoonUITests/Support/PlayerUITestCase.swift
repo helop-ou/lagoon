@@ -1,6 +1,5 @@
 import XCTest
 
-/// Shared launch and probe support for the touch and Siri Remote journeys.
 class PlayerUITestCase: XCTestCase {
     private var playbackHUDEnabled: Bool {
         #if os(tvOS)
@@ -123,13 +122,8 @@ class PlayerUITestCase: XCTestCase {
     }
 }
 
-/// Which accessibility probe `waitForState` polls.
 enum RegressionProbe {
-    /// The playback probe. A missing element still counts as an (empty)
-    /// state to evaluate.
     case player
-    /// The app lifecycle probe. Unlike `.player`, a missing element is
-    /// skipped rather than evaluated as empty.
     case lifecycle
 
     var identifier: String {

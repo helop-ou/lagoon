@@ -88,7 +88,6 @@ struct TimedLayerViewTests {
         #expect(again.beginTime == fade.beginTime)
     }
 
-    /// The page dims as the picture arrives and clears as it leaves.
     @Test func itsScrimDimsOverTheFadeInAndClearsOverTheFadeOut() throws {
         let view = probe(ago: 3)
         #expect(view.scrimLayer == nil)

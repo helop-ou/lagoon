@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// Which thumbnail a scrub position shows: the sheet it is on, and its cell.
 @Suite("Trickplay source")
 struct TrickplaySourceTests {
     /// Fifty thumbnails ten seconds apart, twenty to a sheet in a 5×4 grid.

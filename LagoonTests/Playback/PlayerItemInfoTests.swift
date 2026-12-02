@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// What the player's transport and Info tab say about a Jellyfin item and
-/// the source it plays.
 @Suite("Player item info")
 struct PlayerItemInfoTests {
     private let client: JellyfinClient = {

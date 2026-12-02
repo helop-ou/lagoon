@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// The background delegate's pure logic: task-description format, finished
-/// vs failed classification, and transport-error copy.
 @Suite("Download task description")
 struct DownloadTaskDescriptionTests {
     @Test func parsesAllFourFields() {

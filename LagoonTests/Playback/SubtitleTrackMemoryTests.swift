@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import Lagoon
 
-/// The audio memory's counterpart: the subtitle choice survives closing the player.
 @Suite("Subtitle track memory")
 struct SubtitleTrackMemoryTests {
     private func stream(
@@ -162,7 +161,6 @@ struct SubtitleTrackMemoryTests {
         try body(defaults)
     }
 
-    /// The audio and subtitle memories share a mechanism but not a key.
     @MainActor
     /// Stored whole per account, so one record that fails to decode would
     /// take every show's choice with it.

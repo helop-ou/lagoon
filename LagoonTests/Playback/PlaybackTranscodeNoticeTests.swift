@@ -159,8 +159,8 @@ struct PlaybackTranscodeNoticeTests {
         #expect(notice == .converting(.audio))
     }
 
-    /// The controller answers Play Original. With nothing playing there is
-    /// nothing to restart, and the choice still holds for the item.
+    /// With nothing playing there is nothing to restart, and the choice still
+    /// holds for the item.
     @Test func theControllerAnswersPlayOriginal() async throws {
         let controller = PlaybackController()
         #expect(controller.transcodeNotice.onPlayOriginal != nil)
