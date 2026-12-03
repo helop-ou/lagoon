@@ -390,6 +390,26 @@ An offset fixes a subtitle file rather than one viewing, so
 for that item: a fallback rung, a replay or a reopened player starts in
 step.
 
+**Subtitle sync:** a side-loaded subtitle syncs itself to the audio, usually
+within 2 to 3 minutes, unless Settings, Subtitles, Sync to Audio is off. The
+engine does the listening and decides when the subtitles move; see the
+engine guide's Subtitle sync. The app only turns it on, tells the viewer and
+remembers the result:
+
+- `SubtitleSyncNoticeToast` says "Syncing subtitles to the audio" when the
+  engine starts listening, and how far the subtitles moved when it applies a
+  timing. A later move under 0.5 s is a refinement and says nothing, and a
+  restored timing says nothing either. The toast is a leaf that reads
+  `subtitleSync` in its own body, and never takes focus.
+- The Subtitles tab shows the state under the track list, with Undo Sync once
+  the subtitles have moved. Undo returns the file to its own timing until a
+  track is chosen again. Subtitle Offset still nudges on top of a synced
+  timing.
+- `PlayerSubtitleSync` keeps the timing per item and track while the app
+  runs (`SubtitleSyncMemory`), as the offset is kept, and restores it on the
+  next engine for that item, so a replay starts in step without listening
+  first.
+
 **Sound:** Night Mode, Dialogue Boost and the channel limit (Off, 5.1,
 Stereo) live behind the player's own Sound button, not in the panel: in the
 iOS toolbar beside Info, and on the tvOS row. On both it is a UIKit `UIButton`
