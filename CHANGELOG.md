@@ -20,6 +20,10 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+### New features
+
+- Subtitles that come from outside the video now sync themselves to its audio while you watch, usually within a few minutes. A short notice says when they move, and you can undo it in the player's Subtitles. Turn it off in Settings, Subtitles.
+
 ## 1.2.0 (126)
 
 November 2026
