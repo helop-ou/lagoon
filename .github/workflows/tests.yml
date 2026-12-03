@@ -211,17 +211,22 @@ jobs:
           xcrun simctl terminate "$DUO_UDID" ee.helop.lagoon
 
       - name: Test
+        # The runner sometimes loses the UI test runner and the demo can be slow, so a failure gets a second try.
         run: |
-          status=0
-          xcodebuild test-without-building \
-            -scheme LagoonHardwareRegression \
-            -destination "platform=iOS Simulator,id=$DUO_UDID" \
-            -only-testing:LagoonUITests/DuoLayoutUITests \
-            -derivedDataPath build/DerivedData \
-            -resultBundlePath build/TestResults.xcresult \
-            -collect-test-diagnostics never \
-            > build/xcodebuild.log 2>&1 || status=$?
-          grep -E ": error: |^error: |Test Case .*(passed|failed|skipped)|\*\* (BUILD|TEST) " build/xcodebuild.log || true
+          for attempt in 1 2; do
+            rm -rf build/TestResults.xcresult
+            status=0
+            xcodebuild test-without-building \
+              -scheme LagoonHardwareRegression \
+              -destination "platform=iOS Simulator,id=$DUO_UDID" \
+              -only-testing:LagoonUITests/DuoLayoutUITests \
+              -derivedDataPath build/DerivedData \
+              -resultBundlePath build/TestResults.xcresult \
+              -collect-test-diagnostics never \
+              > "build/xcodebuild-$attempt.log" 2>&1 || status=$?
+            grep -E ": error: |^error: |Test Case .*(passed|failed|skipped)|\*\* (BUILD|TEST) " "build/xcodebuild-$attempt.log" || true
+            [ "$status" -eq 0 ] && break
+          done
           exit "$status"
 
       - name: Keep results of a failed run
@@ -231,8 +236,7 @@ jobs:
           name: test-results-duo
           path: |
             build/TestResults.xcresult
-            build/xcodebuild-build.log
-            build/xcodebuild.log
+            build/xcodebuild-*.log
           if-no-files-found: ignore
           retention-days: 14
 

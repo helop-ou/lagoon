@@ -234,7 +234,9 @@ reports after the push.
   `DuoLayoutUITests`, because a closed iPhone Duo is the only place its bug
   shows and no unit test reaches it. A third job runs it on the image's
   iPhone Duo on its newest iOS, which starts closed, against the public
-  demo. It runs on pull requests only and is not a required check.
+  demo. It runs on pull requests only and is not a required check. A
+  failure gets a second try, because the runner sometimes loses the UI test
+  runner and the demo can be slow to sign in.
 - Both test jobs collect coverage, and `scripts/coverage-to-sonar.py` turns
   each result bundle into Sonar's format, without blank and comment lines:
   xccov counts those inside a function as executable. A third job then runs the SonarCloud
