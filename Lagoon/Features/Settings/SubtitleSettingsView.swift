@@ -99,6 +99,11 @@ struct SubtitleSettingsView: View {
                 )
             }
 
+            TVSettingsSection("Timing", footer: Self.syncFooter) {
+                TVSettingsToggle("Sync to Audio", isOn: $subtitlePreferences.values.syncsToAudio)
+                    .accessibilityIdentifier("settings.subtitles.syncToAudio")
+            }
+
             TVSettingsSection(
                 "Subtitle Search",
                 footer: subtitleSearchFooter
@@ -145,6 +150,15 @@ struct SubtitleSettingsView: View {
             }
 
             Section {
+                Toggle("Sync to Audio", isOn: $subtitlePreferences.values.syncsToAudio)
+                    .accessibilityIdentifier("settings.subtitles.syncToAudio")
+            } header: {
+                Text("Timing")
+            } footer: {
+                Text(Self.syncFooter)
+            }
+
+            Section {
                 LabeledContent("Availability", value: subtitleSearchValue)
                     .accessibilityIdentifier("settings.subtitles.search")
             } header: {
@@ -167,6 +181,9 @@ struct SubtitleSettingsView: View {
         }
     }
     #endif
+
+    private static let syncFooter: LocalizedStringKey =
+        "Subtitles that come from outside the video are matched to its speech while you watch, usually within a few minutes. The audio is only listened to on this device."
 
     private var appearanceTitle: String {
         subtitlePreferences.values.followsSystemAppearance

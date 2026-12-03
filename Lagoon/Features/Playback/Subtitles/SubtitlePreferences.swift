@@ -113,6 +113,7 @@ nonisolated struct SubtitlePreferenceValues: Codable, Equatable {
     /// time so Settings.app changes still apply.
     var languageOverrides: [String] = []
     var missingMode: MissingSubtitleMode = .ask
+    var syncsToAudio = true
 }
 
 nonisolated extension SubtitlePreferenceValues {
@@ -128,6 +129,7 @@ nonisolated extension SubtitlePreferenceValues {
         container.read(.verticalPosition, into: &values, at: \.verticalPosition)
         container.read(.languageOverrides, into: &values, at: \.languageOverrides)
         container.read(.missingMode, into: &values, at: \.missingMode)
+        container.read(.syncsToAudio, into: &values, at: \.syncsToAudio)
         self = values
     }
 }
