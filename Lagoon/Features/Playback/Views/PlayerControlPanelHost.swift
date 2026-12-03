@@ -36,6 +36,14 @@ struct PlayerControlPanelHost: View, Equatable {
             subtitleSearch: subtitleSearch,
             subtitleLoadState: engine.subtitleLoadState,
             onRetrySubtitleLoad: { engine.retrySubtitleLoad() },
+            subtitleSync: engine.subtitleSync,
+            onUndoSubtitleSync: {
+                if let adjustments {
+                    adjustments.undoSubtitleSync()
+                } else {
+                    engine.undoSubtitleSync()
+                }
+            },
             together: together,
             onLeaveGroup: onLeaveGroup,
             onSetIgnoreWait: onSetIgnoreWait,
