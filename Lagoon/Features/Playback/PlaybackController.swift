@@ -110,6 +110,7 @@ final class PlaybackController {
     private var itemId = ""
     /// Follows each engine this player makes.
     let subtitleOffset = PlayerSubtitleOffset()
+    let subtitleSync = PlayerSubtitleSync()
     private let closedCaptions = PlayerClosedCaptions()
     /// Night mode, dialogue boost and the channel limit, for every engine of
     /// this player. Taken from the viewer's preferences at start.
@@ -160,6 +161,7 @@ final class PlaybackController {
     @ObservationIgnored var subtitleTrackMemory: SubtitleTrackMemoryStore?
     private var selection = TrackSelectionSettings()
     private var missingSubtitleMode: MissingSubtitleMode = .ask
+    private var syncsSubtitlesToAudio = true
     @ObservationIgnored private let audioSession = PlaybackAudioSession()
     @ObservationIgnored private let nowPlaying = NowPlayingCoordinator()
     @ObservationIgnored private let lifecycleID = UUID()
@@ -218,6 +220,7 @@ final class PlaybackController {
         preferredAudioLanguages: [String] = [],
         preferredSubtitleLanguages: [String] = [],
         missingSubtitleMode: MissingSubtitleMode = .ask,
+        syncsSubtitlesToAudio: Bool = true,
         startPosition: Double? = nil,
         startPaused: Bool = false,
         queue: PlayQueue = .series
@@ -235,6 +238,7 @@ final class PlaybackController {
                 : preferredSubtitleLanguages
         )
         self.missingSubtitleMode = missingSubtitleMode
+        self.syncsSubtitlesToAudio = syncsSubtitlesToAudio
         await start(
             media: media,
             startFromBeginning: startFromBeginning,
@@ -641,6 +645,7 @@ final class PlaybackController {
         engine.setVideoOutputSuspended(videoOutputSuspended)
         engine.setHostInBackground(isInBackground)
         subtitleOffset.attach(engine, itemID: media.id)
+        subtitleSync.attach(engine, itemID: media.id, enabled: syncsSubtitlesToAudio)
         closedCaptions.attach(engine, wanted: tracks.plan.wantsClosedCaptions)
         return engine
     }
@@ -652,6 +657,7 @@ final class PlaybackController {
         engine.onTimeAdvanced = { [weak self] position, duration in
             self?.automation.tick(position: position, duration: duration)
             self?.closedCaptions.check()
+            self?.subtitleSync.check()
         }
         engine.onSeekReady = { [weak self, weak engine] in
             guard let self, let engine, self.engine === engine else { return }
@@ -1356,7 +1362,8 @@ final class PlaybackController {
             setSubtitleOffset: { [subtitleOffset] seconds in subtitleOffset.set(seconds) },
             setNightMode: { [weak self] isOn in self?.updateAudioShaping { $0.nightMode = isOn } },
             setDialogueBoost: { [weak self] isOn in self?.updateAudioShaping { $0.dialogueBoost = isOn } },
-            setChannelLimit: { [weak self] limit in self?.updateAudioShaping { $0.channelLimit = limit.engineLimit } }
+            setChannelLimit: { [weak self] limit in self?.updateAudioShaping { $0.channelLimit = limit.engineLimit } },
+            undoSubtitleSync: { [subtitleSync] in subtitleSync.undo() }
         )
     }
 
