@@ -85,6 +85,9 @@ struct VideoPlayerView: View {
 
             // A leaf reads the notices, so this body never subscribes to them.
             SyncPlayNoticeToast(store: syncPlay, reduceMotion: reduceMotion)
+            if let engine = controller.engine, !panelOpen {
+                SubtitleSyncNoticeToast(engine: engine, reduceMotion: reduceMotion)
+            }
 
             // Keep CustomPlayerView and its display layer mounted across the
             // episode handoff, so the cover never flashes its presenter.
@@ -158,6 +161,7 @@ struct VideoPlayerView: View {
                 preferredAudioLanguages: trackPreferences.preferredAudioLanguages,
                 preferredSubtitleLanguages: subtitlePreferences.preferredLanguages,
                 missingSubtitleMode: subtitlePreferences.values.missingMode,
+                syncsSubtitlesToAudio: subtitlePreferences.values.syncsToAudio,
                 startPosition: playerItem.startPosition,
                 startPaused: playerItem.startPaused,
                 queue: playerItem.queue
