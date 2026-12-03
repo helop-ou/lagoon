@@ -143,7 +143,7 @@ struct PersistedPlaybackFormatTests {
             defaults.set(Data(#"""
             {"followsSystemAppearance":false,"textSize":"extraLarge","edgeStyle":"outline",
              "background":"dark","verticalPosition":"high","languageOverrides":["et"],
-             "missingMode":"automaticSearch"}
+             "missingMode":"automaticSearch","syncsToAudio":false}
             """#.utf8), forKey: "subtitles.preferences.account-1")
 
             let store = SubtitlePreferencesStore(defaults: defaults)
@@ -155,7 +155,8 @@ struct PersistedPlaybackFormatTests {
                 background: .dark,
                 verticalPosition: .high,
                 languageOverrides: ["et"],
-                missingMode: .automaticSearch
+                missingMode: .automaticSearch,
+                syncsToAudio: false
             ))
         }
     }
@@ -209,11 +210,13 @@ struct PersistedPlaybackFormatTests {
             store.configure(accountID: "account-1")
             store.values.textSize = .large
             store.values.missingMode = .off
+            store.values.syncsToAudio = false
 
             let data = try #require(defaults.data(forKey: "subtitles.preferences.account-1"))
             let root = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
             #expect(root["textSize"] as? String == "large")
             #expect(root["missingMode"] as? String == "off")
+            #expect(root["syncsToAudio"] as? Bool == false)
         }
     }
 }
