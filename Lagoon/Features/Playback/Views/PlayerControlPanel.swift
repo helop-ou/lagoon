@@ -16,6 +16,8 @@ struct PlayerControlPanel: View {
     var subtitleSearch: SubtitleSearchCoordinator? = nil
     var subtitleLoadState: SubtitleLoadState = .idle
     var onRetrySubtitleLoad: (() -> Void)? = nil
+    var subtitleSync: SubtitleSyncState = .idle
+    var onUndoSubtitleSync: (() -> Void)? = nil
     var together: PlayerTogetherState? = nil
     var onLeaveGroup: (() -> Void)? = nil
     var onSetIgnoreWait: ((Bool) -> Void)? = nil
@@ -29,6 +31,7 @@ struct PlayerControlPanel: View {
     private static var togetherIgnoreWaitID: String { "together-ignore-wait" }
     private static var togetherLeaveID: String { "together-leave" }
     private static var subtitleOffID: String { "subtitle-off" }
+    private static var subtitleSyncUndoID: String { "subtitle-sync-undo" }
     private static var subtitleSearchID: String { "subtitle-search" }
     private static var subtitleSearchCloseID: String { "subtitle-search-close" }
     private static var subtitleResultPrefix: String { "subtitle-result-" }
@@ -513,6 +516,7 @@ struct PlayerControlPanel: View {
     @ViewBuilder
     private var subtitleTrackChooser: some View {
         subtitleLoadStatus
+        subtitleSyncStatus
         if let subtitleSearch {
             cardHeader("Find Subtitles")
             VStack(alignment: .leading, spacing: Metrics.Space.m) {
@@ -649,6 +653,29 @@ struct PlayerControlPanel: View {
                 #if os(iOS)
                 .buttonStyle(.borderless)
                 #endif
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var subtitleSyncStatus: some View {
+        if let status = SubtitleSyncText.status(subtitleSync) {
+            VStack(alignment: .leading, spacing: Metrics.Space.m) {
+                Label("Sync to Audio: \(status)", systemImage: "waveform")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("player.subtitleSync.status")
+                if case .synced(let timing) = subtitleSync, timing != .unchanged, let onUndoSubtitleSync {
+                    Button(action: onUndoSubtitleSync) {
+                        Text("Undo Sync")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .focused(focus, equals: .track(Self.subtitleSyncUndoID))
+                    .accessibilityIdentifier("player.subtitleSync.undo")
+                    #if os(iOS)
+                    // Shared Form row. An automatic button would also fire its neighbour.
+                    .buttonStyle(.borderless)
+                    #endif
+                }
             }
         }
     }
