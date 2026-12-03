@@ -223,7 +223,9 @@ reports after the push.
 - The engine resolves from `Package.resolved` and is cached by its hash, so
   a pin move refetches it once.
 - A failed run keeps its `.xcresult` and full log for 14 days, under the
-  run's artifacts.
+  run's artifacts. A test host that writes nothing for two minutes gets a
+  `spindump`, kept with them, because a stalled host is killed minutes
+  later with only "Test crashed with signal term" and no stack.
 - A pull request that changes only Markdown skips the tests and the journey,
   and a stand-in job reports the two required checks as passed. Two files
   are the exception, because tests read them: `CHANGELOG.md`, which the app

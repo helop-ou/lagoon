@@ -110,6 +110,17 @@ jobs:
       - name: Test
         run: |
           mkdir -p build
+          : > build/xcodebuild.log
+          # A stalled test host is killed minutes later without a stack, so sample it while it hangs.
+          (
+            while sleep 30; do
+              if [ -n "$(find build/xcodebuild.log -mmin +2)" ] && pid="$(pgrep -nx Lagoon)"; then
+                sudo spindump "$pid" 10 -onlyTarget -o "build/stall-$(date +%H%M%S).spindump.txt" || true
+                sleep 240
+              fi
+            done
+          ) &
+          sampler=$!
           status=0
           xcodebuild test \
             -scheme Lagoon \
@@ -121,6 +132,7 @@ jobs:
             -collect-test-diagnostics never \
             -parallel-testing-enabled NO \
             > build/xcodebuild.log 2>&1 || status=$?
+          kill "$sampler" 2>/dev/null || true
           grep -E ": error: |^error: |✘|\*\* (BUILD|TEST) |Test run with" build/xcodebuild.log || true
           exit "$status"
 
@@ -142,6 +154,7 @@ jobs:
           path: |
             build/TestResults.xcresult
             build/xcodebuild.log
+            build/stall-*.spindump.txt
             Snapshots/**/*.failed.png
             Snapshots/**/*.diff.png
           if-no-files-found: ignore
