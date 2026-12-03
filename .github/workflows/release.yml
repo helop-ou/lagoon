@@ -184,18 +184,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
     env:
       BUILD: ${{ inputs.build }}
-      GH_TOKEN: ${{ github.token }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
     steps:
+      # Not github.token: it cannot tag a revision whose workflow files differ from main's.
+      - name: Mint the release token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Publish
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           build="${BUILD:-$(grep -m1 -o 'CURRENT_PROJECT_VERSION = [0-9]*' Lagoon.xcodeproj/project.pbxproj | grep -o '[0-9]*$')}"
           echo "PUBLISHED_BUILD=$build" >> "$GITHUB_ENV"
