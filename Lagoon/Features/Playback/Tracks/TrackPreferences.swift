@@ -103,11 +103,24 @@ nonisolated struct TrackPreferenceValues: Codable, Equatable {
     /// film), and the next title keeps them.
     var nightMode = false
     var dialogueBoost = false
-    /// Set in Settings: it suits the room or the speakers.
+    /// Set in Settings: they suit the room or the speakers.
     var channelLimit = AudioChannelLimit.off
+    /// Only a stereo limit has a subwoofer channel to lose.
+    var keepsSubwooferChannel = false
+    var raisesQuietFilms = false
+
+    /// Where television is mixed, in LUFS. A film can sit ten decibels
+    /// under it.
+    static let loudnessTarget = -24.0
 
     var audioShaping: AudioShaping {
-        AudioShaping(nightMode: nightMode, dialogueBoost: dialogueBoost, channelLimit: channelLimit.engineLimit)
+        AudioShaping(
+            nightMode: nightMode,
+            dialogueBoost: dialogueBoost,
+            channelLimit: channelLimit.engineLimit,
+            keepsLFE: keepsSubwooferChannel,
+            loudnessTarget: raisesQuietFilms ? Self.loudnessTarget : nil
+        )
     }
 
     init(
@@ -116,7 +129,9 @@ nonisolated struct TrackPreferenceValues: Codable, Equatable {
         subtitleMode: SubtitleDefaultMode = .system,
         nightMode: Bool = false,
         dialogueBoost: Bool = false,
-        channelLimit: AudioChannelLimit = .off
+        channelLimit: AudioChannelLimit = .off,
+        keepsSubwooferChannel: Bool = false,
+        raisesQuietFilms: Bool = false
     ) {
         self.audioMode = audioMode
         self.audioLanguageOverrides = audioLanguageOverrides
@@ -124,6 +139,8 @@ nonisolated struct TrackPreferenceValues: Codable, Equatable {
         self.nightMode = nightMode
         self.dialogueBoost = dialogueBoost
         self.channelLimit = channelLimit
+        self.keepsSubwooferChannel = keepsSubwooferChannel
+        self.raisesQuietFilms = raisesQuietFilms
     }
 
     /// Every key optional, so preferences saved before a field existed keep
@@ -136,6 +153,8 @@ nonisolated struct TrackPreferenceValues: Codable, Equatable {
         nightMode = try container.decodeIfPresent(Bool.self, forKey: .nightMode) ?? false
         dialogueBoost = try container.decodeIfPresent(Bool.self, forKey: .dialogueBoost) ?? false
         channelLimit = (try? container.decodeIfPresent(AudioChannelLimit.self, forKey: .channelLimit)) ?? .off
+        keepsSubwooferChannel = try container.decodeIfPresent(Bool.self, forKey: .keepsSubwooferChannel) ?? false
+        raisesQuietFilms = try container.decodeIfPresent(Bool.self, forKey: .raisesQuietFilms) ?? false
     }
 }
 
