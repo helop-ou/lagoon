@@ -4,60 +4,83 @@ import Observation
 import Testing
 @testable import Lagoon
 
-/// Sync follows the viewer's setting, and a timing the engine finds stays
-/// with its item, so the next engine for that item starts in step.
+/// Sync follows the viewer's setting, and what it comes to stays with the
+/// subtitle file, so the next engine for that item starts where it ended.
 @Suite("Player subtitle sync")
 @MainActor
 struct PlayerSubtitleSyncTests {
+    private static let english = SubtitleSyncTrack(sourceID: "source", streamIndex: 4)
+    private static let french = SubtitleSyncTrack(sourceID: "source", streamIndex: 5)
+
     @Test func theSettingReachesTheEngine() {
         let on = SyncingEngine()
-        PlayerSubtitleSync().attach(on, itemID: "sync-setting-on", enabled: true)
+        PlayerSubtitleSync().attach(on, itemID: "sync-setting-on", enabled: true) { [] }
         #expect(on.automaticSync == true)
         let off = SyncingEngine()
-        PlayerSubtitleSync().attach(off, itemID: "sync-setting-off", enabled: false)
+        PlayerSubtitleSync().attach(off, itemID: "sync-setting-off", enabled: false) { [] }
         #expect(off.automaticSync == false)
     }
 
-    @Test func aTimingFoundIsRestoredForTheSameItemAndTrack() {
+    /// Direct play lists an embedded track first, and HLS delivers it burned
+    /// in, so the same file is track 2 there and track 1 here.
+    @Test func aTimingFollowsItsFileWhenTrackNumbersShift() {
         let sync = PlayerSubtitleSync()
         let engine = SyncingEngine()
-        sync.attach(engine, itemID: "sync-kept", enabled: true)
-        engine.subtitleTracks = [PlayerTrack(engineID: 3, kind: .subtitle, displayName: "English", isSelected: true)]
+        let embedded = SubtitleSyncTrack(sourceID: "source", streamIndex: 2)
+        sync.attach(engine, itemID: "sync-kept", enabled: true) { [embedded, Self.english, Self.french] }
+        engine.select(2)
         let timing = SubtitleTiming(scale: 1, offset: 2.4)
         engine.subtitleSync = .synced(timing)
         sync.check()
 
-        // A fallback rung in this player, or the item reopened in another.
         let next = SyncingEngine()
-        PlayerSubtitleSync().attach(next, itemID: "sync-kept", enabled: true)
-        #expect(next.restored.map(\.trackID) == [3])
+        PlayerSubtitleSync().attach(next, itemID: "sync-kept", enabled: true) { [Self.english, Self.french] }
+        #expect(next.restored.map(\.trackID) == [1])
         #expect(next.restored.map(\.timing) == [timing])
 
         let other = SyncingEngine()
-        PlayerSubtitleSync().attach(other, itemID: "sync-other-item", enabled: true)
+        PlayerSubtitleSync().attach(other, itemID: "sync-other-item", enabled: true) { [Self.english, Self.french] }
         #expect(other.restored.isEmpty)
     }
 
-    @Test func undoForgetsTheTiming() {
+    @Test func eachFileKeepsItsOwnTiming() {
         let sync = PlayerSubtitleSync()
         let engine = SyncingEngine()
-        sync.attach(engine, itemID: "sync-undone", enabled: true)
-        engine.subtitleTracks = [PlayerTrack(engineID: 3, kind: .subtitle, displayName: "English", isSelected: true)]
+        sync.attach(engine, itemID: "sync-each", enabled: true) { [Self.english, Self.french] }
+        engine.select(1)
+        engine.subtitleSync = .synced(SubtitleTiming(offset: 2.4))
+        sync.check()
+        engine.select(2)
+        engine.subtitleSync = .synced(SubtitleTiming(offset: -1.3))
+        sync.check()
+
+        let next = SyncingEngine()
+        PlayerSubtitleSync().attach(next, itemID: "sync-each", enabled: true) { [Self.english, Self.french] }
+        let restored = Dictionary(uniqueKeysWithValues: next.restored.map { ($0.trackID, $0.timing) })
+        #expect(restored == [1: SubtitleTiming(offset: 2.4), 2: SubtitleTiming(offset: -1.3)])
+    }
+
+    @Test func anUndoneFileStaysUndone() {
+        let sync = PlayerSubtitleSync()
+        let engine = SyncingEngine()
+        sync.attach(engine, itemID: "sync-undone", enabled: true) { [Self.english, Self.french] }
+        engine.select(2)
         engine.subtitleSync = .synced(SubtitleTiming(offset: -1.3))
         sync.check()
         sync.undo()
         #expect(engine.undoCount == 1)
 
         let next = SyncingEngine()
-        PlayerSubtitleSync().attach(next, itemID: "sync-undone", enabled: true)
+        PlayerSubtitleSync().attach(next, itemID: "sync-undone", enabled: true) { [Self.french] }
         #expect(next.restored.isEmpty)
+        #expect(next.undone == [1])
     }
 
     /// The panel's Undo reaches the engine the controller made last.
     @Test func theControllerHandsThePanelsUndoToItsEngine() {
         let controller = PlaybackController()
         let engine = SyncingEngine()
-        controller.subtitleSync.attach(engine, itemID: "sync-wiring", enabled: true)
+        controller.subtitleSync.attach(engine, itemID: "sync-wiring", enabled: true) { [] }
         controller.adjustments.undoSubtitleSync()
         #expect(engine.undoCount == 1)
     }
@@ -91,6 +114,18 @@ struct SubtitleSyncTextTests {
         #expect(SubtitleSyncText.notice(from: .synced(applied), to: .synced(SubtitleTiming(offset: 3)))
             == "Subtitles synced to the audio again")
         #expect(SubtitleSyncText.notice(from: .synced(applied), to: .idle) == nil)
+    }
+
+    @Test func anotherTrackStartsAfresh() {
+        let synced = SubtitleSyncState.synced(SubtitleTiming(offset: 1.5))
+        #expect(SubtitleSyncText.notice(from: synced, track: 3, to: .listening, track: 4)
+            == "Syncing subtitles to the audio")
+        #expect(SubtitleSyncText.notice(from: .listening, track: 3, to: .listening, track: 4)
+            == "Syncing subtitles to the audio")
+        // Switching back to a track brings its timing back unannounced.
+        #expect(SubtitleSyncText.notice(from: .listening, track: 4, to: synced, track: 3) == nil)
+        #expect(SubtitleSyncText.notice(from: synced, track: 3, to: .synced(SubtitleTiming(offset: 3)), track: 3)
+            == "Subtitles synced to the audio again")
     }
 
     @Test func thePanelShowsWhereTheSyncStands() {
@@ -128,6 +163,7 @@ private final class SyncingEngine: PlayerEngine {
     var subtitleSync: SubtitleSyncState = .idle
     var automaticSync: Bool?
     var restored: [(trackID: Int, timing: SubtitleTiming)] = []
+    var undone: [Int] = []
     var undoCount = 0
 
     func play() {}
@@ -152,5 +188,16 @@ private final class SyncingEngine: PlayerEngine {
     func undoSubtitleSync() {
         undoCount += 1
         subtitleSync = .idle
+    }
+
+    func undoSubtitleSync(trackID: Int) {
+        undone.append(trackID)
+    }
+
+    /// Side-loaded tracks only, numbered from 1 as the engine numbers them.
+    func select(_ id: Int) {
+        subtitleTracks = (1...max(id, subtitleTracks.count)).map {
+            PlayerTrack(engineID: $0, kind: .subtitle, displayName: "Track \($0)", isSelected: $0 == id)
+        }
     }
 }

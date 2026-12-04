@@ -645,7 +645,12 @@ final class PlaybackController {
         engine.setVideoOutputSuspended(videoOutputSuspended)
         engine.setHostInBackground(isInBackground)
         subtitleOffset.attach(engine, itemID: media.id)
-        subtitleSync.attach(engine, itemID: media.id, enabled: syncsSubtitlesToAudio)
+        let sourceID = resolved.source.id
+        subtitleSync.attach(engine, itemID: media.id, enabled: syncsSubtitlesToAudio) { [weak self] in
+            (self?.trackPlan?.subtitleStreams ?? []).map { stream in
+                stream.index.map { SubtitleSyncTrack(sourceID: sourceID, streamIndex: $0) }
+            }
+        }
         closedCaptions.attach(engine, wanted: tracks.plan.wantsClosedCaptions)
         return engine
     }
