@@ -660,7 +660,8 @@ struct CustomPlayerView<Surface: View>: View {
                     deliveryRung: deliveryRung,
                     handoffMilliseconds: handoffMilliseconds,
                     nextUpCardStart: automation.nextUpCardStart,
-                    isNextUpSuppressed: panelOpen || isScrubbing || automation.nextUpAnswer == .stay,
+                    isNextUpSuppressed: panelOpen || isScrubbing || automation.nextUpAnswer == .stay
+                        || automation.asksStillWatching,
                     isScrubbing: isScrubbing,
                     isTransportVisible: transportVisible,
                     pictureScale: appliedPictureScale,

@@ -9,12 +9,16 @@ nonisolated struct StillWatchingWatch {
     static let items = 3
     static let idle: Duration = .seconds(90 * 60)
 
+    private let neededItems: Int
+    private let neededIdle: Duration
     /// The one playing counts.
     private var itemsSinceInput = 1
     private var lastInput: ContinuousClock.Instant
 
-    init(now: ContinuousClock.Instant) {
+    init(now: ContinuousClock.Instant, items: Int = Self.items, idle: Duration = Self.idle) {
         lastInput = now
+        neededItems = items
+        neededIdle = idle
     }
 
     mutating func noteInput(at now: ContinuousClock.Instant) {
@@ -28,6 +32,6 @@ nonisolated struct StillWatchingWatch {
     }
 
     func isDue(at now: ContinuousClock.Instant) -> Bool {
-        itemsSinceInput >= Self.items && now - lastInput >= Self.idle
+        itemsSinceInput >= neededItems && now - lastInput >= neededIdle
     }
 }
