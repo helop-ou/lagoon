@@ -730,6 +730,34 @@ struct PlaybackAutomationTests {
         #expect(!automation.asksStillWatching)
     }
 
+    /// The regression lane's stand-in for three episodes and ninety
+    /// minutes. It needs the lane's own flag beside it.
+    @Test func aJourneyMayShortenTheWait() {
+        func automation(lane: Bool) -> (PlaybackAutomation, Clock) {
+            let defaults = defaults()
+            defaults.set(true, forKey: StillWatchingWatch.defaultsKey)
+            defaults.set(lane, forKey: "debug.playerRegression")
+            defaults.set(20.0, forKey: "debug.regressionStillWatchingAfterSeconds")
+            let clock = Clock()
+            let automation = PlaybackAutomation(defaults: defaults, countdown: Self.countdown, now: { clock.instant })
+            automation.beginItem(segments: [])
+            automation.setNextUpAvailable(true)
+            return (automation, clock)
+        }
+        let (lane, laneClock) = automation(lane: true)
+        laneClock.instant += .seconds(19)
+        lane.tick(position: 1_316, duration: 1_320)
+        #expect(!lane.asksStillWatching)
+        laneClock.instant += .seconds(2)
+        lane.tick(position: 1_317, duration: 1_320)
+        #expect(lane.asksStillWatching)
+
+        let (viewer, viewerClock) = automation(lane: false)
+        viewerClock.instant += .seconds(21)
+        viewer.tick(position: 1_316, duration: 1_320)
+        #expect(!viewer.asksStillWatching)
+    }
+
     @Test func aGroupAndAskEveryTimeAreNeverAsked() {
         let group = longRun().automation
         group.isInGroup = true
