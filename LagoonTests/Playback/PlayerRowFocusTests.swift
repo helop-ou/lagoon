@@ -5,8 +5,12 @@ import UIKit
 @testable import Lagoon
 
 /// Up from the player's surface lands on the Sound button, a UIKit button
-/// SwiftUI's focus state cannot reach.
-@Suite("Player row focus")
+/// SwiftUI's focus state cannot reach, and the Episodes menu opens on the
+/// playing episode.
+///
+/// Serialized: each test makes its own window key, and the scene has one
+/// focus.
+@Suite("Player row focus", .serialized)
 @MainActor
 struct PlayerRowFocusTests {
     @Test func theHostingControllerPrefersTheButtonAFocusRequestNames() {
@@ -59,6 +63,57 @@ struct PlayerRowFocusTests {
         #expect(menus.focus(PlayerTVControlRow.soundID))
         #expect(button.isFocused)
         #expect(menus.focusedID == PlayerTVControlRow.soundID)
+    }
+
+    /// The system puts focus where it likes when a menu opens: on a single
+    /// selection's checked row, and otherwise on the first.
+    @Test func theEpisodesMenuOpensOnThePlayingEpisode() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let controller = UIViewController()
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        let episodes = try (1...14).map { index in
+            try JellyfinClient.decoder.decode(MediaItem.self, from: Data(#"""
+            {"Id":"e\#(index)","Name":"Episode \#(index)","Type":"Episode","SeriesId":"s","SeriesName":"The Rookie",\#
+            "SeasonId":"s4","ParentIndexNumber":4,"IndexNumber":\#(index)}
+            """#.utf8))
+        }
+        let list = try #require(PlayerEpisodeList.season(episodes, current: episodes[10]))
+        let button = UIButton(configuration: .glass())
+        button.showsMenuAsPrimaryAction = true
+        button.menu = PlayerRowMenuContent.episodeMenu(list) { _ in }
+        button.frame = CGRect(x: 1_400, y: 800, width: 300, height: 90)
+        controller.view.addSubview(button)
+        try? await Polling.untilMainActor(timeout: .seconds(10), pollInterval: .milliseconds(50)) {
+            controller.setNeedsFocusUpdate()
+            controller.updateFocusIfNeeded()
+            return button.isFocused
+        }
+        #expect(button.isFocused)
+
+        button.performPrimaryAction()
+        defer { button.contextMenuInteraction?.dismissMenu() }
+        try? await Polling.untilMainActor(timeout: .seconds(10), pollInterval: .milliseconds(100)) {
+            !Self.focusedMenuRow(in: scene).isEmpty
+        }
+        // The menu settles before its focus is the one to read.
+        try await Task.sleep(for: .seconds(1))
+        #expect(Self.focusedMenuRow(in: scene) == ["S4 E11 · Episode 11"])
+    }
+
+    /// The titles inside the focused menu row, empty while focus is elsewhere.
+    private static func focusedMenuRow(in scene: UIWindowScene) -> [String] {
+        guard let view = scene.focusSystem?.focusedItem as? UIView, !(view is UIButton) else { return [] }
+        var titles: [String] = []
+        func collect(_ view: UIView) {
+            if let label = view as? UILabel, let text = label.text { titles.append(text) }
+            view.subviews.forEach(collect)
+        }
+        collect(view)
+        return titles
     }
 }
 
