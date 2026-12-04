@@ -1389,7 +1389,8 @@ final class PlaybackController {
             setNightMode: { [weak self] isOn in self?.updateAudioShaping { $0.nightMode = isOn } },
             setDialogueBoost: { [weak self] isOn in self?.updateAudioShaping { $0.dialogueBoost = isOn } },
             setChannelLimit: { [weak self] limit in self?.updateAudioShaping { $0.channelLimit = limit.engineLimit } },
-            undoSubtitleSync: { [subtitleSync] in subtitleSync.undo() }
+            undoSubtitleSync: { [subtitleSync] in subtitleSync.undo() },
+            requestSubtitleSync: { [subtitleSync] in subtitleSync.request() }
         )
     }
 

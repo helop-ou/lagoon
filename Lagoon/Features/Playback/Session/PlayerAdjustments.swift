@@ -11,6 +11,7 @@ struct PlayerAdjustments {
     let setDialogueBoost: (_ isOn: Bool) -> Void
     let setChannelLimit: (_ limit: AudioChannelLimit) -> Void
     let undoSubtitleSync: () -> Void
+    let requestSubtitleSync: () -> Void
 }
 
 /// Subtitle offsets the viewer set, by item, while the app runs. An offset

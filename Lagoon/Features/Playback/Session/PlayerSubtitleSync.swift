@@ -19,14 +19,33 @@ nonisolated struct SubtitleSyncMemory {
     }
 
     private var outcomes: [String: [SubtitleSyncTrack: Outcome]] = [:]
+    /// Files the viewer asked to sync, which the setting does not cover.
+    private var requests: [String: Set<SubtitleSyncTrack>] = [:]
 
+    /// An undo takes the request back with it.
     mutating func remember(_ outcome: Outcome, for track: SubtitleSyncTrack, itemID: String) {
         guard !itemID.isEmpty else { return }
         outcomes[itemID, default: [:]][track] = outcome
+        if outcome == .undone {
+            requests[itemID]?.remove(track)
+        }
+    }
+
+    /// A request takes an undo back.
+    mutating func rememberRequest(for track: SubtitleSyncTrack, itemID: String) {
+        guard !itemID.isEmpty else { return }
+        requests[itemID, default: []].insert(track)
+        if outcomes[itemID]?[track] == .undone {
+            outcomes[itemID]?[track] = nil
+        }
     }
 
     func outcomes(for itemID: String) -> [SubtitleSyncTrack: Outcome] {
         outcomes[itemID] ?? [:]
+    }
+
+    func requests(for itemID: String) -> Set<SubtitleSyncTrack> {
+        requests[itemID] ?? []
     }
 }
 
@@ -58,6 +77,10 @@ final class PlayerSubtitleSync {
         self.tracks = tracks
         kept = .idle
         let order = tracks()
+        for track in Self.memory.requests(for: itemID) {
+            guard let index = order.firstIndex(of: track) else { continue }
+            engine.requestSubtitleSync(trackID: index + 1)
+        }
         for (track, outcome) in Self.memory.outcomes(for: itemID) {
             guard let index = order.firstIndex(of: track) else { continue }
             switch outcome {
@@ -90,6 +113,16 @@ final class PlayerSubtitleSync {
             Self.memory.remember(.undone, for: track, itemID: itemID)
         }
         engine.undoSubtitleSync()
+        kept = engine.subtitleSync
+    }
+
+    /// The panel's Sync to Audio, for the selected file whatever the setting.
+    func request() {
+        guard let engine else { return }
+        if let track = selectedTrack() {
+            Self.memory.rememberRequest(for: track, itemID: itemID)
+        }
+        engine.requestSubtitleSync()
         kept = engine.subtitleSync
     }
 
