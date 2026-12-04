@@ -289,6 +289,40 @@ extension PlayerRegressionUITests {
         )
     }
 
+    /// The Episodes menu opens with focus on the playing episode. A system
+    /// menu does not tell a UI test where its focus is, so Select says it:
+    /// on the playing row it changes nothing, and on the season's first row
+    /// it would start that episode. Run on the second episode for that.
+    func testEpisodesMenuOpensOnThePlayingEpisode() throws {
+        let (app, first) = try launchNearEndOfHandoffEpisode(autoplayMode: "card")
+        waitForState(in: app, timeout: 50) { $0.int("nextUp") == 1 }
+        remote.press(.select)
+        let second = waitForState(in: app, timeout: 60) {
+            $0.string("item") != first.string("item") && $0.int("ready") == 1 && $0.int("buffering") == 0
+        }
+        XCTAssertNotEqual(second.string("item"), first.string("item"))
+
+        remote.press(.up)
+        let episodes = app.buttons["player.episodes"]
+        XCTAssertTrue(episodes.waitForExistence(timeout: 5))
+        moveFocus(to: episodes, maxPresses: 6) { remote.press(.left) }
+        remote.press(.select)
+        let playingRow = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label MATCHES 'S[0-9]+ E[0-9]+ · .*' AND selected == true"))
+            .firstMatch
+        XCTAssertTrue(playingRow.waitForExistence(timeout: 5), "The menu did not open")
+        // The menu settles before its focus is the one a press reaches.
+        Thread.sleep(forTimeInterval: 1)
+        attachScreenshot(of: app, named: "episodes-menu")
+
+        remote.press(.select)
+        XCTAssertTrue(playingRow.waitForNonExistence(timeout: 5), "Select left the menu open")
+        Thread.sleep(forTimeInterval: 4)
+        let after = state(in: app)
+        XCTAssertEqual(after.string("item"), second.string("item"), "Select in the menu changed episode: \(after.raw)")
+        XCTAssertGreaterThan(after.double("time"), second.double("time"), "The episode did not play on: \(after.raw)")
+    }
+
     /// Automatic, hands off: the card counts down and the next episode
     /// starts on the same surface.
     func testAutomaticAutoplayRollsIntoTheNextEpisodeUnattended() throws {
