@@ -45,11 +45,11 @@ nonisolated enum Acknowledgements {
         ThirdPartyComponent(
             id: "dav1d",
             name: "dav1d",
-            version: "1.5.4",
+            version: "1.5.5",
             summary: "Decodes AV1 video in software, built with its arm64 assembly.",
             licenseName: "BSD 2-Clause",
             copyright: "Copyright © 2018-2025, VideoLAN and dav1d authors",
-            sourceURL: URL(string: "https://code.videolan.org/videolan/dav1d/-/tags/1.5.4")!,
+            sourceURL: URL(string: "https://code.videolan.org/videolan/dav1d/-/tags/1.5.5")!,
             notes: "Built by lagoon-engine \(EngineVersion.current) from this release, with the arm64 assembly kept (scripts/build-dav1d.sh).",
             licenseFile: "dav1d",
             binaryTargets: ["Libdav1d"]

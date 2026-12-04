@@ -1,5 +1,5 @@
-dav1d 1.5.4
-Source: https://code.videolan.org/videolan/dav1d/-/tags/1.5.4
+dav1d 1.5.5
+Source: https://code.videolan.org/videolan/dav1d/-/tags/1.5.5
 Copyright © 2018-2025, VideoLAN and dav1d authors
 
 Built by the lagoon-engine package from this release, with its arm64
