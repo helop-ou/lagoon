@@ -99,9 +99,11 @@ struct SubtitleSettingsView: View {
                 )
             }
 
-            TVSettingsSection("Timing", footer: Self.syncFooter) {
-                TVSettingsToggle("Sync to Audio", isOn: $subtitlePreferences.values.syncsToAudio)
-                    .accessibilityIdentifier("settings.subtitles.syncToAudio")
+            if SubtitleSyncSupport.isAvailable {
+                TVSettingsSection("Timing", footer: Self.syncFooter) {
+                    TVSettingsToggle("Sync to Audio", isOn: $subtitlePreferences.values.syncsToAudio)
+                        .accessibilityIdentifier("settings.subtitles.syncToAudio")
+                }
             }
 
             TVSettingsSection(
@@ -149,13 +151,15 @@ struct SubtitleSettingsView: View {
                 .accessibilityIdentifier("settings.subtitles.missing")
             }
 
-            Section {
-                Toggle("Sync to Audio", isOn: $subtitlePreferences.values.syncsToAudio)
-                    .accessibilityIdentifier("settings.subtitles.syncToAudio")
-            } header: {
-                Text("Timing")
-            } footer: {
-                Text(Self.syncFooter)
+            if SubtitleSyncSupport.isAvailable {
+                Section {
+                    Toggle("Sync to Audio", isOn: $subtitlePreferences.values.syncsToAudio)
+                        .accessibilityIdentifier("settings.subtitles.syncToAudio")
+                } header: {
+                    Text("Timing")
+                } footer: {
+                    Text(Self.syncFooter)
+                }
             }
 
             Section {

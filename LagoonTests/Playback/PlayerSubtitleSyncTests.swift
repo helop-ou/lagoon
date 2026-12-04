@@ -12,6 +12,12 @@ struct PlayerSubtitleSyncTests {
     private static let english = SubtitleSyncTrack(sourceID: "source", streamIndex: 4)
     private static let french = SubtitleSyncTrack(sourceID: "source", streamIndex: 5)
 
+    /// The Apple TV HD, the only two-core device the app supports.
+    @Test func twoCoresAreTooFewToListen() {
+        #expect(!SubtitleSyncSupport.isAvailable(processorCount: 2))
+        #expect(SubtitleSyncSupport.isAvailable(processorCount: 6))
+    }
+
     @Test func theSettingReachesTheEngine() {
         let on = SyncingEngine()
         PlayerSubtitleSync().attach(on, itemID: "sync-setting-on", enabled: true) { [] }
