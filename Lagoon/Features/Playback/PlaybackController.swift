@@ -238,7 +238,7 @@ final class PlaybackController {
                 : preferredSubtitleLanguages
         )
         self.missingSubtitleMode = missingSubtitleMode
-        self.syncsSubtitlesToAudio = syncsSubtitlesToAudio
+        self.syncsSubtitlesToAudio = syncsSubtitlesToAudio && SubtitleSyncSupport.isAvailable
         await start(
             media: media,
             startFromBeginning: startFromBeginning,
