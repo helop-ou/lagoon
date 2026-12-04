@@ -82,6 +82,41 @@ struct PlayerSubtitleSyncTests {
         #expect(next.undone == [1])
     }
 
+    /// With the setting off, a file the viewer asked about is the only one
+    /// the next engine listens to.
+    @Test func aRequestReachesTheEngineAndFollowsItsFile() {
+        let sync = PlayerSubtitleSync()
+        let engine = SyncingEngine()
+        sync.attach(engine, itemID: "sync-requested", enabled: false) { [Self.english, Self.french] }
+        engine.select(2)
+        sync.request()
+        #expect(engine.requestCount == 1)
+
+        let next = SyncingEngine()
+        PlayerSubtitleSync().attach(next, itemID: "sync-requested", enabled: false) { [Self.french] }
+        #expect(next.requested == [1])
+        #expect(next.automaticSync == false)
+    }
+
+    @Test func aRequestTakesAnUndoBackAndAnUndoTheRequest() {
+        let sync = PlayerSubtitleSync()
+        let engine = SyncingEngine()
+        sync.attach(engine, itemID: "sync-request-undo", enabled: true) { [Self.english] }
+        engine.select(1)
+        sync.undo()
+        sync.request()
+        let asked = SyncingEngine()
+        PlayerSubtitleSync().attach(asked, itemID: "sync-request-undo", enabled: true) { [Self.english] }
+        #expect(asked.undone.isEmpty)
+        #expect(asked.requested == [1])
+
+        sync.undo()
+        let undone = SyncingEngine()
+        PlayerSubtitleSync().attach(undone, itemID: "sync-request-undo", enabled: true) { [Self.english] }
+        #expect(undone.undone == [1])
+        #expect(undone.requested.isEmpty)
+    }
+
     @Test func aPauseIsNewsOncePerItem() {
         let sync = PlayerSubtitleSync()
         sync.attach(SyncingEngine(), itemID: "sync-pause-a", enabled: true) { [] }
@@ -102,6 +137,8 @@ struct PlayerSubtitleSyncTests {
         controller.subtitleSync.attach(engine, itemID: "sync-wiring", enabled: true) { [] }
         controller.adjustments.undoSubtitleSync()
         #expect(engine.undoCount == 1)
+        controller.adjustments.requestSubtitleSync()
+        #expect(engine.requestCount == 1)
     }
 }
 
@@ -179,6 +216,22 @@ struct SubtitleSyncTextTests {
         #expect(SubtitleSyncText.status(.idle, paused: true) == "Paused to keep playback smooth")
         // A timing found before the pause stays, and is what matters.
         #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: 2.4)), paused: true) == "\(Self.seconds(2.4)) s later")
+        #expect(SubtitleSyncText.status(.idle, gaveUp: true) == "No match found")
+    }
+
+    /// Only for a file from outside the video that nothing is syncing, on a
+    /// device that can listen.
+    @Test func syncIsOfferedForAnIdleSideLoadedFile() {
+        func track(_ source: PlayerTrack.Source) -> PlayerTrack {
+            PlayerTrack(engineID: 1, kind: .subtitle, displayName: "English", isSelected: true, source: source)
+        }
+        #expect(SubtitleSyncText.offersRequest(.idle, paused: false, selected: track(.external), isAvailable: true))
+        #expect(SubtitleSyncText.offersRequest(.idle, paused: false, selected: track(.downloaded), isAvailable: true))
+        #expect(!SubtitleSyncText.offersRequest(.idle, paused: false, selected: track(.embedded), isAvailable: true))
+        #expect(!SubtitleSyncText.offersRequest(.idle, paused: false, selected: nil, isAvailable: true))
+        #expect(!SubtitleSyncText.offersRequest(.listening, paused: false, selected: track(.external), isAvailable: true))
+        #expect(!SubtitleSyncText.offersRequest(.idle, paused: true, selected: track(.external), isAvailable: true))
+        #expect(!SubtitleSyncText.offersRequest(.idle, paused: false, selected: track(.external), isAvailable: false))
     }
 
     /// In the device's own decimal style, as the player shows it.
@@ -209,6 +262,8 @@ private final class SyncingEngine: PlayerEngine {
     var restored: [(trackID: Int, timing: SubtitleTiming)] = []
     var undone: [Int] = []
     var undoCount = 0
+    var requested: [Int] = []
+    var requestCount = 0
 
     func play() {}
     func pause() {}
@@ -236,6 +291,15 @@ private final class SyncingEngine: PlayerEngine {
 
     func undoSubtitleSync(trackID: Int) {
         undone.append(trackID)
+    }
+
+    func requestSubtitleSync() {
+        requestCount += 1
+        subtitleSync = .listening
+    }
+
+    func requestSubtitleSync(trackID: Int) {
+        requested.append(trackID)
     }
 
     /// Side-loaded tracks only, numbered from 1 as the engine numbers them.
