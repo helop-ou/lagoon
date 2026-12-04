@@ -23,6 +23,7 @@ report. One marketing version spans many builds.
 ### New features
 
 - Subtitles that come from outside the video now sync themselves to its audio while you watch, usually within a few minutes. A short notice says when they move, and you can undo it in the player's Subtitles. Turn it off in Settings, Subtitles. If playback starts to struggle, sync pauses and says so. Not on the Apple TV HD, which needs all its power for playback.
+- Lagoon can ask whether you are still watching. After three episodes and 90 minutes without a press or a touch, it asks before playing the next one, and stops if nobody answers. Off until you turn it on in Settings, Playback.
 
 ### Bug fixes
 
