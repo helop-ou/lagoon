@@ -43,6 +43,7 @@ final class PlayerSubtitleSync {
     /// file. Read when needed: subtitle search adds tracks mid-play.
     private var tracks: () -> [SubtitleSyncTrack?] = { [] }
     private var kept: SubtitleSyncState = .idle
+    private var pauseAnnouncedFor: String?
 
     /// Before the first subtitle track loads, so a remembered outcome is in
     /// place when it does.
@@ -73,6 +74,14 @@ final class PlayerSubtitleSync {
         kept = engine.subtitleSync
         guard case .synced(let timing) = kept, let track = selectedTrack() else { return }
         Self.memory.remember(.timing(timing), for: track, itemID: itemID)
+    }
+
+    /// True the first time playback pauses sync for an item while the app
+    /// runs: strain that comes back is not news.
+    func announcesPause() -> Bool {
+        guard pauseAnnouncedFor != itemID else { return false }
+        pauseAnnouncedFor = itemID
+        return true
     }
 
     func undo() {

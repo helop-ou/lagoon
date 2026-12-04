@@ -17,6 +17,7 @@ struct PlayerControlPanel: View {
     var subtitleLoadState: SubtitleLoadState = .idle
     var onRetrySubtitleLoad: (() -> Void)? = nil
     var subtitleSync: SubtitleSyncState = .idle
+    var subtitleSyncPaused = false
     var onUndoSubtitleSync: (() -> Void)? = nil
     var together: PlayerTogetherState? = nil
     var onLeaveGroup: (() -> Void)? = nil
@@ -659,7 +660,7 @@ struct PlayerControlPanel: View {
 
     @ViewBuilder
     private var subtitleSyncStatus: some View {
-        if let status = SubtitleSyncText.status(subtitleSync) {
+        if let status = SubtitleSyncText.status(subtitleSync, paused: subtitleSyncPaused) {
             VStack(alignment: .leading, spacing: Metrics.Space.m) {
                 Label("Sync to Audio: \(status)", systemImage: "waveform")
                     .foregroundStyle(.secondary)

@@ -37,6 +37,7 @@ struct PlayerControlPanelHost: View, Equatable {
             subtitleLoadState: engine.subtitleLoadState,
             onRetrySubtitleLoad: { engine.retrySubtitleLoad() },
             subtitleSync: engine.subtitleSync,
+            subtitleSyncPaused: engine.subtitleSyncPaused,
             onUndoSubtitleSync: {
                 if let adjustments {
                     adjustments.undoSubtitleSync()

@@ -24,19 +24,31 @@ nonisolated enum SubtitleSyncText {
         }
     }
 
-    /// A switch to another track starts afresh: its restored timing is no
-    /// news, and its listening is.
-    static func notice(
-        from old: SubtitleSyncState,
-        track oldTrack: Int?,
-        to new: SubtitleSyncState,
-        track newTrack: Int?
-    ) -> String? {
-        notice(from: oldTrack == newTrack ? old : .idle, to: new)
+    /// What the notice watches: the sync, the selected track, and whether
+    /// playback paused the listening.
+    struct Moment: Equatable {
+        var state: SubtitleSyncState
+        var track: Int?
+        var paused = false
     }
 
-    /// Nil while sync is idle.
-    static func status(_ state: SubtitleSyncState) -> String? {
+    /// A switch to another track starts afresh: its restored timing is no
+    /// news, and its listening is. A pause is news only when `announcesPause`,
+    /// and listening again after one is not news at all.
+    static func notice(from old: Moment, to new: Moment, announcesPause: Bool) -> String? {
+        if new.paused, !old.paused {
+            return announcesPause ? String(localized: "Subtitle sync paused to keep playback smooth") : nil
+        }
+        guard !old.paused, !new.paused else { return nil }
+        return notice(from: old.track == new.track ? old.state : .idle, to: new.state)
+    }
+
+    /// Nil while sync is idle and not paused. A timing found before a pause
+    /// stays, so it is what the panel shows.
+    static func status(_ state: SubtitleSyncState, paused: Bool = false) -> String? {
+        if paused, !state.isSynced {
+            return String(localized: "Paused to keep playback smooth")
+        }
         switch state {
         case .idle:
             return nil
@@ -59,5 +71,11 @@ nonisolated enum SubtitleSyncText {
         return timing.offset > 0
             ? String(localized: "Subtitles synced, \(seconds) s later. Undo in Subtitles.")
             : String(localized: "Subtitles synced, \(seconds) s earlier. Undo in Subtitles.")
+    }
+}
+
+private extension SubtitleSyncState {
+    var isSynced: Bool {
+        if case .synced = self { true } else { false }
     }
 }
