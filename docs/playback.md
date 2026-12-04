@@ -391,7 +391,10 @@ for that item: a fallback rung, a replay or a reopened player starts in
 step.
 
 **Subtitle sync:** a side-loaded subtitle syncs itself to the audio, usually
-within 2 to 3 minutes, unless Settings, Subtitles, Sync to Audio is off. The
+within 2 to 3 minutes, unless Settings, Subtitles, Sync to Audio is off. A
+two-core device (the Apple TV HD) never listens, as it would cost about a
+tenth of a core beside playback, and hides the setting
+(`SubtitleSyncSupport`). The
 engine does the listening and decides when the subtitles move; see the
 engine guide's Subtitle sync. The app only turns it on, tells the viewer and
 remembers the result:
