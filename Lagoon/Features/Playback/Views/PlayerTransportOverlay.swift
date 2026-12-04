@@ -38,7 +38,13 @@ struct PlayerTransportOverlay<Controls: View>: View {
                 HStack(alignment: .bottom, spacing: Metrics.Space.xl) {
                     titleRow
                         .foregroundStyle(.white)
-                    controls
+                    // Centred on the row's buttons: under them it lined
+                    // up with nothing.
+                    HStack(spacing: Metrics.Space.l) {
+                        playbackStatus
+                            .foregroundStyle(.white)
+                        controls
+                    }
                 }
 
                 PlayerScrubber(
@@ -97,21 +103,33 @@ struct PlayerTransportOverlay<Controls: View>: View {
                     .font(.title2.bold())
             }
             Spacer()
-            if engine.rate != 1 {
-                Text(PlaybackRatePolicy.title(engine.rate))
-                    .font(.callout.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("player.playbackRate.value")
-            }
-            if engine.isPaused {
-                Image(systemName: "pause.fill")
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-            }
         }
         .opacity(isScrubbing ? 0 : 1)
         .animation(.easeInOut(duration: Motion.fast), value: isScrubbing)
         .allowsHitTesting(false)
+    }
+
+    /// The speed when it is not 1, and a pause mark.
+    @ViewBuilder
+    private var playbackStatus: some View {
+        if engine.rate != 1 || engine.isPaused {
+            HStack(spacing: Metrics.Space.m) {
+                if engine.rate != 1 {
+                    Text(PlaybackRatePolicy.title(engine.rate))
+                        .font(.callout.monospacedDigit().weight(.semibold))
+                        .accessibilityIdentifier("player.playbackRate.value")
+                }
+                if engine.isPaused {
+                    Image(systemName: "pause.fill")
+                        .font(.body)
+                        .imageScale(.medium)
+                }
+            }
+            .foregroundStyle(.secondary)
+            .opacity(isScrubbing ? 0 : 1)
+            .animation(.easeInOut(duration: Motion.fast), value: isScrubbing)
+            .allowsHitTesting(false)
+        }
     }
 
     private var scrim: some View {
