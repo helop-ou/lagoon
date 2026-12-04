@@ -103,7 +103,7 @@ struct AcknowledgementsTests {
             try #require(Acknowledgements.components.first { $0.id == id })
         }
         #expect(try entry("ffmpeg").version == String(cString: av_version_info()))
-        // dav1d reports `git describe`, e.g. "1.5.4-0-g54706fc": zero commits
+        // dav1d reports `git describe`, e.g. "1.5.5-0-g6c7bee6": zero commits
         // past the tag. The release is the part before the first hyphen.
         let dav1d = String(cString: dav1d_version()).split(separator: "-").first.map(String.init)
         #expect(try entry("dav1d").version == dav1d)
