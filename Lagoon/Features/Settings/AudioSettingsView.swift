@@ -4,7 +4,10 @@ struct AudioSettingsView: View {
     @Bindable var trackPreferences: TrackPreferencesStore
 
     private static let channelLimitFooter: LocalizedStringKey =
-        "Downmixes wider audio for TV speakers or headphones. While a limit is on, audio is decoded on this device, so Dolby Atmos plays without its height channels. Night Mode and Dialogue Boost are in the player's Audio tab."
+        "Downmixes wider audio for TV speakers or headphones. Stereo drops the subwoofer channel unless you keep it, for speakers with a subwoofer on a stereo connection. Night Mode and Dialogue Boost are in the player's Audio tab."
+
+    private static let quietFilmsFooter: LocalizedStringKey =
+        "Brings a film mixed much quieter than television up to a normal level. Louder titles are left alone. While this or a channel limit is on, audio is decoded on this device, so Dolby Atmos plays without its height channels."
 
     private var audioMode: AudioDefaultMode { trackPreferences.values.audioMode }
 
@@ -72,6 +75,15 @@ struct AudioSettingsView: View {
                     selection: $trackPreferences.values.channelLimit,
                     optionTitle: \.title
                 )
+
+                TVSettingsToggle("Keep Subwoofer Channel", isOn: $trackPreferences.values.keepsSubwooferChannel)
+                    .accessibilityIdentifier("settings.audio.keepsSubwooferChannel")
+                    .disabled(trackPreferences.values.channelLimit != .stereo)
+            }
+
+            TVSettingsSection("Loudness", footer: Self.quietFilmsFooter) {
+                TVSettingsToggle("Raise Quiet Films", isOn: $trackPreferences.values.raisesQuietFilms)
+                    .accessibilityIdentifier("settings.audio.raisesQuietFilms")
             }
         }
     }
@@ -103,10 +115,23 @@ struct AudioSettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("settings.audio.channelLimit")
+
+                Toggle("Keep Subwoofer Channel", isOn: $trackPreferences.values.keepsSubwooferChannel)
+                    .accessibilityIdentifier("settings.audio.keepsSubwooferChannel")
+                    .disabled(trackPreferences.values.channelLimit != .stereo)
             } header: {
                 Text("Sound")
             } footer: {
                 Text(Self.channelLimitFooter)
+            }
+
+            Section {
+                Toggle("Raise Quiet Films", isOn: $trackPreferences.values.raisesQuietFilms)
+                    .accessibilityIdentifier("settings.audio.raisesQuietFilms")
+            } header: {
+                Text("Loudness")
+            } footer: {
+                Text(Self.quietFilmsFooter)
             }
         }
     }
