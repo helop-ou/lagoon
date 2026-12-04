@@ -8,9 +8,9 @@ import UIKit
 /// SwiftUI's focus state cannot reach, and the Episodes menu opens on the
 /// playing episode.
 ///
-/// Serialized: each test makes its own window key, and the scene has one
-/// focus.
-@Suite("Player row focus", .serialized)
+/// Each test that makes a window key takes `KeyWindowTurn`: the scene has
+/// one focus.
+@Suite("Player row focus")
 @MainActor
 struct PlayerRowFocusTests {
     @Test func theHostingControllerPrefersTheButtonAFocusRequestNames() {
@@ -27,6 +27,10 @@ struct PlayerRowFocusTests {
     /// The whole path on a real focus system: the surface holds focus, and
     /// the request moves it to the menu button, which reports it back.
     @Test func aFocusRequestMovesFocusFromTheSurfaceToTheSoundButton() async throws {
+        try await KeyWindowTurn.take { try await focusRequestMovesFocus() }
+    }
+
+    private func focusRequestMovesFocus() async throws {
         let menus = PlayerRowMenus()
         let controller = MenuGateHostingController(rootView: VStack {
             Button("Surface") {}
@@ -68,6 +72,10 @@ struct PlayerRowFocusTests {
     /// The system puts focus where it likes when a menu opens: on a single
     /// selection's checked row, and otherwise on the first.
     @Test func theEpisodesMenuOpensOnThePlayingEpisode() async throws {
+        try await KeyWindowTurn.take { try await episodesMenuOpensOnThePlayingEpisode() }
+    }
+
+    private func episodesMenuOpensOnThePlayingEpisode() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         let controller = UIViewController()
