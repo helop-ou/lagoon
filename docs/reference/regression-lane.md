@@ -60,6 +60,10 @@ Delivery hooks:
   failure so the fallback ladder runs.
 - `-debug.simulatorTranscode` only withdraws HEVC and Dolby Vision from the
   profile, and it never forces a transcode by itself.
+- `-debug.regressionStillWatchingAfterSeconds <n>` stands in for the three
+  episodes and ninety minutes Ask If Still Watching waits for: one untouched
+  item and `n` seconds. The near-end fixture plays thirty seconds before its
+  card and fifteen after it, so the journeys pass 20.
 
 ## State on the simulator
 
