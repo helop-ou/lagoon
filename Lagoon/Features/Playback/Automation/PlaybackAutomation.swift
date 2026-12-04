@@ -20,6 +20,9 @@ final class PlaybackAutomation {
     /// Timing shared by the pending handoff and the card's visible progress.
     private(set) var nextUpTiming: PlaybackCountdown?
     private(set) var nextUpCardStart: Double?
+    /// Autoplay has run untouched for long enough that the next item waits
+    /// for an answer. The question takes the card's place.
+    private(set) var asksStillWatching = false
     /// The panel and an open scrub own the remote. A prompt must not change
     /// what Select does underneath them. Set by the player view.
     var isSuppressed = false {
@@ -67,16 +70,37 @@ final class PlaybackAutomation {
     private var handledSegmentIDs: Set<String> = []
     private var skipCountdown: Task<Void, Never>?
     private var nextUpCountdown: Task<Void, Never>?
+    private var presence: StillWatchingWatch
+    /// The item about to begin was started by a countdown or the end of the
+    /// file, not by the viewer.
+    private var nextItemIsAutoplay = false
     private let defaults: UserDefaults
     private let countdown: Duration
+    private let now: () -> ContinuousClock.Instant
 
-    /// `countdown` is how long both fills run. Tests shorten it.
+    /// `countdown` is how long both fills run. Tests shorten it, and move
+    /// `now`.
     init(
         defaults: UserDefaults = .standard,
-        countdown: Duration = .seconds(SkipMode.autoDelaySeconds)
+        countdown: Duration = .seconds(SkipMode.autoDelaySeconds),
+        now: @escaping () -> ContinuousClock.Instant = { .now }
     ) {
         self.defaults = defaults
         self.countdown = countdown
+        self.now = now
+        presence = Self.stillWatchingWatch(defaults: defaults, now: now())
+    }
+
+    private static func stillWatchingWatch(defaults: UserDefaults, now: ContinuousClock.Instant) -> StillWatchingWatch {
+        #if DEBUG
+        // A journey cannot sit through three episodes and ninety minutes:
+        // one untouched item and this many seconds stand in for them.
+        let seconds = defaults.double(forKey: "debug.regressionStillWatchingAfterSeconds")
+        if defaults.bool(forKey: "debug.playerRegression"), seconds > 0 {
+            return StillWatchingWatch(now: now, items: 1, idle: .seconds(seconds))
+        }
+        #endif
+        return StillWatchingWatch(now: now)
     }
 
     var skipMode: SkipMode {
@@ -95,8 +119,21 @@ final class PlaybackAutomation {
         return NextUpPolicy.listFill(position: position, cardStart: nextUpCardStart, duration: duration)
     }
 
+    var asksIfStillWatching: Bool {
+        defaults.bool(forKey: StillWatchingWatch.defaultsKey)
+    }
+
+    /// In a group the server starts the next item for everyone, so one
+    /// member's silence cannot hold it. Set by the controller.
+    var isInGroup = false
+
+    private var isStillWatchingDue: Bool {
+        asksIfStillWatching && !isInGroup && autoplayMode == .autoDelay && presence.isDue(at: now())
+    }
+
+    /// Unanswered, the question means no: the file ends and nothing follows.
     var autoplaysOnFinish: Bool {
-        autoplayMode == .autoDelay && nextUpAnswer != .stay && hasNextUp
+        autoplayMode == .autoDelay && nextUpAnswer != .stay && hasNextUp && !isStillWatchingDue
     }
 
     /// Closing or handing off: no countdown may act on a gone engine.
@@ -115,6 +152,8 @@ final class PlaybackAutomation {
         self.segments = segments
         self.countdownWaitsForEnd = countdownWaitsForEnd
         handledSegmentIDs.removeAll()
+        if nextItemIsAutoplay { presence.noteAutoplay() }
+        nextItemIsAutoplay = false
         nextUpAnswer = .none
         position = 0
         duration = 0
@@ -185,13 +224,50 @@ final class PlaybackAutomation {
         return true
     }
 
+    /// The viewer asked for the next item.
     func playNext() {
+        presence.noteInput(at: now())
+        startNext(isAutoplay: false)
+    }
+
+    /// The countdown or the end of the file did.
+    func autoplayNext() {
+        startNext(isAutoplay: true)
+    }
+
+    private func startNext(isAutoplay: Bool) {
+        nextItemIsAutoplay = isAutoplay
         // Cancel the task but keep the timing: the card stays up while the
         // successor is prepared, and an emptied bar would read as the offer being
         // withdrawn.
         nextUpCountdown?.cancel()
         nextUpCountdown = nil
         onPlayNext?()
+    }
+
+    /// Any press or touch in the player, and any transport command from
+    /// outside it. It answers the question with a yes.
+    func noteViewerInput() {
+        presence.noteInput(at: now())
+        nextItemIsAutoplay = false
+        if asksStillWatching { evaluate() }
+    }
+
+    func keepWatching() {
+        noteViewerInput()
+    }
+
+    /// This episode is the last one.
+    func stopWatching() {
+        guard asksStillWatching else { return }
+        nextUpAnswer = .stay
+        cancelNextUpCountdown()
+        evaluate()
+    }
+
+    func stopAskingIfStillWatching() {
+        defaults.set(false, forKey: StillWatchingWatch.defaultsKey)
+        noteViewerInput()
     }
 
     /// Back on the card. In Automatic mode the first one means "not yet",
@@ -278,12 +354,15 @@ final class PlaybackAutomation {
             )
         }
         nextUpCardStart = cardStart
-        let shows: Bool
+        let reached: Bool
         if let cardStart, hasPosition, !isSuppressed, nextUpAnswer != .stay {
-            shows = position >= cardStart
+            reached = position >= cardStart
         } else {
-            shows = false
+            reached = false
         }
+        let asks = reached && isStillWatchingDue
+        asksStillWatching = asks
+        let shows = reached && !asks
         showsNextUp = shows
         let counting = shows && autoplayMode == .autoDelay
             && countdownStart.map { position >= $0 } == true
@@ -296,7 +375,7 @@ final class PlaybackAutomation {
         nextUpCountdown = Task { [weak self] in
             try? await Task.sleep(until: timing.deadline, clock: .continuous)
             guard let self, !Task.isCancelled, self.isCountingDown else { return }
-            self.playNext()
+            self.autoplayNext()
         }
     }
 

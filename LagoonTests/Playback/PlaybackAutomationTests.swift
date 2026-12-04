@@ -603,4 +603,171 @@ struct PlaybackAutomationTests {
         automation.tick(position: 1_201, duration: 1_320)
         #expect(automation.isCountingDown)
     }
+
+    // MARK: - Still watching
+
+    private final class Clock {
+        var instant = ContinuousClock.now
+    }
+
+    /// Three items into a run nobody touched: the first began with the
+    /// viewer and two followed by themselves.
+    private func longRun(
+        asks: Bool? = true,
+        autoplay: AutoplayMode = .autoDelay,
+        autoplays: Int = 2,
+        idle: Duration = .seconds(91 * 60)
+    ) -> (automation: PlaybackAutomation, clock: Clock, defaults: UserDefaults) {
+        let defaults = defaults(autoplay: autoplay)
+        if let asks { defaults.set(asks, forKey: StillWatchingWatch.defaultsKey) }
+        let clock = Clock()
+        let automation = PlaybackAutomation(defaults: defaults, countdown: Self.countdown, now: { clock.instant })
+        automation.beginItem(segments: [])
+        for _ in 0..<autoplays {
+            automation.autoplayNext()
+            automation.beginItem(segments: [])
+        }
+        automation.setNextUpAvailable(true)
+        clock.instant += idle
+        return (automation, clock, defaults)
+    }
+
+    @Test func aLongUntouchedRunAsksInsteadOfCountingDown() {
+        let (automation, _, _) = longRun()
+        automation.tick(position: 1_300, duration: 1_320)
+        #expect(!automation.asksStillWatching)
+
+        automation.tick(position: 1_316, duration: 1_320)
+        #expect(automation.asksStillWatching)
+        #expect(!automation.showsNextUp)
+        #expect(!automation.isCountingDown)
+        // Unanswered at the end of the file, nothing follows.
+        #expect(!automation.autoplaysOnFinish)
+    }
+
+    @Test func aShortRunOrARecentPressIsNotAskedAbout() {
+        let twoItems = longRun(autoplays: 1).automation
+        twoItems.tick(position: 1_316, duration: 1_320)
+        #expect(!twoItems.asksStillWatching)
+        #expect(twoItems.isCountingDown)
+
+        let anHour = longRun(idle: .seconds(60 * 60)).automation
+        anHour.tick(position: 1_316, duration: 1_320)
+        #expect(!anHour.asksStillWatching)
+        #expect(anHour.autoplaysOnFinish)
+    }
+
+    @Test func itIsOffUntilTurnedOn() {
+        let automation = longRun(asks: nil).automation
+        automation.tick(position: 1_316, duration: 1_320)
+        #expect(!automation.asksStillWatching)
+        #expect(automation.isCountingDown)
+    }
+
+    @Test func keepingOnWatchingBringsTheCountdownBackAndStartsTheCountOver() async {
+        let (automation, clock, _) = longRun()
+        var played = 0
+        automation.onPlayNext = { played += 1 }
+        automation.tick(position: 1_316, duration: 1_320)
+        automation.keepWatching()
+        #expect(!automation.asksStillWatching)
+        #expect(automation.showsNextUp)
+        await eventually { played == 1 }
+        #expect(played == 1)
+
+        automation.beginItem(segments: [])
+        clock.instant += .seconds(91 * 60)
+        automation.tick(position: 1_316, duration: 1_320)
+        #expect(!automation.asksStillWatching)
+    }
+
+    @Test func stoppingMakesThisEpisodeTheLast() {
+        let automation = longRun().automation
+        automation.tick(position: 1_316, duration: 1_320)
+        automation.stopWatching()
+        #expect(!automation.asksStillWatching)
+        #expect(!automation.showsNextUp)
+        #expect(automation.nextUpAnswer == .stay)
+        #expect(!automation.autoplaysOnFinish)
+    }
+
+    @Test func notAskingAgainTurnsTheSettingOffAndPlaysOn() {
+        let (automation, _, defaults) = longRun()
+        automation.tick(position: 1_316, duration: 1_320)
+        automation.stopAskingIfStillWatching()
+        #expect(!defaults.bool(forKey: StillWatchingWatch.defaultsKey))
+        #expect(!automation.asksStillWatching)
+        #expect(automation.isCountingDown)
+    }
+
+    /// A press mid-run, or the viewer choosing the next episode themselves.
+    @Test func anyInputStartsTheCountOver() {
+        let pressed = longRun()
+        pressed.automation.noteViewerInput()
+        pressed.clock.instant += .seconds(91 * 60)
+        pressed.automation.tick(position: 1_316, duration: 1_320)
+        #expect(!pressed.automation.asksStillWatching)
+
+        let chose = longRun(autoplays: 1)
+        chose.automation.playNext()
+        chose.automation.beginItem(segments: [])
+        chose.automation.autoplayNext()
+        chose.automation.beginItem(segments: [])
+        chose.clock.instant += .seconds(91 * 60)
+        chose.automation.tick(position: 1_316, duration: 1_320)
+        #expect(!chose.automation.asksStillWatching)
+    }
+
+    /// The countdown and the end of the file can both ask for the next
+    /// item. That is still one item.
+    @Test func anItemAskedForTwiceCountsOnce() {
+        let (automation, clock, _) = longRun(autoplays: 0, idle: .zero)
+        automation.autoplayNext()
+        automation.autoplayNext()
+        automation.beginItem(segments: [])
+        clock.instant += .seconds(91 * 60)
+        automation.tick(position: 1_316, duration: 1_320)
+        #expect(!automation.asksStillWatching)
+    }
+
+    /// The regression lane's stand-in for three episodes and ninety
+    /// minutes. It needs the lane's own flag beside it.
+    @Test func aJourneyMayShortenTheWait() {
+        func automation(lane: Bool) -> (PlaybackAutomation, Clock) {
+            let defaults = defaults()
+            defaults.set(true, forKey: StillWatchingWatch.defaultsKey)
+            defaults.set(lane, forKey: "debug.playerRegression")
+            defaults.set(20.0, forKey: "debug.regressionStillWatchingAfterSeconds")
+            let clock = Clock()
+            let automation = PlaybackAutomation(defaults: defaults, countdown: Self.countdown, now: { clock.instant })
+            automation.beginItem(segments: [])
+            automation.setNextUpAvailable(true)
+            return (automation, clock)
+        }
+        let (lane, laneClock) = automation(lane: true)
+        laneClock.instant += .seconds(19)
+        lane.tick(position: 1_316, duration: 1_320)
+        #expect(!lane.asksStillWatching)
+        laneClock.instant += .seconds(2)
+        lane.tick(position: 1_317, duration: 1_320)
+        #expect(lane.asksStillWatching)
+
+        let (viewer, viewerClock) = automation(lane: false)
+        viewerClock.instant += .seconds(21)
+        viewer.tick(position: 1_316, duration: 1_320)
+        #expect(!viewer.asksStillWatching)
+    }
+
+    @Test func aGroupAndAskEveryTimeAreNeverAsked() {
+        let group = longRun().automation
+        group.isInGroup = true
+        group.tick(position: 1_316, duration: 1_320)
+        #expect(!group.asksStillWatching)
+        #expect(group.autoplaysOnFinish)
+
+        let card = longRun(autoplay: .card).automation
+        card.tick(position: 1_316, duration: 1_320)
+        #expect(!card.asksStillWatching)
+        #expect(card.showsNextUp)
+    }
 }

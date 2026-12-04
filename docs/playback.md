@@ -555,6 +555,26 @@ integration](reference/playback/system-integration.md).
 - An accepted hand-off keeps its card through `playNext` while the successor
   prepares, so the offer never looks withdrawn.
 
+**Still watching:**
+
+- Ask If Still Watching is off until the viewer turns it on in Settings,
+  Playback, and applies only where the next episode plays automatically.
+- `StillWatchingWatch` counts the items autoplay has started since the last
+  input. Once three have played and 90 minutes have passed, the next Up
+  Next card gives way to a question and nothing counts down behind it. Both
+  have to pass, as in Jellyfin's own prompt, so a run of short episodes is
+  not asked about every half hour.
+- Keep Watching starts the count over and brings the card and its countdown
+  back. Stop makes the episode the last one, as Back on the card does.
+  Don't Ask Again turns the setting off. Unanswered, the file ends and the
+  player closes.
+- Input is any press or touch in the player, the viewer choosing an episode,
+  and a transport command from the lock screen or Control Centre. A timed
+  skip is not: it seeks through the same call, so the count is taken where
+  the commands arrive and not where they land.
+- A Watch Together group is never asked. The server starts the next item for
+  everyone, so one member's silence could not hold it.
+
 **iOS presentation:**
 
 - A screen only _requests_ playback through `playerPresentation`. The single

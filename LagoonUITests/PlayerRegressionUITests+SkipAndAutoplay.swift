@@ -345,6 +345,56 @@ extension PlayerRegressionUITests {
         assertPlayerClosesAtTheEndWithoutAdvancing(app, first: first)
     }
 
+    /// A long untouched run asks before the next episode, and nothing counts
+    /// down behind the question. Keep Watching brings the card back and the
+    /// next episode starts.
+    func testStillWatchingAsksThenKeepWatchingRollsOn() throws {
+        let (app, first) = try launchNearEndOfHandoffEpisode(autoplayMode: "autoDelay", asksIfStillWatching: true)
+        let question = app.alerts["Still Watching?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 50), "The question never came up")
+        let asked = state(in: app)
+        XCTAssertEqual(asked.string("item"), first.string("item"))
+        XCTAssertEqual(asked.int("nextUp"), 0, "The card stayed up behind the question: \(asked.raw)")
+        attachScreenshot(of: app, named: "still-watching")
+        XCTAssertTrue(question.buttons["Keep Watching"].firstMatch.exists)
+        XCTAssertTrue(question.buttons["Don’t Ask Again"].firstMatch.exists)
+        XCTAssertTrue(question.buttons["Stop"].firstMatch.exists)
+        choose(question.buttons["Keep Watching"].firstMatch)
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5), "Keep Watching left the question up")
+        let handoff = waitForAutoplaySuccessor(in: app, after: first)
+        XCTAssertFalse(handoff.successor.string("item").isEmpty, "No successor became ready")
+        XCTAssertNotEqual(handoff.successor.string("item"), first.string("item"))
+        XCTAssertEqual(handoff.successor.int("paused"), 0)
+    }
+
+    /// Nobody answers: the episode ends and nothing follows.
+    func testUnansweredStillWatchingClosesAtTheEnd() throws {
+        let (app, first) = try launchNearEndOfHandoffEpisode(autoplayMode: "autoDelay", asksIfStillWatching: true)
+        let question = app.alerts["Still Watching?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 50), "The question never came up")
+        assertPlayerClosesAtTheEndWithoutAdvancing(app, first: first, forbidsCard: true)
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5), "The question outlived the player")
+    }
+
+    /// Stop makes the episode the last one, as Back on the card does.
+    func testStopAtStillWatchingClosesAtTheEnd() throws {
+        let (app, first) = try launchNearEndOfHandoffEpisode(autoplayMode: "autoDelay", asksIfStillWatching: true)
+        let question = app.alerts["Still Watching?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 50), "The question never came up")
+        choose(question.buttons["Stop"].firstMatch)
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5), "Stop left the question up")
+        let stopped = state(in: app)
+        XCTAssertEqual(stopped.string("item"), first.string("item"), "Stop changed episode: \(stopped.raw)")
+        assertPlayerClosesAtTheEndWithoutAdvancing(app, first: first, forbidsCard: true)
+    }
+
+    /// The question's buttons are stacked, the first one focused. tvOS lists
+    /// each twice, so callers pass the first match.
+    private func choose(_ button: XCUIElement) {
+        moveFocus(to: button, maxPresses: 4) { remote.press(.down) }
+        remote.press(.select)
+    }
+
     func testAutoplayOffShowsNoCardAndClosesAtTheEnd() throws {
         let (app, first) = try launchNearEndOfHandoffEpisode(autoplayMode: "off")
         assertPlayerClosesAtTheEndWithoutAdvancing(app, first: first, forbidsCard: true)
@@ -357,7 +407,8 @@ extension PlayerRegressionUITests {
     }
 
     private func launchNearEndOfHandoffEpisode(
-        autoplayMode: String
+        autoplayMode: String,
+        asksIfStillWatching: Bool = false
     ) throws -> (XCUIApplication, RegressionState) {
         let app = launchPlayer(
             title: "episode-handoff-regression",
@@ -368,7 +419,14 @@ extension PlayerRegressionUITests {
                 "-debug.regressionStartNearEnd", "YES",
                 "-playback.skipMode", "button",
                 "-playback.autoplayMode", autoplayMode,
-            ]
+            ] + (asksIfStillWatching ? [
+                "-playback.asksIfStillWatching", "YES",
+                // One untouched item and twenty seconds stand in for three
+                // episodes and ninety minutes: less than the thirty the
+                // fixture plays before its card, and more than the fifteen
+                // left after an answer, or the question would come back.
+                "-debug.regressionStillWatchingAfterSeconds", "20",
+            ] : [])
         )
         try requireRegressionFixture(in: app)
         let first = waitForState(in: app, timeout: 60) {

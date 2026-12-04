@@ -35,7 +35,7 @@ final class PlaybackController {
         didSet { automation.setNextUpAvailable(nextUp != nil) }
     }
     let neighbours = PlayerNeighbours()
-    let automation = PlaybackAutomation()
+    let automation: PlaybackAutomation
     /// The lower quality offered after repeated stalls.
     let qualityOffer = PlaybackQualityOffer()
     @ObservationIgnored private var qualityOfferPolicy = PlaybackQualityOfferPolicy()
@@ -70,7 +70,9 @@ final class PlaybackController {
     @ObservationIgnored var onBufferingChanged: ((Bool) -> Void)?
     /// Set while a SyncPlay group owns the transport. Weak so neither end
     /// keeps the other alive. When nil, every `user…` method acts locally.
-    @ObservationIgnored weak var groupTransport: (any GroupTransportRequests)?
+    @ObservationIgnored weak var groupTransport: (any GroupTransportRequests)? {
+        didSet { automation.isInGroup = groupTransport != nil }
+    }
     /// Extra HUD lines, such as SyncPlay's `Sync:` line.
     @ObservationIgnored var groupHUDLines: (() -> [String])?
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
@@ -169,7 +171,9 @@ final class PlaybackController {
     @ObservationIgnored private var transitionFeedbackTask: Task<Void, Never>?
     @ObservationIgnored private var startHooks = PlaybackStartHooks()
 
-    init() {
+    /// Tests hand in an automation with their own settings and clock.
+    init(automation: PlaybackAutomation? = nil) {
+        self.automation = automation ?? PlaybackAutomation()
         PlaybackLifecycleDiagnostics.controllerCreated(lifecycleID)
         successorPreparation.ceiling = { [weak self] in self?.qualityCap }
         qualityOffer.onAccept = { [weak self] in
@@ -1215,7 +1219,7 @@ final class PlaybackController {
             return
         }
         guard automation.autoplaysOnFinish, nextUp != nil, !isAdvancing else { return }
-        automation.playNext()
+        automation.autoplayNext()
     }
 
     /// The app is away and picture in picture does not show the picture, so
@@ -1353,12 +1357,29 @@ final class PlaybackController {
     }
 
     var transportActions: PlayerTransportActions {
+        // Not in the `user` calls themselves: a timed skip seeks through
+        // one, and that is nobody's input.
         PlayerTransportActions(
-            play: { [weak self] in self?.userPlay() },
-            pause: { [weak self] in self?.userPause() },
-            togglePause: { [weak self] in self?.userTogglePause() },
-            seek: { [weak self] seconds, resume in self?.userSeek(to: seconds, resume: resume) },
-            seekBy: { [weak self] seconds in self?.userSeek(by: seconds) }
+            play: { [weak self] in
+                self?.automation.noteViewerInput()
+                self?.userPlay()
+            },
+            pause: { [weak self] in
+                self?.automation.noteViewerInput()
+                self?.userPause()
+            },
+            togglePause: { [weak self] in
+                self?.automation.noteViewerInput()
+                self?.userTogglePause()
+            },
+            seek: { [weak self] seconds, resume in
+                self?.automation.noteViewerInput()
+                self?.userSeek(to: seconds, resume: resume)
+            },
+            seekBy: { [weak self] seconds in
+                self?.automation.noteViewerInput()
+                self?.userSeek(by: seconds)
+            }
         )
     }
 
