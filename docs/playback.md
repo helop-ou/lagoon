@@ -397,18 +397,21 @@ engine guide's Subtitle sync. The app only turns it on, tells the viewer and
 remembers the result:
 
 - `SubtitleSyncNoticeToast` says "Syncing subtitles to the audio" when the
-  engine starts listening, and how far the subtitles moved when it applies a
-  timing. A later move under 0.5 s is a refinement and says nothing, and a
-  restored timing says nothing either. The toast is a leaf that reads
-  `subtitleSync` in its own body, and never takes focus.
+  engine starts listening, including on a switch to another file, and how
+  far the subtitles moved when it applies a timing. A later move under 0.5 s
+  is a refinement and says nothing, and a restored timing says nothing
+  either. The toast is a leaf that reads `subtitleSync` in its own body, and
+  never takes focus.
 - The Subtitles tab shows the state under the track list, with Undo Sync once
-  the subtitles have moved. Undo returns the file to its own timing until a
-  track is chosen again. Subtitle Offset still nudges on top of a synced
+  the subtitles have moved. Undo returns the file to its own timing for the
+  rest of the app's run. Subtitle Offset still nudges on top of a synced
   timing.
-- `PlayerSubtitleSync` keeps the timing per item and track while the app
-  runs (`SubtitleSyncMemory`), as the offset is kept, and restores it on the
-  next engine for that item, so a replay starts in step without listening
-  first.
+- Each file keeps its own result. The engine brings a file's timing back when
+  the viewer switches back to it, and `PlayerSubtitleSync` keeps the timing
+  or the undo per item and file while the app runs (`SubtitleSyncMemory`),
+  as the offset is kept, and hands it to the next engine for that item. It
+  names a file by source and Jellyfin stream index, not by engine track
+  number, which shifts between direct play and HLS.
 
 **Sound:** Night Mode, Dialogue Boost and the channel limit (Off, 5.1,
 Stereo) live behind the player's own Sound button, not in the panel: in the
