@@ -88,7 +88,19 @@ final class PlaybackAutomation {
         self.defaults = defaults
         self.countdown = countdown
         self.now = now
-        presence = StillWatchingWatch(now: now())
+        presence = Self.stillWatchingWatch(defaults: defaults, now: now())
+    }
+
+    private static func stillWatchingWatch(defaults: UserDefaults, now: ContinuousClock.Instant) -> StillWatchingWatch {
+        #if DEBUG
+        // A journey cannot sit through three episodes and ninety minutes:
+        // one untouched item and this many seconds stand in for them.
+        let seconds = defaults.double(forKey: "debug.regressionStillWatchingAfterSeconds")
+        if defaults.bool(forKey: "debug.playerRegression"), seconds > 0 {
+            return StillWatchingWatch(now: now, items: 1, idle: .seconds(seconds))
+        }
+        #endif
+        return StillWatchingWatch(now: now)
     }
 
     var skipMode: SkipMode {
