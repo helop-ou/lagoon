@@ -405,6 +405,11 @@ remembers the result:
   is a refinement and says nothing, and a restored timing says nothing
   either. The toast is a leaf that reads `subtitleSync` in its own body, and
   never takes focus.
+- When the engine pauses listening because playback is under strain
+  (`subtitleSyncPaused`), the notice says "Subtitle sync paused to keep
+  playback smooth" the first time for an item while the app runs
+  (`PlayerSubtitleSync.announcesPause()`), and never when it listens again.
+  The panel says so until a timing is found, then shows the timing.
 - The Subtitles tab shows the state under the track list, with Undo Sync once
   the subtitles have moved. Undo returns the file to its own timing for the
   rest of the app's run. Subtitle Offset still nudges on top of a synced
