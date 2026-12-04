@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/helop-ou/lagoon-engine.git",
       "state" : {
-        "revision" : "090aecc946f587400b88aed88adfdf0837f5fbd9",
-        "version" : "2.1.2"
+        "revision" : "1b3c5548f5757c75f88ce7b17a8b14ec2f5a9985",
+        "version" : "2.2.0"
       }
     }
   ],
