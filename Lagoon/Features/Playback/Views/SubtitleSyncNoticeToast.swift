@@ -8,6 +8,8 @@ import SwiftUI
 /// the remote from the video surface.
 struct SubtitleSyncNoticeToast: View {
     @PlayerEngineRef var engine: any PlayerEngine
+    /// Decides whether a pause is still news for this item.
+    let sync: PlayerSubtitleSync
     var reduceMotion = false
 
     private static let dwell = Duration.seconds(4)
@@ -25,13 +27,12 @@ struct SubtitleSyncNoticeToast: View {
         let text: String
     }
 
-    private struct Watched: Equatable {
-        let state: SubtitleSyncState
-        let track: Int?
-    }
-
-    private var watched: Watched {
-        Watched(state: engine.subtitleSync, track: engine.subtitleTracks.first(where: \.isSelected)?.engineID)
+    private var watched: SubtitleSyncText.Moment {
+        SubtitleSyncText.Moment(
+            state: engine.subtitleSync,
+            track: engine.subtitleTracks.first(where: \.isSelected)?.engineID,
+            paused: engine.subtitleSyncPaused
+        )
     }
 
     var body: some View {
@@ -49,7 +50,8 @@ struct SubtitleSyncNoticeToast: View {
         .animation(reduceMotion ? nil : .easeOut(duration: Motion.fast), value: shown?.id)
         .allowsHitTesting(false)
         .onChange(of: watched) { old, new in
-            guard let text = SubtitleSyncText.notice(from: old.state, track: old.track, to: new.state, track: new.track)
+            let pausing = new.paused && !old.paused
+            guard let text = SubtitleSyncText.notice(from: old, to: new, announcesPause: pausing && sync.announcesPause())
             else { return }
             shown = Shown(text: text)
         }

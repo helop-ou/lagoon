@@ -82,6 +82,19 @@ struct PlayerSubtitleSyncTests {
         #expect(next.undone == [1])
     }
 
+    @Test func aPauseIsNewsOncePerItem() {
+        let sync = PlayerSubtitleSync()
+        sync.attach(SyncingEngine(), itemID: "sync-pause-a", enabled: true) { [] }
+        let first = sync.announcesPause()
+        let again = sync.announcesPause()
+        // A fallback rung for the same item.
+        sync.attach(SyncingEngine(), itemID: "sync-pause-a", enabled: true) { [] }
+        let sameItem = sync.announcesPause()
+        sync.attach(SyncingEngine(), itemID: "sync-pause-b", enabled: true) { [] }
+        let nextItem = sync.announcesPause()
+        #expect([first, again, sameItem, nextItem] == [true, false, false, true])
+    }
+
     /// The panel's Undo reaches the engine the controller made last.
     @Test func theControllerHandsThePanelsUndoToItsEngine() {
         let controller = PlaybackController()
@@ -123,15 +136,37 @@ struct SubtitleSyncTextTests {
     }
 
     @Test func anotherTrackStartsAfresh() {
+        typealias Moment = SubtitleSyncText.Moment
         let synced = SubtitleSyncState.synced(SubtitleTiming(offset: 1.5))
-        #expect(SubtitleSyncText.notice(from: synced, track: 3, to: .listening, track: 4)
+        func notice(_ old: Moment, _ new: Moment) -> String? {
+            SubtitleSyncText.notice(from: old, to: new, announcesPause: false)
+        }
+        #expect(notice(Moment(state: synced, track: 3), Moment(state: .listening, track: 4))
             == "Syncing subtitles to the audio")
-        #expect(SubtitleSyncText.notice(from: .listening, track: 3, to: .listening, track: 4)
+        #expect(notice(Moment(state: .listening, track: 3), Moment(state: .listening, track: 4))
             == "Syncing subtitles to the audio")
         // Switching back to a track brings its timing back unannounced.
-        #expect(SubtitleSyncText.notice(from: .listening, track: 4, to: synced, track: 3) == nil)
-        #expect(SubtitleSyncText.notice(from: synced, track: 3, to: .synced(SubtitleTiming(offset: 3)), track: 3)
+        #expect(notice(Moment(state: .listening, track: 4), Moment(state: synced, track: 3)) == nil)
+        #expect(notice(Moment(state: synced, track: 3), Moment(state: .synced(SubtitleTiming(offset: 3)), track: 3))
             == "Subtitles synced to the audio again")
+    }
+
+    /// Strain comes and goes, so only its first pause is news, and listening
+    /// again after one is no news at all.
+    @Test func aPauseIsAnnouncedWhenAskedAndAResumeNever() {
+        typealias Moment = SubtitleSyncText.Moment
+        let listening = Moment(state: .listening, track: 3)
+        let paused = Moment(state: .idle, track: 3, paused: true)
+        #expect(SubtitleSyncText.notice(from: listening, to: paused, announcesPause: true)
+            == "Subtitle sync paused to keep playback smooth")
+        #expect(SubtitleSyncText.notice(from: listening, to: paused, announcesPause: false) == nil)
+        #expect(SubtitleSyncText.notice(from: paused, to: listening, announcesPause: false) == nil)
+        let synced = SubtitleSyncState.synced(SubtitleTiming(offset: 1.5))
+        #expect(SubtitleSyncText.notice(
+            from: Moment(state: synced, track: 3, paused: true),
+            to: Moment(state: synced, track: 3),
+            announcesPause: false
+        ) == nil)
     }
 
     @Test func thePanelShowsWhereTheSyncStands() {
@@ -141,6 +176,9 @@ struct SubtitleSyncTextTests {
         #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: 2.4))) == "\(Self.seconds(2.4)) s later")
         #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: -0.5))) == "\(Self.seconds(0.5)) s earlier")
         #expect(SubtitleSyncText.status(.synced(SubtitleTiming(scale: 24 / 25, offset: 0))) == "Retimed to the audio")
+        #expect(SubtitleSyncText.status(.idle, paused: true) == "Paused to keep playback smooth")
+        // A timing found before the pause stays, and is what matters.
+        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: 2.4)), paused: true) == "\(Self.seconds(2.4)) s later")
     }
 
     /// In the device's own decimal style, as the player shows it.

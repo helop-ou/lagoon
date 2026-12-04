@@ -86,7 +86,7 @@ struct VideoPlayerView: View {
             // A leaf reads the notices, so this body never subscribes to them.
             SyncPlayNoticeToast(store: syncPlay, reduceMotion: reduceMotion)
             if let engine = controller.engine, !panelOpen {
-                SubtitleSyncNoticeToast(engine: engine, reduceMotion: reduceMotion)
+                SubtitleSyncNoticeToast(engine: engine, sync: controller.subtitleSync, reduceMotion: reduceMotion)
             }
 
             // Keep CustomPlayerView and its display layer mounted across the
