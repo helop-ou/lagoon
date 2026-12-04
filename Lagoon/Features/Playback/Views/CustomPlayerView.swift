@@ -396,6 +396,15 @@ struct CustomPlayerView<Surface: View>: View {
             }
         }
         .background(Color.black.ignoresSafeArea())
+        .alert("Still Watching?", isPresented: stillWatchingQuestion) {
+            Button("Keep Watching") { automation.keepWatching() }
+            Button("Don’t Ask Again") { automation.stopAskingIfStillWatching() }
+            Button("Stop", role: .cancel) { automation.stopWatching() }
+        } message: {
+            if let nextUp {
+                Text("Up next: \(nextUp.title)")
+            }
+        }
         #if os(iOS)
         // On the whole player, beside what its children take: two fingers
         // land on the transport as often as on free picture.
@@ -499,6 +508,7 @@ struct CustomPlayerView<Surface: View>: View {
 
     private func handleMenu() {
         traceInput("menu")
+        automation.noteViewerInput()
         if isRowMenuPresented {
             // Back belongs to the open menu, never to the player under it.
             PlayerInputTrace.log("menu -> row menu")
@@ -772,6 +782,17 @@ struct CustomPlayerView<Surface: View>: View {
     private func pokeControls() {
         controlsVisible = true
         interactionToken += 1
+        automation.noteViewerInput()
+    }
+
+    /// Every answer changes what the automation asks, so the system's own
+    /// write has nothing to do. Not over an open row menu: only one
+    /// presentation can be up.
+    private var stillWatchingQuestion: Binding<Bool> {
+        Binding(
+            get: { automation.asksStillWatching && !isRowMenuPresented },
+            set: { _ in }
+        )
     }
 
     /// The hierarchy survives autoplay. Clear only per-item state and keep
@@ -1093,10 +1114,12 @@ struct CustomPlayerView<Surface: View>: View {
     }
 
     private func previousEpisode() {
+        automation.noteViewerInput()
         onPreviousEpisode?()
     }
 
     private func playEpisode(_ row: PlayerEpisodeList.Row) {
+        automation.noteViewerInput()
         #if os(tvOS)
         returnFocusToSurface()
         #else

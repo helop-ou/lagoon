@@ -3,6 +3,7 @@ import SwiftUI
 struct PlaybackSettingsView: View {
     @AppStorage(SkipMode.defaultsKey) private var skipMode: SkipMode = .autoDelay
     @AppStorage(AutoplayMode.defaultsKey) private var autoplayMode: AutoplayMode = .autoDelay
+    @AppStorage(StillWatchingWatch.defaultsKey) private var asksIfStillWatching = false
     @AppStorage(DeviceProfile.meteredOverrideKey) private var allowFullQualityOnMetered = false
     @AppStorage(MaximumQuality.defaultsKey) private var maximumQuality: MaximumQuality = .auto
     @AppStorage(GroupPlaybackDriver.correctionDefaultsKey) private var correctsSyncDrift = true
@@ -10,6 +11,11 @@ struct PlaybackSettingsView: View {
     /// Why a Watch Together picture might nudge. Shared by both platforms.
     private static let syncDriftFooter = LocalizedStringKey(
         "In a Watch Together group, Lagoon nudges the speed by a fraction to bring this device back in step, and jumps when it is a long way out. Turn it off if you would rather it left the picture alone."
+    )
+
+    /// Shared by both platforms.
+    private static let stillWatchingFooter = LocalizedStringKey(
+        "With Ask If Still Watching on, Lagoon checks before it plays the next episode once three have played and 90 minutes have passed without any input from you."
     )
 
     /// Shared by both platforms.
@@ -56,6 +62,12 @@ struct PlaybackSettingsView: View {
                 )
             }
 
+            TVSettingsSection("Long Sessions", footer: Self.stillWatchingFooter) {
+                TVSettingsToggle("Ask If Still Watching", isOn: $asksIfStillWatching)
+                    .accessibilityIdentifier("settings.playback.stillWatching")
+                    .disabled(autoplayMode != .autoDelay)
+            }
+
             TVSettingsSection("Quality", footer: Self.maximumQualityFooter) {
                 TVSettingsMenuPicker(
                     title: "Maximum Quality",
@@ -91,6 +103,16 @@ struct PlaybackSettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("settings.playback.autoplayMode")
+            }
+
+            Section {
+                Toggle("Ask If Still Watching", isOn: $asksIfStillWatching)
+                    .accessibilityIdentifier("settings.playback.stillWatching")
+                    .disabled(autoplayMode != .autoDelay)
+            } header: {
+                Text("Long Sessions")
+            } footer: {
+                Text(Self.stillWatchingFooter)
             }
 
             Section {
