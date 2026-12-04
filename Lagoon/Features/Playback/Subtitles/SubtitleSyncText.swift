@@ -43,15 +43,15 @@ nonisolated enum SubtitleSyncText {
         return notice(from: old.track == new.track ? old.state : .idle, to: new.state)
     }
 
-    /// Nil while sync is idle and not paused. A timing found before a pause
-    /// stays, so it is what the panel shows.
-    static func status(_ state: SubtitleSyncState, paused: Bool = false) -> String? {
+    /// Nil while sync is idle, not paused and has not given up. A timing
+    /// found before a pause stays, so it is what the panel shows.
+    static func status(_ state: SubtitleSyncState, paused: Bool = false, gaveUp: Bool = false) -> String? {
         if paused, !state.isSynced {
             return String(localized: "Paused to keep playback smooth")
         }
         switch state {
         case .idle:
-            return nil
+            return gaveUp ? String(localized: "No match found") : nil
         case .listening:
             return String(localized: "Listening…")
         case .synced(let timing):
@@ -62,6 +62,19 @@ nonisolated enum SubtitleSyncText {
                 ? String(localized: "\(seconds) s later")
                 : String(localized: "\(seconds) s earlier")
         }
+    }
+
+    /// The panel offers Sync to Audio for a side-loaded file nothing is
+    /// syncing: the setting is off, the viewer undid it, or it found no
+    /// match. The engine syncs no other kind of track.
+    static func offersRequest(
+        _ state: SubtitleSyncState,
+        paused: Bool,
+        selected: PlayerTrack?,
+        isAvailable: Bool = SubtitleSyncSupport.isAvailable
+    ) -> Bool {
+        guard isAvailable, state == .idle, !paused, let selected else { return false }
+        return selected.source == .external || selected.source == .downloaded
     }
 
     private static func synced(_ timing: SubtitleTiming) -> String {
