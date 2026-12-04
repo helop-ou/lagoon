@@ -133,7 +133,7 @@ event this build has no code for yet), `audio.interruption`, `audio.route`, `api
 | `playback.stall` | warning | `reprime`/`sustained`/`frequent`, cause | a stall reprimed, lasted ≥ 8 s, or three stalls inside 60 s |
 | `playback.frozen` | error, warning for `interrupted` | `playhead` / `picture` / `interrupted` | playhead unchanged ≥ 8 s, frames not presented ≥ 8 s while the clock runs, or a title an audio interruption paused still paused 15 s later |
 | `playback.degraded` | warning | sorted reasons | session ended over thresholds |
-| `playback.subtitleLoadFailed` | warning | stage, domain, code | an external subtitle did not load |
+| `playback.subtitleLoadFailed` | warning | stage, domain, code | an external subtitle did not load. A refused download adds the server's status as `httpStatus`, a number and nothing else |
 | `playback.handoffFailed` | error | none | next-episode handoff outcome `failed` |
 | `playback.startStalled` | error | `noProgress` / `tooSlow` | no first frame, and no bytes or queued packets for 30 s, or no first frame after 120 s |
 | `api.requestFailed` | warning (5xx) / error | client, route token, status or domain+code | non-2xx, or a transport error that is not expected |
