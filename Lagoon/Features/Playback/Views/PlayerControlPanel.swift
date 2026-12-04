@@ -18,7 +18,9 @@ struct PlayerControlPanel: View {
     var onRetrySubtitleLoad: (() -> Void)? = nil
     var subtitleSync: SubtitleSyncState = .idle
     var subtitleSyncPaused = false
+    var subtitleSyncGaveUp = false
     var onUndoSubtitleSync: (() -> Void)? = nil
+    var onRequestSubtitleSync: (() -> Void)? = nil
     var together: PlayerTogetherState? = nil
     var onLeaveGroup: (() -> Void)? = nil
     var onSetIgnoreWait: ((Bool) -> Void)? = nil
@@ -33,6 +35,7 @@ struct PlayerControlPanel: View {
     private static var togetherLeaveID: String { "together-leave" }
     private static var subtitleOffID: String { "subtitle-off" }
     private static var subtitleSyncUndoID: String { "subtitle-sync-undo" }
+    private static var subtitleSyncRequestID: String { "subtitle-sync-request" }
     private static var subtitleSearchID: String { "subtitle-search" }
     private static var subtitleSearchCloseID: String { "subtitle-search-close" }
     private static var subtitleResultPrefix: String { "subtitle-result-" }
@@ -660,11 +663,35 @@ struct PlayerControlPanel: View {
 
     @ViewBuilder
     private var subtitleSyncStatus: some View {
-        if let status = SubtitleSyncText.status(subtitleSync, paused: subtitleSyncPaused) {
+        let status = SubtitleSyncText.status(subtitleSync, paused: subtitleSyncPaused, gaveUp: subtitleSyncGaveUp)
+        let request = SubtitleSyncText.offersRequest(
+            subtitleSync,
+            paused: subtitleSyncPaused,
+            selected: subtitleTracks.first(where: \.isSelected)
+        ) ? onRequestSubtitleSync : nil
+        if status != nil || request != nil {
             VStack(alignment: .leading, spacing: Metrics.Space.m) {
-                Label("Sync to Audio: \(status)", systemImage: "waveform")
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("player.subtitleSync.status")
+                if let status {
+                    Label("Sync to Audio: \(status)", systemImage: "waveform")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("player.subtitleSync.status")
+                }
+                if let request {
+                    Button(action: request) {
+                        // Under "No match found" the name would only repeat.
+                        Label(
+                            subtitleSyncGaveUp ? "Try Again" : "Sync to Audio",
+                            systemImage: subtitleSyncGaveUp ? "arrow.clockwise" : "waveform"
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .focused(focus, equals: .track(Self.subtitleSyncRequestID))
+                    .accessibilityIdentifier("player.subtitleSync.request")
+                    #if os(iOS)
+                    // Shared Form row. An automatic button would also fire its neighbour.
+                    .buttonStyle(.borderless)
+                    #endif
+                }
                 if case .synced(let timing) = subtitleSync, timing != .unchanged, let onUndoSubtitleSync {
                     Button(action: onUndoSubtitleSync) {
                         Text("Undo Sync")
