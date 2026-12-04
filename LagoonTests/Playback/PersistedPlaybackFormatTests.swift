@@ -100,6 +100,30 @@ struct PersistedPlaybackFormatTests {
             #expect(store.values.subtitleMode == .always)
             #expect(!store.values.nightMode && !store.values.dialogueBoost)
             #expect(store.values.channelLimit == .off)
+            #expect(!store.values.keepsSubwooferChannel && !store.values.raisesQuietFilms)
+        }
+    }
+
+    /// The room's choices reach the engine as its own values: the LFE kept,
+    /// and television's level as the target.
+    @MainActor
+    @Test func theSubwooferAndLoudnessChoicesAreWrittenAndReachTheEngine() throws {
+        try withDefaults { defaults in
+            let store = TrackPreferencesStore(defaults: defaults)
+            store.configure(accountID: "account-1")
+            #expect(store.values.audioShaping == .off)
+            store.values.channelLimit = .stereo
+            store.values.keepsSubwooferChannel = true
+            store.values.raisesQuietFilms = true
+
+            let data = try #require(defaults.data(forKey: "playback.trackPreferences.account-1"))
+            let root = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            #expect(root["keepsSubwooferChannel"] as? Bool == true)
+            #expect(root["raisesQuietFilms"] as? Bool == true)
+
+            let reopened = TrackPreferencesStore(defaults: defaults)
+            reopened.configure(accountID: "account-1")
+            #expect(reopened.values.audioShaping == AudioShaping(channelLimit: .stereo, keepsLFE: true, loudnessTarget: -24))
         }
     }
 
