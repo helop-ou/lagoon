@@ -35,7 +35,7 @@ final class PlaybackController {
         didSet { automation.setNextUpAvailable(nextUp != nil) }
     }
     let neighbours = PlayerNeighbours()
-    let automation = PlaybackAutomation()
+    let automation: PlaybackAutomation
     /// The lower quality offered after repeated stalls.
     let qualityOffer = PlaybackQualityOffer()
     @ObservationIgnored private var qualityOfferPolicy = PlaybackQualityOfferPolicy()
@@ -171,7 +171,9 @@ final class PlaybackController {
     @ObservationIgnored private var transitionFeedbackTask: Task<Void, Never>?
     @ObservationIgnored private var startHooks = PlaybackStartHooks()
 
-    init() {
+    /// Tests hand in an automation with their own settings and clock.
+    init(automation: PlaybackAutomation? = nil) {
+        self.automation = automation ?? PlaybackAutomation()
         PlaybackLifecycleDiagnostics.controllerCreated(lifecycleID)
         successorPreparation.ceiling = { [weak self] in self?.qualityCap }
         qualityOffer.onAccept = { [weak self] in
