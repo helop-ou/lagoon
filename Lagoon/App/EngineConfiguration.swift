@@ -77,6 +77,7 @@ struct EngineDiagnosticsBridge: EngineDiagnosticSink {
         case .playbackSubtitleLoadFailed: .playbackSubtitleLoadFailed
         case .playbackStartup: .playbackStartup
         case .playbackSlowStart: .playbackSlowStart
+        case .subtitleSync: .playbackSubtitleSync
         // The engine adds values in minor releases. Until mapped, a new one
         // still reaches the history, under one code.
         default: .engineUnknown

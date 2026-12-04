@@ -26,6 +26,9 @@ nonisolated enum DiagnosticEventCode: String, Sendable, CaseIterable {
     case playbackStartup = "playback.startup"
     /// Nothing back from the source five seconds into a start.
     case playbackSlowStart = "playback.slowStart"
+    /// What subtitle sync came to for a file: one of four outcomes and
+    /// numbers.
+    case playbackSubtitleSync = "playback.subtitleSync"
     /// An engine event this build has no code for yet.
     case engineUnknown = "engine.unknown"
     /// Watch Together: membership and transport, never which group, item

@@ -118,7 +118,10 @@ asserts none reach the envelope bytes.
 `.stallEnd`, `.rendererRecovery`, `.cacheFallback`, `.sample`, `.fallback`,
 `.handoffBegin`, `.handoffEnd`, `.finished`, `.stop`, `.failure`,
 `.startup` (milliseconds to each step and the first frame), `.slowStart`
-(nothing back from the source five seconds in), `engine.unknown` (an engine
+(nothing back from the source five seconds in), `.subtitleSync` (what
+subtitle sync came to: `outcome` is `synced`, `moved`, `jumped` or `gaveUp`,
+with `heardSeconds`, and for a timing `offsetMs`, `scale`, `zScore` and
+`speechSeconds`, all numbers), `engine.unknown` (an engine
 event this build has no code for yet), `audio.interruption`, `audio.route`, `api.failure`, `api.sessionExpired`,
 `app.memoryWarning`, `app.thermal`, `app.foreground`, `app.background`.
 
