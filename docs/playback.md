@@ -414,6 +414,14 @@ remembers the result:
   the subtitles have moved. Undo returns the file to its own timing for the
   rest of the app's run. Subtitle Offset still nudges on top of a synced
   timing.
+- Sync to Audio, in the same place, asks the engine to sync the selected
+  file whatever the setting says (`requestSubtitleSync`). It is offered for a
+  side-loaded file nothing is syncing: the setting is off, the viewer undid
+  it, or 15 minutes found no match, which the tab says as "No match found"
+  (`SubtitleSyncText.offersRequest`). A request takes an undo back and an
+  undo the request, and `SubtitleSyncMemory` keeps the request with the
+  file, so the next engine for the item listens to it again. Embedded tracks
+  are not offered it: the engine syncs side-loaded files only.
 - Each file keeps its own result. The engine brings a file's timing back when
   the viewer switches back to it, and `PlayerSubtitleSync` keeps the timing
   or the undo per item and file while the app runs (`SubtitleSyncMemory`),
