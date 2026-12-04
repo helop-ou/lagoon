@@ -435,6 +435,15 @@ once with a short re-demux and is kept for the next title. While any of them
 is on, audio decodes on the device, so Atmos plays without its height
 channels, which Settings, Audio says.
 
+Two more live only in Settings, Audio, because they suit the room and not a
+moment. Keep Subwoofer Channel has the engine mix the LFE into a stereo
+downmix, which drops it otherwise, for speakers with a subwoofer behind a
+stereo connection. It is offered only with the limit at Stereo, and by itself
+decodes nothing. Raise Quiet Films gives the engine a loudness target of
+-24 LUFS, where television is mixed: a film that measures quieter is lifted
+towards it, by 12 dB at most, and a louder title is left alone. It decodes
+on the device like the rest. A toggle in the player keeps both.
+
 **Episodes:** the season of the playing episode, or every entry of a
 collection or playlist, with the playing one marked (`PlayerEpisodeList`).
 `PlayerNeighbours` resolves it, and the title the previous button goes to,
