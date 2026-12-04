@@ -24,6 +24,17 @@ nonisolated enum SubtitleSyncText {
         }
     }
 
+    /// A switch to another track starts afresh: its restored timing is no
+    /// news, and its listening is.
+    static func notice(
+        from old: SubtitleSyncState,
+        track oldTrack: Int?,
+        to new: SubtitleSyncState,
+        track newTrack: Int?
+    ) -> String? {
+        notice(from: oldTrack == newTrack ? old : .idle, to: new)
+    }
+
     /// Nil while sync is idle.
     static func status(_ state: SubtitleSyncState) -> String? {
         switch state {

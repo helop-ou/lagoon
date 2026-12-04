@@ -25,6 +25,15 @@ struct SubtitleSyncNoticeToast: View {
         let text: String
     }
 
+    private struct Watched: Equatable {
+        let state: SubtitleSyncState
+        let track: Int?
+    }
+
+    private var watched: Watched {
+        Watched(state: engine.subtitleSync, track: engine.subtitleTracks.first(where: \.isSelected)?.engineID)
+    }
+
     var body: some View {
         VStack {
             if let shown {
@@ -39,8 +48,9 @@ struct SubtitleSyncNoticeToast: View {
         // MenuPressGate hosting boundary.
         .animation(reduceMotion ? nil : .easeOut(duration: Motion.fast), value: shown?.id)
         .allowsHitTesting(false)
-        .onChange(of: engine.subtitleSync) { old, new in
-            guard let text = SubtitleSyncText.notice(from: old, to: new) else { return }
+        .onChange(of: watched) { old, new in
+            guard let text = SubtitleSyncText.notice(from: old.state, track: old.track, to: new.state, track: new.track)
+            else { return }
             shown = Shown(text: text)
         }
         .task(id: shown?.id) {
