@@ -31,6 +31,7 @@ report. One marketing version spans many builds.
 
 - On Apple TV, the player's Episodes list opens on the episode that is playing instead of the first of the season.
 - On Apple TV, the pause mark in the player lines up with the buttons beside it.
+- Sync to Audio in the player's Subtitles syncs one subtitle file when you ask, with the setting off or after an Undo, and says when it found no match.
 
 ### Bug fixes
 
