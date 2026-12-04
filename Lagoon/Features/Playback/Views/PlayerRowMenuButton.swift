@@ -195,7 +195,9 @@ enum PlayerRowMenuContent {
                 onPlay(row)
             }
         }
-        return UIMenu(title: list.heading ?? "", options: .displayInline, children: rows)
+        // Single selection: tvOS then opens the menu focused on the checked
+        // row, the playing episode, and not on the season's first.
+        return UIMenu(title: list.heading ?? "", options: [.displayInline, .singleSelection], children: rows)
     }
 
     /// What the sound menu shows. A presented menu replaced with the same
