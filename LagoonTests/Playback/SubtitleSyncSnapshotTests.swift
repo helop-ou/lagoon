@@ -26,6 +26,15 @@ struct SubtitleSyncSnapshotTests {
         )
     }
 
+    /// A file sync gave up on: the tab says so and offers another try.
+    @Test func thePanelOffersSyncAfterNoMatch() async throws {
+        try await Snapshot.verify(
+            SubtitlesTab(sync: .idle, gaveUp: true),
+            named: "subtitle-sync-request",
+            size: Self.panelSize
+        )
+    }
+
     private static var noticeSize: CGSize {
         #if os(tvOS)
         CGSize(width: 900, height: 140)
@@ -46,6 +55,7 @@ struct SubtitleSyncSnapshotTests {
         @FocusState private var focus: PlayerControlFocus?
         @State private var tab = PlayerPanelTab.subtitles
         let sync: SubtitleSyncState
+        var gaveUp = false
 
         var body: some View {
             PlayerControlPanel(
@@ -70,7 +80,9 @@ struct SubtitleSyncSnapshotTests {
                 audioDelay: 0,
                 playbackRate: 1,
                 subtitleSync: sync,
+                subtitleSyncGaveUp: gaveUp,
                 onUndoSubtitleSync: {},
+                onRequestSubtitleSync: {},
                 onSelectAudioTrack: { _ in },
                 onSelectSubtitleTrack: { _ in },
                 onSetAudioDelay: { _ in },
