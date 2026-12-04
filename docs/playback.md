@@ -584,10 +584,14 @@ integration](reference/playback/system-integration.md).
   lower-quality offer, Play Original, then play/pause.
 - Up, the one free direction, moves focus to the row of glass buttons above
   the scrubber, beside the title: previous, Episodes, Sound, Picture in
-  Picture and next, each only where it has something to do. Down or Back
+  Picture and next, each only where it has something to do. The speed,
+  when it is not 1, and a pause mark sit before the row, centred on its
+  buttons. Down or Back
   returns it to the surface, and the transport stays up while a button has
   focus. Episodes and Sound are UIKit buttons whose system menus open above
-  them. Back closes a menu. A row button and an open menu take their own
+  them. Episodes is a single-selection menu, which is what has tvOS open it
+  focused on the playing episode and not on the season's first. Back closes
+  a menu. A row button and an open menu take their own
   Select, so the gate does not arm while one has focus. See
   [putting controls in the
   transport](reference/playback/controls-and-reporting.md#putting-controls-in-the-transport-tvos). `MenuPressGate` takes Select from the responder chain, never

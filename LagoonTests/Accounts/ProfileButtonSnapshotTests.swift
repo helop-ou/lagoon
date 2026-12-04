@@ -22,7 +22,8 @@ struct ProfileButtonSnapshotTests {
     }
 
     @Test func focusLiftsTheWholeCapsule() async throws {
-        let image = try await renderFocused(control(image: await portrait()))
+        let portrait = await portrait()
+        let image = try await KeyWindowTurn.take { try await renderFocused(control(image: portrait)) }
         try await Snapshot.verify(image, named: "profile-focused")
     }
 
