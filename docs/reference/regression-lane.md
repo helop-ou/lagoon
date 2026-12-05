@@ -40,9 +40,22 @@ one. `LaunchFixtureResolver` in `Lagoon/App/` reads them all:
 | … plus `-debug.regressionRequireDirectPlay` | … whose first source the server offers for direct play under the simulator profile | `missing:direct-play playable item` |
 | `-debug.regressionFindDirectStream` | A direct-stream (remux) source | `missing:direct-stream item` |
 | `-debug.regressionFindEpisodeWithSuccessor` | Earliest of at least two episodes in one series. `-debug.regressionRequireDirectH264Successor` narrows it to direct-play H.264 | `missing:requested handoff series` or the H.264 variant |
+| … plus `-debug.regressionRequireSkippableSuccessor` | An episode whose next one opens on an intro or recap, within its first second | `missing:episode before a skippable opening` |
 | `-debug.regressionFindMultiAudioH264` | Direct-play H.264 with more than one audio track | `missing:direct-play H.264 multi-audio item` |
-| `-debug.regressionFindSkippableEpisode` | Episode of the named series with a skippable segment | `missing:requested skippable series` |
+| `-debug.regressionFindSubtitled` | Direct-play H.264 film or episode with a subtitle track | `missing:direct-play H.264 subtitled item` |
+| … plus `-debug.regressionRequireSubtitleFile` | … one of them a file beside the video | same |
+| … plus `-debug.regressionRequireScrubPreviews` | … and chapters and trickplay images | same |
+| `-debug.regressionFindSkippableEpisode` | First episode with an intro or recap, in the series `-debug.regressionSeriesName` names when it is set | `missing:skippable episode` |
 | `-debug.regressionFindVC1InSeries` | VC-1 episode of the named series | `missing:VC-1 episode` |
+
+No journey names a title of its own, because a named title exists on one
+server only. Two journeys need a title no property picks cheaply, and take
+it from the environment (`TEST_RUNNER_` prefix under `xcodebuild`). Each
+skips without its variable:
+
+- `LAGOON_VC1_SERIES`: a series with a VC-1 episode.
+- `LAGOON_SOFTWARE_DECODE_TITLE`, with `LAGOON_SOFTWARE_DECODE_SERIES` for
+  an episode: a title the device decodes in software.
 
 The outcome is published on the `player.regression.resolution` probe:
 
