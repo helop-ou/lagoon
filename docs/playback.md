@@ -575,6 +575,17 @@ integration](reference/playback/system-integration.md).
 - A Watch Together group is never asked. The server starts the next item for
   everyone, so one member's silence could not hold it.
 
+**tvOS presentation:**
+
+- Each screen presents its own `fullScreenCover(item:)`, and the tab root
+  has one for a Top Shelf pick and a group start.
+- A new `PlayerItem` on a cover that is already up is a new player. A Top
+  Shelf pick sends one while a title plays. tvOS then presents the cover
+  again: `VideoPlayerView` disappears, which closes its controller, and
+  appears again with the same state. A closed controller refuses to start,
+  so the view's task gives that appearance a fresh `PlaybackController`.
+  Without it the screen stayed on a frozen picture or on Loading until Back.
+
 **iOS presentation:**
 
 - A screen only _requests_ playback through `playerPresentation`. The single
