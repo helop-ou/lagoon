@@ -146,9 +146,10 @@ extension PlayerRegressionUITests {
     }
 
     func testVC1DirectPlayMaintainsContinuousAudioAndVideo() throws {
-        let series = ProcessInfo.processInfo.environment["LAGOON_VC1_SERIES"]?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            ?? "Rick and Morty"
+        guard let series = ProcessInfo.processInfo.environment["LAGOON_VC1_SERIES"]?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !series.isEmpty else {
+            throw XCTSkip("Set LAGOON_VC1_SERIES to a series with a VC-1 episode")
+        }
         let vc1Arguments = [
             "-debug.regressionFindVC1InSeries", "YES",
             "-debug.frameLossBench", "YES",
@@ -267,9 +268,14 @@ extension PlayerRegressionUITests {
         throw XCTSkip("the software-decoded fixture's audio never starts the clock in the simulator")
         #else
         let environment = ProcessInfo.processInfo.environment
-        let title = environment["LAGOON_SOFTWARE_DECODE_TITLE"] ?? "Rise"
-        let series = environment["LAGOON_SOFTWARE_DECODE_SERIES"] ?? "The Dinosaurs"
-        let app = launchPlayer(title: title, series: series, simulatorTranscode: false)
+        guard let title = environment["LAGOON_SOFTWARE_DECODE_TITLE"], !title.isEmpty else {
+            throw XCTSkip("Set LAGOON_SOFTWARE_DECODE_TITLE, and LAGOON_SOFTWARE_DECODE_SERIES for an episode")
+        }
+        let app = launchPlayer(
+            title: title,
+            series: environment["LAGOON_SOFTWARE_DECODE_SERIES"],
+            simulatorTranscode: false
+        )
         try requireRegressionFixture(in: app)
         let initial = waitForState(in: app, timeout: 90) {
             $0.int("ready") == 1 && $0.int("buffering") == 0 && $0.double("time") > 0

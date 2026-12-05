@@ -5,9 +5,15 @@ import XCTest
 
 extension PlayerRegressionUITests {
     func testPlaybackPauseScrubTracksAndSubtitles() throws {
-        // H.264 with real subtitle tracks, so the simulator can seek both
-        // ways without waiting on an HEVC transcode.
-        let app = launchPlayer(title: "Pilot", series: "Young Sheldon")
+        // H.264, so the simulator can seek both ways without waiting on an
+        // HEVC transcode.
+        let app = launchPlayer(
+            title: "scrub-and-subtitles-regression",
+            extraArguments: [
+                "-debug.regressionFindSubtitled", "YES",
+                "-debug.regressionRequireScrubPreviews", "YES",
+            ]
+        )
         try requireRegressionFixture(in: app)
         waitForState(in: app, timeout: 45) { value in
             value.int("ready") == 1 && value.int("audioCount") > 0
