@@ -111,11 +111,20 @@ extension PlayerRegressionUITests {
         XCTAssertLessThan(after.double("time"), end - 1, "Back on the Ask skip pill skipped: \(after.raw)")
         XCTAssertEqual(after.int("paused"), 0)
 
-        // Answered: a second Back leaves.
+        // A transcoded title says so once the pill is gone, and Back answers
+        // that too before it leaves.
+        let notice = app.descendants(matching: .any)["player.transcodeNotice"]
+        if notice.waitForExistence(timeout: 1.5) {
+            remote.press(.menu)
+            XCTAssertTrue(notice.waitForNonExistence(timeout: 2), "Back left the transcode notice up")
+            XCTAssertFalse(state(in: app).raw.isEmpty, "Back on the transcode notice closed the player")
+        }
+
+        // Answered: the next Back leaves.
         remote.press(.menu)
         XCTAssertTrue(
             app.descendants(matching: .any)["player.regression.state"].waitForNonExistence(timeout: 5),
-            "A second Back did not close the player"
+            "Back with nothing left to answer did not close the player"
         )
     }
 
