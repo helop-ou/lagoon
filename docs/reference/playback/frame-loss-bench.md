@@ -30,7 +30,7 @@ Settings → Debug → Frame-Loss Bench builds that rule into the app:
 `scripts/framedrop-bench.sh` automates repeated simulator runs. The app must
 already be installed and signed in on the target simulator:
 
-    scripts/framedrop-bench.sh --title "Deadgirl" --position 600 --runs 3 \
+    scripts/framedrop-bench.sh --title "<exact movie title>" --position 600 --runs 3 \
         --set debug.simulatorTranscode=true
 
 - It uses the launch-time bench hook (`LaunchFixtureResolver`, run from
