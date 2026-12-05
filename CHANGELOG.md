@@ -33,6 +33,7 @@ report. One marketing version spans many builds.
 ### Bug fixes
 
 - A film or episode whose picture ends before its sound now plays to the end. Playback used to pause for a few seconds at the last picture.
+- Picking a title on the Apple TV's Top Shelf while another one is playing now plays it. The player used to stay on a frozen picture until you pressed Back.
 
 ## 1.2.0 (126)
 

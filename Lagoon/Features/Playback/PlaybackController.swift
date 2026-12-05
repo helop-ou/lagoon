@@ -129,7 +129,7 @@ final class PlaybackController {
 
     @ObservationIgnored private var reporting: PlaybackReportingSession?
     @ObservationIgnored private let diagnosticSampler = PlaybackDiagnosticsSampler()
-    private var isClosed = false
+    private(set) var isClosed = false
     private var lastKnownPosition: Double = 0
     /// Whether the current engine has presented its start. Until then its
     /// `timePosition` reads 0 rather than the requested start.

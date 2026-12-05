@@ -16,6 +16,8 @@ struct VideoPlayerView: View {
     @Environment(SyncPlayStore.self) private var syncPlay
     @Environment(\.dismiss) private var dismiss
     @State private var controller = PlaybackController()
+    /// The item `controller` was made for.
+    @State private var controllerItemID: PlayerItem.ID?
     @State private var pictureInPicture = SampleBufferPictureInPicture()
     private var subtitlePreferences: SubtitlePreferencesStore { session.subtitlePreferences }
     private var trackPreferences: TrackPreferencesStore { session.trackPreferences }
@@ -113,7 +115,8 @@ struct VideoPlayerView: View {
         .scaleEffect(1 - min(minimizeDrag / 1600, 0.25), anchor: .center)
         .gesture(minimizeGesture)
         #endif
-        .task { [controller] in
+        .task {
+            let controller = controllerForThisAppearance()
             registerPresentationCleanup? { [controller, pictureInPicture] in
                 pictureInPicture.reset()
                 controller.close()
@@ -322,6 +325,19 @@ struct VideoPlayerView: View {
         #else
         nil
         #endif
+    }
+
+    /// tvOS presents a cover again when its item changes, as a Top Shelf
+    /// pick does while a title plays. This view then disappears, which
+    /// closes its controller, and appears again with the same state and the
+    /// new item. A closed controller never starts, so a new item gets a new
+    /// one. The same item appearing again after a close stays closed.
+    private func controllerForThisAppearance() -> PlaybackController {
+        if controller.isClosed, controllerItemID != playerItem.id {
+            controller = PlaybackController()
+        }
+        controllerItemID = playerItem.id
+        return controller
     }
 
     private func closePlayer() {
