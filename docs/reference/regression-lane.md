@@ -52,6 +52,11 @@ The outcome is published on the `player.regression.resolution` probe:
   once.
 - `requireHomeHero` skips on the public demo and fails on a supplied server.
 
+Presentation hooks:
+
+- `-debug.regressionSecondPlayAfterSeconds <n>` asks for the resolved title
+  again after `n` seconds, as a Top Shelf pick does while a player is up.
+
 Delivery hooks:
 
 - `-debug.regressionInitialDelivery remux|transcode` starts on that rung

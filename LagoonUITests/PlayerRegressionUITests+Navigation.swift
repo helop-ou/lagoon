@@ -50,6 +50,42 @@ extension PlayerRegressionUITests {
         XCTAssertLessThanOrEqual(resumed.int("stalls") - playing.int("stalls"), 1)
     }
 
+    /// A Top Shelf pick can ask for a title while a player is up, which
+    /// hands the cover a new item. The title has to play in a fresh player:
+    /// the old one's controller is closed and cannot start again.
+    func testASecondPlayRequestStartsAFreshPlayer() throws {
+        let app = launchPlayer(
+            title: "second-play-request-regression",
+            simulatorTranscode: false,
+            extraArguments: [
+                "-debug.regressionFindPlayable", "YES",
+                "-debug.regressionRequireAudio", "YES",
+                "-debug.regressionRequireDirectPlay", "YES",
+                "-debug.regressionSecondPlayAfterSeconds", "20",
+                "-playback.autoplayMode", "off",
+            ]
+        )
+        try requireRegressionFixture(in: app)
+        let first = waitForState(in: app, timeout: 18) {
+            $0.int("ready") == 1 && $0.int("buffering") == 0 && $0.double("time") > 1
+        }
+
+        let second = waitForState(in: app, timeout: 45) {
+            $0.string("surface") != first.string("surface") && $0.int("ready") == 1 && $0.int("buffering") == 0
+        }
+        XCTAssertEqual(second.string("item"), first.string("item"))
+        let playing = waitForState(in: app, timeout: 15) { $0.double("time") > second.double("time") + 2 }
+        XCTAssertEqual(playing.int("engines"), 1)
+        XCTAssertEqual(playing.int("demux"), 1)
+        XCTAssertEqual(playing.int("unclean"), 0)
+
+        remote.press(.menu)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["player.regression.state"].waitForNonExistence(timeout: 5),
+            "Back did not close the fresh player"
+        )
+    }
+
     func testHomeHeroLibraryAndNestedDetailBackStacks() throws {
         let app = launchNavigationRegressionApp()
         let homeTab = app.tabBars.buttons["Home"]
