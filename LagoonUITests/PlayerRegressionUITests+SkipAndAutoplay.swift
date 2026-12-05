@@ -7,7 +7,6 @@ extension PlayerRegressionUITests {
     func testAutomaticIntroSkipUsesRealSegmentAndPlayerSeek() throws {
         let app = launchPlayer(
             title: "hardware-regression",
-            series: "9-1-1",
             extraArguments: [
                 "-debug.regressionFindSkippableEpisode", "YES",
                 "-debug.regressionStartAtFirstSkippable", "YES",
@@ -30,7 +29,6 @@ extension PlayerRegressionUITests {
     func testMenuDuringSkipCountdownCancelsWithoutClosing() throws {
         let app = launchPlayer(
             title: "hardware-regression",
-            series: "9-1-1",
             extraArguments: [
                 "-debug.playerInputTrace", "YES",
                 "-debug.regressionFindSkippableEpisode", "YES",
@@ -62,7 +60,6 @@ extension PlayerRegressionUITests {
     func testSelectOnSkipPillSkipsWithoutPausing() throws {
         let app = launchPlayer(
             title: "hardware-regression",
-            series: "9-1-1",
             extraArguments: [
                 "-debug.playerInputTrace", "YES",
                 "-debug.regressionFindSkippableEpisode", "YES",
@@ -91,7 +88,6 @@ extension PlayerRegressionUITests {
     func testMenuDismissesTheAskSkipPillWithoutClosing() throws {
         let app = launchPlayer(
             title: "hardware-regression",
-            series: "9-1-1",
             extraArguments: [
                 "-debug.regressionFindSkippableEpisode", "YES",
                 "-debug.regressionStartAtFirstSkippable", "YES",
@@ -126,9 +122,9 @@ extension PlayerRegressionUITests {
     /// Same rule for the Up Next card in "Ask Every Time".
     func testMenuDismissesTheAskUpNextCardWithoutClosing() throws {
         let app = launchPlayer(
-            title: "Pilot",
-            series: "9-1-1",
+            title: "ask-up-next-regression",
             extraArguments: [
+                "-debug.regressionFindEpisodeWithSuccessor", "YES",
                 "-debug.regressionStartNearEnd", "YES",
                 "-debug.playerInputTrace", "YES",
                 "-playback.skipMode", "button",
@@ -145,12 +141,13 @@ extension PlayerRegressionUITests {
     }
 
     /// The binge path: accept Up Next, then answer the successor's intro pill.
-    /// 9-1-1's episodes open on an intro at 0 s.
+    /// The successor has to open on its intro, at 0 s.
     func testSkipPillAnswersAfterEpisodeHandoff() throws {
         let app = launchPlayer(
-            title: "Pilot",
-            series: "9-1-1",
+            title: "skip-after-handoff-regression",
             extraArguments: [
+                "-debug.regressionFindEpisodeWithSuccessor", "YES",
+                "-debug.regressionRequireSkippableSuccessor", "YES",
                 "-debug.playerInputTrace", "YES",
                 "-debug.regressionStartNearEnd", "YES",
                 "-playback.skipMode", "autoDelay",

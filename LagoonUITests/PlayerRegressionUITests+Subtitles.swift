@@ -5,7 +5,10 @@ import XCTest
 
 extension PlayerRegressionUITests {
     func testRealSubtitleCueReachesThePlayerOverlay() throws {
-        let app = launchPlayer(title: "Pilot", series: "Young Sheldon")
+        let app = launchPlayer(
+            title: "subtitle-cue-regression",
+            extraArguments: ["-debug.regressionFindSubtitled", "YES"]
+        )
         try requireRegressionFixture(in: app)
         waitForState(in: app, timeout: 45) {
             $0.int("ready") == 1 && $0.int("subtitleCount") > 0
@@ -26,11 +29,17 @@ extension PlayerRegressionUITests {
     /// ends on the same external track: a stale cancel token or spent
     /// one-shot task only shows on its second load.
     func testExternalSubtitleTrackLoadsSwitchesAndClears() throws {
-        // Top Gear S1E1 on the fixture server: 576p H.264, one embedded and
-        // one external SubRip track. The device profile is deliberate: it is
-        // what an Apple TV negotiates, and under it the server converts the
-        // sidecar to WebVTT.
-        let app = launchPlayer(title: "Episode 1", series: "Top Gear", simulatorTranscode: false)
+        // The device profile is deliberate: it is what an Apple TV
+        // negotiates, and under it the server converts a SubRip sidecar to
+        // WebVTT.
+        let app = launchPlayer(
+            title: "subtitle-file-regression",
+            simulatorTranscode: false,
+            extraArguments: [
+                "-debug.regressionFindSubtitled", "YES",
+                "-debug.regressionRequireSubtitleFile", "YES",
+            ]
+        )
         try requireRegressionFixture(in: app)
         waitForState(in: app, timeout: 45) {
             $0.int("ready") == 1 && $0.int("subtitleCount") > 0
@@ -39,23 +48,21 @@ extension PlayerRegressionUITests {
         waitForState(in: app, timeout: 15) { $0.double("time") > started + 1.5 }
 
         openSubtitleTab(in: app)
-        let rows = subtitleTrackRows(in: app)
-        guard let externalRow = rows.first(where: { $0.label.contains("External") })?.identifier
-            .replacingOccurrences(of: "player.track.", with: ""),
-            let externalOrdinal = Int(externalRow.dropFirst("subtitle-".count)) else {
+        let rows = subtitleTrackLabels(in: app)
+        guard let externalRow = rows.first(where: { $0.label.contains("External") })?.row,
+              let externalOrdinal = Int(externalRow.dropFirst("subtitle-".count)) else {
             XCTFail("""
                 The fixture item must expose an external subtitle track. \
-                Rows: \(rows.map { "\($0.identifier)=\($0.label)" }). \
+                Rows: \(rows). \
                 State: \(state(in: app).raw)
                 """)
             return
         }
         let embeddedRow = rows.first {
-            $0.identifier != "player.track.subtitle-off" && !$0.label.contains("External")
-                && !$0.label.contains("Downloaded")
-        }?.identifier.replacingOccurrences(of: "player.track.", with: "")
+            $0.row != "subtitle-off" && !$0.label.contains("External") && !$0.label.contains("Downloaded")
+        }?.row
         print("""
-            ExternalSubtitleRegression rows=\(rows.map { "\($0.identifier)=\($0.label)" }) \
+            ExternalSubtitleRegression rows=\(rows) \
             external=\(externalRow) embedded=\(embeddedRow ?? "none") \
             state=\(state(in: app).raw)
             """)
@@ -205,6 +212,27 @@ extension PlayerRegressionUITests {
             NSPredicate(format: "identifier BEGINSWITH %@", "player.track.subtitle-")
         )
         return (0..<matches.count).map { matches.element(boundBy: $0) }
+    }
+
+    /// Every track row and its label, Off included, in list order. A row
+    /// below the fold joins the accessibility tree only once focus scrolls
+    /// it in, so this walks to the end of the list.
+    private func subtitleTrackLabels(in app: XCUIApplication) -> [(row: String, label: String)] {
+        var labels: [String: String] = [:]
+        var lastFocus = ""
+        var still = 0
+        for _ in 0..<80 where still < 3 {
+            for row in subtitleTrackRows(in: app) {
+                labels[row.identifier.replacingOccurrences(of: "player.track.", with: "")] = row.label
+            }
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.3)
+            let focus = state(in: app).string("focus")
+            still = focus == lastFocus ? still + 1 : 0
+            lastFocus = focus
+        }
+        func ordinal(_ row: String) -> Int { Int(row.dropFirst("subtitle-".count)) ?? 0 }
+        return labels.map { (row: $0.key, label: $0.value) }.sorted { ordinal($0.row) < ordinal($1.row) }
     }
 
     /// Walks focus to a track row and selects it: down first (the last row
