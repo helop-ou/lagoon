@@ -3,7 +3,7 @@
 # one pinned start position in the tvOS simulator, then prints each run and a
 # summary.
 #
-#   scripts/framedrop-bench.sh --title "Deadgirl" --position 600 --runs 3 \
+#   scripts/framedrop-bench.sh --title "<exact movie title>" --position 600 --runs 3 \
 #       --set debug.simulatorTranscode=true
 #
 # Options:
