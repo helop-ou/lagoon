@@ -583,8 +583,24 @@ struct MainTabView: View {
             if replaysLifecycle { lifecycleBenchmarkMedia = item }
             regressionResolution = "resolved"
             playerItem = PlayerItem(media: item, startFromBeginning: startFromBeginning)
+            #if DEBUG
+            requestAgainIfAsked(item)
+            #endif
         }
     }
+
+    #if DEBUG
+    /// `-debug.regressionSecondPlayAfterSeconds <n>` asks for the title again
+    /// after `n` seconds, as a Top Shelf pick does while a player is up.
+    private func requestAgainIfAsked(_ item: MediaItem) {
+        let seconds = UserDefaults.standard.double(forKey: "debug.regressionSecondPlayAfterSeconds")
+        guard UserDefaults.standard.bool(forKey: "debug.playerRegression"), seconds > 0 else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(seconds))
+            playerItem = PlayerItem(media: item)
+        }
+    }
+    #endif
 
     private func scheduleLifecycleReplayIfNeeded() {
         guard UserDefaults.standard.bool(forKey: "debug.lifecycleReplayBenchmark"),
