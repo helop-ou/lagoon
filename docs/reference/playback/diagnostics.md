@@ -81,9 +81,11 @@ lead, stall and starvation counters, dropped and corrupted frame counts,
 memory footprint and headroom, thermal state, app state, error domain and
 code, the domain and code of the error underneath it, HTTP status and method,
 route template, the Jellyfin server's version number, stage, cause, recovery reason,
-outcome, relative timings, and for an audio route change its reason and the
-kind of output it left and reached (`hdmi`, `airPlay`, `bluetooth`,
-`headphones`, `speaker`, `other`, `none`).
+outcome, relative timings, the kind of each audio output in use (`hdmi`,
+`airPlay`, `bluetooth`, `headphones`, `speaker`, `other`, `none`) and how many
+channels the route takes, whether the server lists the audio track as Dolby
+Atmos, and for an audio route change its reason and the kind of output it
+left and reached.
 
 **Never sent:** account or user identifiers, install identifiers, media titles
 or item identifiers, server addresses, credentials, request or response bodies
@@ -106,6 +108,18 @@ answers anything else there loses the field and adds one to
 remembered session asks once when it starts
 (`JellyfinClient.refreshServerVersion`), and not at all while reporting is
 off. Seerr's version is not sent.
+
+**Where the sound goes** (`audioOutput`, `outputChannels`, `audioAtmos`) rides
+on every report of a playback attempt, because a jammed audio renderer cannot
+be read without it: in December 2026 two Apple TVs jammed on 5.1 E-AC-3 from
+the first second of a title, and nothing in the reports said what they played
+into or whether the track carried Atmos. `audioOutput` is the kind of each
+output in use, from the closed list a route change uses. `outputChannels` is
+the audio session's channel count for that route. `audioAtmos` is whether the
+server's profile for the audio track names Dolby Atmos, and like `audioCodec`
+it describes the track the attempt began on. The output is read when the
+attempt begins, when playback is ready and at every sample, so a report is at
+most two seconds behind a route change.
 
 `DiagnosticPrivacyTests` runs the real assembly with synthetic sensitive
 values (hostname, token, user id, item id, title, cookie name, prose) and
