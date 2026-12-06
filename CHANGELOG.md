@@ -20,6 +20,12 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+## 1.3.0 (127)
+
+December 2026
+
+**Don't you hate out of sync subtitles? I sure do. This release brings automatic subtitle sync, bug fixes and improvements. Happy last month of 2026!**
+
 ### New features
 
 - Subtitles that come from outside the video now sync themselves to its audio while you watch, usually within a few minutes. A short notice says when they move, and you can undo it in the player's Subtitles. Turn it off in Settings, Subtitles. If playback starts to struggle, sync pauses and says so. Not on the Apple TV HD, which needs all its power for playback.
