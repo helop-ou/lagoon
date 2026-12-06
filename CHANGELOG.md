@@ -24,6 +24,10 @@ report. One marketing version spans many builds.
 
 - Subtitles that come from outside the video now sync themselves to its audio while you watch, usually within a few minutes. A short notice says when they move, and you can undo it in the player's Subtitles. Turn it off in Settings, Subtitles. If playback starts to struggle, sync pauses and says so. Not on the Apple TV HD, which needs all its power for playback.
 
+### Bug fixes
+
+- A film or episode whose picture ends before its sound now plays to the end. Playback used to pause for a few seconds at the last picture.
+
 ## 1.2.0 (126)
 
 November 2026
