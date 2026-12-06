@@ -32,6 +32,7 @@ report. One marketing version spans many builds.
 - On Apple TV, the player's Episodes list opens on the episode that is playing instead of the first of the season.
 - On Apple TV, the pause mark in the player lines up with the buttons beside it.
 - Sync to Audio in the player's Subtitles syncs one subtitle file when you ask, with the setting off or after an Undo, and says when it found no match.
+- Diagnostic reports say what kind of audio output a title played into, such as HDMI or Bluetooth, how many channels it takes, and whether the track has Dolby Atmos, so a sound fault on one setup can be traced. The name of a device is never sent.
 
 ### Bug fixes
 
