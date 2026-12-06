@@ -110,6 +110,13 @@ struct PlayerRowFocusTests {
         // The menu settles before its focus is the one to read.
         try await Task.sleep(for: .seconds(1))
         #expect(Self.focusedMenuRow(in: scene) == ["S4 E11 · Episode 11"])
+
+        // The menu closes over a few frames. The turn ends only once focus
+        // has left it, or the next test's window starts under a closing menu.
+        button.contextMenuInteraction?.dismissMenu()
+        try? await Polling.untilMainActor(timeout: .seconds(5), pollInterval: .milliseconds(50)) {
+            Self.focusedMenuRow(in: scene).isEmpty
+        }
     }
 
     /// The titles inside the focused menu row, empty while focus is elsewhere.
