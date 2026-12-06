@@ -48,4 +48,12 @@ struct PlayerSystemIntegrationTests {
         #expect(!controller.isInBackground)
     }
 
+    /// Before anything plays: the first attempt's reports need it too.
+    @Test @MainActor func theControllerTellsItsReportsWhereTheSoundGoes() throws {
+        let controller = PlaybackController()
+        let output = try #require(controller.incidents.audioOutput())
+        #expect(DiagnosticSchema.accepts(.choiceList(DiagnosticSchema.audioOutputChoices), .string(output.kinds)))
+        #expect(output.channels >= 0)
+    }
+
 }
