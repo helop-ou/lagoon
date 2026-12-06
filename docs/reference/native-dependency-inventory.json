@@ -1,10 +1,10 @@
 {
   "scope": "All declared native framework slices, including non-shipped macOS slices. Import presence is not runtime-use proof.",
   "engine": {
-    "version": "2.3.0",
-    "revision": "867182c1b6010b3e89630b7bb35ec1ebe4c7b303"
+    "version": "2.4.0",
+    "revision": "76812040f20630153f568aedf82fe1efa095c805"
   },
-  "package_sha256": "f2fc037ab9d2c0ffd375a76d2816d58191d1bb87e04816bb4fb67c5baf470ea3",
+  "package_sha256": "e87ece2418421834788c015fdaefd3df0d4723e896b78bc455a593117e5c4fb5",
   "dependencies": [
     {
       "name": "Libavcodec",
@@ -299,7 +299,7 @@
           "architectures": [
             "arm64"
           ],
-          "sha256": "3e3715b7223d685e104bddd18edf50218fcccf5de406ac0a7dc1d3a26e545ec1",
+          "sha256": "21236cd03aeca06753cb4b1da98e30868a88b47027fda2631a694535455f400d",
           "file_type": "current ar archive random library",
           "required_reason_imports": {}
         },
@@ -309,7 +309,7 @@
             "arm64",
             "x86_64"
           ],
-          "sha256": "662a34026237505abed2b13653dad29e1c1d7bf9e9220f4c92930af022b57e9e",
+          "sha256": "f1476fe7593c89a0a88dbbc946d956d03dad79d6a998f4d1c332f76c9de58314",
           "file_type": "Mach-O universal binary with 2 architectures: [x86_64:current ar archive random library] [arm64:current ar archive random library]",
           "required_reason_imports": {}
         },
@@ -319,7 +319,7 @@
             "arm64",
             "x86_64"
           ],
-          "sha256": "7687ba6c8656a55ba8834149f2feb57bc1828ccbedf1c6d899fd52e1660b6797",
+          "sha256": "2a102a44d96853be2632b0f42d3aa37852634fbb3860b535fd283dffecb60377",
           "file_type": "Mach-O universal binary with 2 architectures: [x86_64:current ar archive random library] [arm64:current ar archive random library]",
           "required_reason_imports": {}
         },
@@ -328,7 +328,7 @@
           "architectures": [
             "arm64"
           ],
-          "sha256": "03f267998e537d457161e4af3ae44269feb5c23d959ee51ff4fffb504d045293",
+          "sha256": "6f86b3a8c2597b4763ef85d5d1a3cfc4cfe46b70207f30161e4ffaa1eb5ea4a9",
           "file_type": "current ar archive random library",
           "required_reason_imports": {}
         },
@@ -338,7 +338,7 @@
             "arm64",
             "x86_64"
           ],
-          "sha256": "d4881eaaca20f4687f9122e24ae9feb67eac05519f04df7a3c8fd554cb1d9060",
+          "sha256": "e691392a905c0a1a719efd104aa75c993945dc2ea2ff77c8df03a9dfff796d5c",
           "file_type": "Mach-O universal binary with 2 architectures: [x86_64:current ar archive random library] [arm64:current ar archive random library]",
           "required_reason_imports": {}
         }
