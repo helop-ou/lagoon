@@ -233,9 +233,10 @@ struct AccountPrivacyTests {
         let captured = store.client.sessionSnapshot()
         store.switchTo(fixture.b)
         _ = try? await captured.resumeItems()
-        // Switching also refreshes the new account's profile.
-        // The request under test is the snapshot's own.
-        let request = try #require(PrivacyProtocol.requests.last { $0.url?.path.hasSuffix("Users/Me") == false })
+        // Switching also asks the new account's server for its profile and
+        // its version, and those land at any moment. The request under test
+        // is the snapshot's own.
+        let request = try #require(PrivacyProtocol.requests.last { $0.url?.path.hasSuffix("Items/Resume") == true })
         #expect(request.url?.host == "a.privacy.test")
         #expect(request.value(forHTTPHeaderField: "Authorization")?.contains("token-a") == true)
         #expect(request.value(forHTTPHeaderField: "Authorization")?.contains("token-b") == false)
