@@ -21,6 +21,26 @@ struct DiagnosticSchemaTests {
         #expect(event.fields["schemaRejected"] == .int(4))
     }
 
+    /// A port is named after the device, which is often named after its
+    /// owner, and such a name would pass as a token.
+    @Test func theAudioOutputIsAKindAndNeverADevicesName() {
+        let kinds = DiagnosticEvent(code: .playbackSample, uptime: 10, fields: [
+            "audioOutput": .string("bluetooth,hdmi"),
+            "outputChannels": .int(8),
+            "audioAtmos": .bool(true),
+        ])
+        #expect(kinds.fields["audioOutput"] == .string("bluetooth,hdmi"))
+        #expect(kinds.fields["outputChannels"] == .int(8))
+        #expect(kinds.fields["audioAtmos"] == .bool(true))
+        #expect(kinds.fields["schemaRejected"] == nil)
+
+        let named = DiagnosticEvent(code: .playbackSample, uptime: 10, fields: [
+            "audioOutput": .string("Annas-AirPods"),
+        ])
+        #expect(named.fields["audioOutput"] == nil)
+        #expect(named.fields["schemaRejected"] == .int(1))
+    }
+
     @Test func theErrorUnderneathIsAcceptedInCodesOnly() {
         let named = DiagnosticSchema.validated([
             "underlyingDomain": .string("NSOSStatusErrorDomain"),

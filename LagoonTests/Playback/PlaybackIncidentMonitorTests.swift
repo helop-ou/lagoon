@@ -137,6 +137,64 @@ struct PlaybackIncidentMonitorTests {
         #expect(failed.fields["videoSuspended"] == .bool(true))
     }
 
+    /// A jam the engine reports itself says what the renderer played into,
+    /// and a route that changes while the title plays is read at the next
+    /// sample.
+    @Test func incidentsSayWhereTheSoundGoes() async throws {
+        let sink = CapturingSink()
+        let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
+        let clock = SamplingClock()
+        let monitor = PlaybackIncidentMonitor(hub: hub, notificationCenter: NotificationCenter(), sleep: clock.sleep)
+        let output = OSAllocatedUnfairLock(initialState: (kinds: "hdmi", channels: 8))
+        monitor.audioOutput = { output.withLock { $0 } }
+        let engine = SampleBufferPlayerEngine()
+        defer {
+            monitor.endAttempt(engine: engine, outcome: "stopped")
+            engine.shutdown()
+            clock.finish()
+        }
+        engine.pause()
+        monitor.beginAttempt(delivery: .negotiated, method: .directPlay, source: try Self.source(), cached: true, disc: false, resumeSeconds: 0)
+        _ = hub.report(.playbackRendererRecovery, level: .warning, variant: ["rendererJammed"])
+        let jam = try #require(sink.incidents.last)
+        #expect(jam.fields["audioOutput"] == .string("hdmi"))
+        #expect(jam.fields["outputChannels"] == .int(8))
+        #expect(jam.fields["schemaRejected"] == nil)
+
+        // A display mode switch can move the route before the first picture.
+        output.withLock { $0 = (kinds: "airPlay", channels: 2) }
+        monitor.playbackReady(engine: engine)
+        _ = hub.report(.playbackRendererRecovery, level: .warning, variant: ["requiresFlush"])
+        #expect(sink.incidents.last?.fields["audioOutput"] == .string("airPlay"))
+
+        output.withLock { $0 = (kinds: "bluetooth", channels: 2) }
+        try await Self.waitUntil { clock.requests == 1 }
+        clock.advance()
+        try await Self.waitUntil { clock.requests == 2 }
+        _ = hub.report(.playbackRendererRecovery, level: .warning, variant: ["rendererFailed"])
+        let failed = try #require(sink.incidents.last)
+        #expect(failed.fields["audioOutput"] == .string("bluetooth"))
+        #expect(failed.fields["outputChannels"] == .int(2))
+    }
+
+    /// The display title is a name someone gave the track, so it can say
+    /// Atmos without the track carrying it.
+    @Test func aTrackIsAtmosOnlyWhenTheServersProfileSaysSo() throws {
+        let titled = PlaybackIncidentMonitor.facts(
+            delivery: .negotiated, method: .directPlay, source: try Self.source(), cached: true, disc: false
+        )
+        #expect(titled["audioAtmos"] == .bool(false))
+
+        let atmos = try JellyfinClient.decoder.decode(MediaSource.self, from: Data(#"""
+        {"Id":"12c4","Container":"mkv",
+         "MediaStreams":[{"Type":"Audio","Codec":"eac3","Channels":6,"IsDefault":true,"Profile":"Dolby Digital Plus + Dolby Atmos"}]}
+        """#.utf8))
+        let profiled = PlaybackIncidentMonitor.facts(
+            delivery: .negotiated, method: .directPlay, source: atmos, cached: true, disc: false
+        )
+        #expect(profiled["audioAtmos"] == .bool(true))
+    }
+
     /// The link's rate rides on every incident, the engine's own stall reports
     /// included, in the unit of the title's `bitrate`, so a slow link can be
     /// told from an engine problem.
