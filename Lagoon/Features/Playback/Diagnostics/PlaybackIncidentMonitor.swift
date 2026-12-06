@@ -220,6 +220,9 @@ final class PlaybackIncidentMonitor {
     /// The link's latest measured rate, so a stall the engine reports itself,
     /// and the degradation verdict at the end, say whether the link was slow.
     private var linkFields: [String: DiagnosticValue] = [:]
+    /// Where the sound goes, so a renderer the engine reports as jammed says
+    /// what it was playing into.
+    private var audioOutputFields: [String: DiagnosticValue] = [:]
     /// Degradation is only assessed after uninterrupted sampling of the
     /// attempt.
     private(set) var sampledWholeAttempt = false
@@ -229,6 +232,9 @@ final class PlaybackIncidentMonitor {
     /// Whether an audio interruption that paused the title is still open.
     /// The audio session knows, and the controller owns both.
     var isPlaybackInterrupted: @MainActor () -> Bool = { false }
+    /// The kinds of output in use and how many channels the route takes.
+    /// The audio session knows, and the controller owns both.
+    var audioOutput: @MainActor () -> (kinds: String, channels: Int)? = { nil }
     private let hub: DiagnosticsHub
     private let notificationCenter: NotificationCenter
     private let sleep: @MainActor (Duration) async throws -> Void
@@ -315,6 +321,7 @@ final class PlaybackIncidentMonitor {
         fields["position"] = .double(resumeSeconds.rounded(toPlaces: 1))
         fields["network"] = .string(Self.networkName)
         hub.record(.playbackStart, fields)
+        audioOutputFields = Self.audioOutputFields(audioOutput())
         publishAmbientFields()
     }
 
@@ -324,6 +331,7 @@ final class PlaybackIncidentMonitor {
         var ambient = facts
             .merging(displayFields) { _, display in display }
             .merging(linkFields) { _, link in link }
+            .merging(audioOutputFields) { _, output in output }
         ambient["attempt"] = .string(attempt)
         hub.setAmbientFields(ambient)
     }
@@ -369,6 +377,7 @@ final class PlaybackIncidentMonitor {
         fields["audioPath"] = DiagnosticSchema.token(engine.audioOutputPathDiagnostic) ?? .string("unknown")
         facts["videoPath"] = fields["videoPath"]
         facts["audioPath"] = fields["audioPath"]
+        audioOutputFields = Self.audioOutputFields(audioOutput())
         publishAmbientFields()
         hub.record(.playbackReady, fields)
         resolvePendingFallback(outcome: "recovered")
@@ -551,6 +560,7 @@ final class PlaybackIncidentMonitor {
         accumulate(engine: engine, at: now)
         engine.refreshVideoPerformanceMetrics()
         observeLinkRate(bytesPerSecond: engine.bufferState.networkBytesPerSecond)
+        observeAudioOutput()
 
         let verdict = freeze.observe(PlaybackFreezeDetector.Sample(
             position: engine.timePosition,
@@ -605,6 +615,20 @@ final class PlaybackIncidentMonitor {
         linkFields = fields
         guard !attemptEnded else { return }
         publishAmbientFields()
+    }
+
+    /// A route changes while a title plays, and the channel count with it.
+    private func observeAudioOutput() {
+        let fields = Self.audioOutputFields(audioOutput())
+        guard fields != audioOutputFields else { return }
+        audioOutputFields = fields
+        guard !attemptEnded else { return }
+        publishAmbientFields()
+    }
+
+    static func audioOutputFields(_ output: (kinds: String, channels: Int)?) -> [String: DiagnosticValue] {
+        guard let output else { return [:] }
+        return ["audioOutput": .string(output.kinds), "outputChannels": .int(output.channels)]
     }
 
     /// Bits per second to the nearest 100 kbit/s, the unit of the title's
@@ -707,6 +731,8 @@ final class PlaybackIncidentMonitor {
         if let audio = source.defaultAudioStream {
             if let codec = DiagnosticSchema.token(audio.codec?.lowercased()) { fields["audioCodec"] = codec }
             if let channels = audio.channels { fields["audioChannels"] = .int(channels) }
+            // Jellyfin names Atmos in the profile: "Dolby Digital Plus + Dolby Atmos".
+            fields["audioAtmos"] = .bool(audio.profile?.localizedCaseInsensitiveContains("Atmos") == true)
         }
         return fields
     }
