@@ -28,6 +28,11 @@ final class PlaybackAudioSession {
         session.currentRoute.outputs.contains { $0.portType == .airPlay }
     }
 
+    /// The kinds of output in use and how many channels the route takes.
+    var output: (kinds: String, channels: Int) {
+        (Self.outputKinds(session.currentRoute.outputs.map(\.portType)), session.outputNumberOfChannels)
+    }
+
     func activate(isPlaying: @escaping () -> Bool) throws {
         deactivateNotificationsOnly()
         try configureAndActivateSession()

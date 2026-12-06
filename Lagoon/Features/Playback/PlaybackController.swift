@@ -182,6 +182,9 @@ final class PlaybackController {
         transcodeNotice.onPlayOriginal = { [weak self] in
             Task { await self?.switchToOriginalQuality() }
         }
+        // Here, not with the session's callbacks: the first attempt begins
+        // before those are set.
+        incidents.audioOutput = { [weak self] in self?.audioSession.output }
         // Not `scenePhase`: under the UIKit-presented player
         // (`PlayerPresentationHub`) it never changes. The Apple TV too: the
         // system takes its decode session in the background as it does a

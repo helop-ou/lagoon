@@ -109,6 +109,9 @@ nonisolated enum DiagnosticSchema {
         "cached": .bool,
         "videoPath": .token,
         "audioPath": .token,
+        "audioAtmos": .bool,
+        "audioOutput": .choiceList(audioOutputChoices),
+        "outputChannels": .int,
         "network": .choice(networkChoices),
         // What this device offered the server, what bounded it, and why the
         // server re-encoded anyway.
