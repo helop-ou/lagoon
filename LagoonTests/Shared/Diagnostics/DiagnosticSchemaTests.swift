@@ -75,6 +75,22 @@ struct DiagnosticSchemaTests {
         #expect(validated.accepted == fields)
     }
 
+    /// The engine's record of what subtitle sync came to.
+    @Test(arguments: ["synced", "moved", "jumped", "gaveUp"])
+    func whatSubtitleSyncCameToIsKept(outcome: String) {
+        let fields: [String: DiagnosticValue] = [
+            "outcome": .string(outcome),
+            "heardSeconds": .int(214),
+            "offsetMs": .int(-1500),
+            "scale": .double(1.001),
+            "zScore": .double(6.2),
+            "speechSeconds": .int(96),
+        ]
+        let validated = DiagnosticSchema.validated(fields)
+        #expect(validated.rejected == 0)
+        #expect(validated.accepted == fields)
+    }
+
     @Test func aStepTheEngineDoesNotTakeIsDropped() {
         let validated = DiagnosticSchema.validated(["step": .string("restarted")])
         #expect(validated.accepted.isEmpty)

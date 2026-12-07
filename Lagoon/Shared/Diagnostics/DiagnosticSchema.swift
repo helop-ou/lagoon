@@ -51,6 +51,7 @@ nonisolated enum DiagnosticSchema {
     static let outcomeChoices: Set<String> = [
         "recovered", "reprimed", "failed", "exhausted", "cancelled", "ready",
         "finished", "stopped", "handoff", "fallback", "quality",
+        "synced", "moved", "jumped", "gaveUp",
     ]
     static let trackChoices: Set<String> = ["audio", "subtitle"]
     static let trackSourceChoices: Set<String> = ["embedded", "external", "downloaded", "off"]
@@ -205,6 +206,12 @@ nonisolated enum DiagnosticSchema {
         "leadMs": .int,
         "driftMs": .int,
         "correction": .choice(syncPlayCorrectionChoices),
+        // Subtitle sync: what it heard and how sure the match was, in numbers.
+        "heardSeconds": .int,
+        "offsetMs": .int,
+        "scale": .double,
+        "zScore": .double,
+        "speechSeconds": .int,
     ]
 
     static func validated(
