@@ -116,8 +116,17 @@ struct AccountPickerView: View {
                 accountToForget = nil
             }
         } message: {
-            Text("This removes the saved sign-in from Lagoon. You can add the account again later.")
+            Text(forgetMessage)
         }
+    }
+
+    private var forgetMessage: LocalizedStringKey {
+        #if os(iOS)
+        if let account = accountToForget, session.downloadCount(for: account) > 0 {
+            return "This removes the saved sign-in and the account’s downloads from this device. You can add the account again later."
+        }
+        #endif
+        return "This removes the saved sign-in from Lagoon. You can add the account again later."
     }
 
     // MARK: - Header
