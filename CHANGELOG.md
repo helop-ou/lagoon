@@ -20,7 +20,7 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
-## 1.3.0 (127)
+## 1.3.0 (128)
 
 December 2026
 
