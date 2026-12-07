@@ -590,7 +590,7 @@ final class PlaybackController {
 
     /// The outgoing engine still holds the display layer, so nothing new may
     /// attach to it: stop and say so.
-    private func failRetirement(scope: StaticString) {
+    func failRetirement(scope: StaticString) {
         signpostRetirementTimeout(scope: scope)
         let error = PlaybackStartError.previousEngineDidNotRetire
         incidents.startFailed(error, delivery: delivery, stage: .start)
