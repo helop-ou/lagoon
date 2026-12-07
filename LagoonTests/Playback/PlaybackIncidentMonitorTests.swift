@@ -242,18 +242,25 @@ struct PlaybackIncidentMonitorTests {
         #expect(sink.incidents[0].fields["outcome"] == .string("cancelled"))
     }
 
-    /// The viewer leaves while the next rung is still negotiating, before
-    /// its attempt begins.
-    @Test func aFallbackAbandonedBeforeTheNextRungBeginsIsStillReported() throws {
+    /// A delivery failed and the next one is still negotiating, before its
+    /// attempt begins. Returns the controller and what its monitor reports.
+    private func controllerFallingBack() throws -> (PlaybackController, CapturingSink) {
         let sink = CapturingSink()
-        let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
-        let monitor = PlaybackIncidentMonitor(hub: hub)
+        let monitor = PlaybackIncidentMonitor(hub: DiagnosticsHub(sink: sink, reportingEnabled: { true }))
+        let controller = PlaybackController(incidents: monitor)
         monitor.beginAttempt(delivery: .negotiated, method: .directPlay, source: try Self.source(), cached: true, disc: false, resumeSeconds: 0)
         monitor.engineFailed(Self.failure(), delivery: .negotiated, next: .remux, engine: nil)
         monitor.endAttempt(engine: nil, outcome: "fallback")
-        monitor.endAttempt(engine: nil, outcome: "stopped")
+        return (controller, sink)
+    }
+
+    @Test func closingWhileTheNextDeliveryStartsReportsTheOneThatFailed() throws {
+        let (controller, sink) = try controllerFallingBack()
+
+        controller.close()
+
         #expect(sink.incidents.map(\.code) == [.playbackFallback])
-        #expect(sink.incidents[0].fields["outcome"] == .string("cancelled"))
+        #expect(sink.incidents.first?.fields["outcome"] == .string("cancelled"))
     }
 
     @Test func aFallbackThatPlaysIsReportedAsRecovered() throws {
