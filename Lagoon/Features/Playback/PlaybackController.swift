@@ -26,7 +26,7 @@ final class PlaybackController {
     private(set) var didFinish = false
     private(set) var isExternalPlaybackRouteActive = false
     let subtitleSearch = SubtitleSearchCoordinator()
-    let incidents = PlaybackIncidentMonitor()
+    let incidents: PlaybackIncidentMonitor
 
     /// The next episode or list entry, resolved at start so Up Next can
     /// appear instantly. Nil for a lone movie and at the end of a series or
@@ -171,9 +171,11 @@ final class PlaybackController {
     @ObservationIgnored private var transitionFeedbackTask: Task<Void, Never>?
     @ObservationIgnored private var startHooks = PlaybackStartHooks()
 
-    /// Tests hand in an automation with their own settings and clock.
-    init(automation: PlaybackAutomation? = nil) {
+    /// Tests hand in an automation with their own settings and clock, and a
+    /// monitor that reports to their own hub.
+    init(automation: PlaybackAutomation? = nil, incidents: PlaybackIncidentMonitor? = nil) {
         self.automation = automation ?? PlaybackAutomation()
+        self.incidents = incidents ?? PlaybackIncidentMonitor()
         PlaybackLifecycleDiagnostics.controllerCreated(lifecycleID)
         successorPreparation.ceiling = { [weak self] in self?.qualityCap }
         qualityOffer.onAccept = { [weak self] in
@@ -184,7 +186,7 @@ final class PlaybackController {
         }
         // Here, not with the session's callbacks: the first attempt begins
         // before those are set.
-        incidents.audioOutput = { [weak self] in self?.audioSession.output }
+        self.incidents.audioOutput = { [weak self] in self?.audioSession.output }
         // Not `scenePhase`: under the UIKit-presented player
         // (`PlayerPresentationHub`) it never changes. The Apple TV too: the
         // system takes its decode session in the background as it does a
@@ -1521,6 +1523,9 @@ final class PlaybackController {
     @discardableResult
     func close() -> Task<Void, Never>? {
         isClosed = true
+        // Nothing starts after a close, so the delivery that failed last
+        // gets no verdict from the next one.
+        incidents.abandonPendingFallback()
         // After teardown, so a group driver leaves a controller with no engine.
         defer { onClosed?() }
         guard let soakExitRequestedAt else { return beginStop() }
@@ -1775,26 +1780,23 @@ final class PlaybackController {
             finished: didFinish,
             handingOff: handoffStartedAt != nil,
             fallingBack: isFallingBack,
-            changingQuality: isChangingQuality,
-            closed: isClosed
+            changingQuality: isChangingQuality
         )
     }
 
     /// The first that applies wins: a failure outranks everything, and an
-    /// attempt that played to its end is finished whatever follows it. A
-    /// closed player starts no next rung, so its fallback is abandoned.
+    /// attempt that played to its end is finished whatever follows it.
     nonisolated static func stopOutcome(
         failed: Bool,
         finished: Bool,
         handingOff: Bool,
         fallingBack: Bool,
-        changingQuality: Bool,
-        closed: Bool
+        changingQuality: Bool
     ) -> String {
         if failed { return "failed" }
         if finished { return "finished" }
         if handingOff { return "handoff" }
-        if fallingBack, !closed { return "fallback" }
+        if fallingBack { return "fallback" }
         if changingQuality { return "quality" }
         return "stopped"
     }
