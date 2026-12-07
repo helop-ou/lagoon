@@ -1773,23 +1773,26 @@ final class PlaybackController {
             finished: didFinish,
             handingOff: handoffStartedAt != nil,
             fallingBack: isFallingBack,
-            changingQuality: isChangingQuality
+            changingQuality: isChangingQuality,
+            closed: isClosed
         )
     }
 
     /// The first that applies wins: a failure outranks everything, and an
-    /// attempt that played to its end is finished whatever follows it.
+    /// attempt that played to its end is finished whatever follows it. A
+    /// closed player starts no next rung, so its fallback is abandoned.
     nonisolated static func stopOutcome(
         failed: Bool,
         finished: Bool,
         handingOff: Bool,
         fallingBack: Bool,
-        changingQuality: Bool
+        changingQuality: Bool,
+        closed: Bool
     ) -> String {
         if failed { return "failed" }
         if finished { return "finished" }
         if handingOff { return "handoff" }
-        if fallingBack { return "fallback" }
+        if fallingBack, !closed { return "fallback" }
         if changingQuality { return "quality" }
         return "stopped"
     }
