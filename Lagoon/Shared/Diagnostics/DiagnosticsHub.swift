@@ -49,8 +49,10 @@ nonisolated final class DiagnosticsHub: Sendable {
     }
 
     /// App wiring. Nil leaves the history running with nowhere to report.
+    /// A sink sends what an earlier launch left behind at once.
     func configure(sink: DiagnosticSink?) {
         state.withLock { $0.sink = sink }
+        sink?.flush()
     }
 
     /// Pass an empty dictionary to clear.
