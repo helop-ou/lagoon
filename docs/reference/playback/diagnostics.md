@@ -143,8 +143,8 @@ event this build has no code for yet), `audio.interruption`, `audio.route`, `api
 
 | Code | Level | Fingerprint variant | Fires when |
 | --- | --- | --- | --- |
-| `playback.startFailed` | error | stage, error domain, code | negotiation or engine start threw, but not when the viewer left (`CancellationError`, or URLSession's `-999` while the start task or controller was cancelled) |
-| `playback.fallback` | warning / error | cause, stage, domain, code, `afterTrackSwitch` | reported once the next rung has a verdict: `recovered` (warning, with the reload time in `elapsedMs`), `failed`, or `cancelled` by the viewer |
+| `playback.startFailed` | error | stage, error domain, code | negotiation or engine start threw, but not when the viewer left (`CancellationError`, or URLSession's `-999` while the start task or controller was cancelled). Also the previous engine not letting go within 15 s, at any start, fallback or next episode (stage `start`) |
+| `playback.fallback` | warning / error | cause, stage, domain, code, `afterTrackSwitch` | reported once the next rung has a verdict: `recovered` (warning, with the reload time in `elapsedMs`), `failed`, or `cancelled` by the viewer, also while the next rung is still negotiating |
 | `playback.failed` | error | same as fallback | the ladder is spent |
 | `playback.rendererRecovery` | warning | reason, domain, code | audio renderer replaced, video renderer flushed, restart-point retry |
 | `playback.stall` | warning | `reprime`/`sustained`/`frequent`, cause | a stall reprimed, lasted ≥ 8 s, or three stalls inside 60 s |
@@ -245,8 +245,8 @@ own in `PlaybackFailureDetail+AppStages.swift`: `negotiate`, `start` and
   - backoff 30 s, doubling to 1 h, on transport or 5xx failures
   - `X-Sentry-Rate-Limits` honoured on every status including 200. `429`
     falls back to `Retry-After`, and other 4xx envelopes are discarded
-  - pending envelopes live in Caches/`Diagnostics/pending` and retry on the
-    next submit, on foreground, or when the backoff timer fires
+  - pending envelopes live in Caches/`Diagnostics/pending` and retry at
+    launch, on the next submit, on foreground, or when the backoff timer fires
   - turning reporting off discards the queue and stops uploads, and nothing
     recorded before the switch leaves the device after it
 
