@@ -263,6 +263,20 @@ struct PlaybackIncidentMonitorTests {
         #expect(sink.incidents.first?.fields["outcome"] == .string("cancelled"))
     }
 
+    /// The next delivery waits for the previous player to let go of the
+    /// screen. When it never does, the viewer gets an error and both the
+    /// failed delivery and the stuck start are reported.
+    @Test func aPreviousPlayerThatNeverLetsGoEndsInAReportedError() throws {
+        let (controller, sink) = try controllerFallingBack()
+
+        controller.failRetirement(scope: "fallback")
+
+        #expect(sink.incidents.map(\.code) == [.playbackFallback, .playbackStartFailed])
+        #expect(sink.incidents.first?.fields["outcome"] == .string("failed"))
+        #expect(sink.incidents.last?.fields["stage"] == .string("start"))
+        #expect(controller.errorMessage == PlaybackStartError.previousEngineDidNotRetire.errorDescription)
+    }
+
     @Test func aFallbackThatPlaysIsReportedAsRecovered() throws {
         let sink = CapturingSink()
         let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
