@@ -55,6 +55,32 @@ struct DownloadStoreAccountTests {
         #expect(try Data(contentsOf: directory(for: "a").appending(path: kept)) == unreadable)
     }
 
+    /// What removing an account would delete. The active account's count
+    /// includes what it has not saved yet.
+    @Test func downloadsAreCountedForTheActiveAccountAndAnother() throws {
+        defer { cleanUp() }
+        try storeManifest(["item1", "item2"], for: "a")
+        try storeManifest(["item3"], for: "b")
+        let store = makeStore()
+        let owner = Owner()
+        store.activate(accountID: "a", owner: ObjectIdentifier(owner))
+        store.manifest.insert(DownloadManifestTests.makeEntry(id: "item4"))
+
+        #expect(store.downloadCount(forAccountKey: DownloadStore.accountKey(for: "a")) == 3)
+        #expect(store.downloadCount(forAccountKey: DownloadStore.accountKey(for: "b")) == 1)
+        #expect(store.downloadCount(forAccountKey: DownloadStore.accountKey(for: "c")) == 0)
+    }
+
+    @Test func countingAnotherAccountLeavesItsUnreadableManifestInPlace() throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: directory(for: "b"), withIntermediateDirectories: true)
+        try Data("{".utf8).write(to: directory(for: "b").appending(path: "manifest.json"))
+        let store = makeStore()
+
+        #expect(store.downloadCount(forAccountKey: DownloadStore.accountKey(for: "b")) == 0)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory(for: "b").path) == ["manifest.json"])
+    }
+
     @Test func aNilActivationFromAnotherOwnerIsIgnored() throws {
         defer { cleanUp() }
         try storeManifest(["item1"], for: "a")

@@ -172,6 +172,16 @@ final class DownloadStore {
         return String(hex.prefix(32))
     }
 
+    /// What `removeAll` would delete. Reads another account's manifest without
+    /// setting an unreadable one aside.
+    func downloadCount(forAccountKey key: String) -> Int {
+        if key == accountKey { return manifest.entries.count }
+        let url = baseDirectory.appending(path: key, directoryHint: .isDirectory).appending(path: "manifest.json")
+        guard let data = try? Data(contentsOf: url),
+              let stored = try? Self.manifestDecoder.decode(DownloadManifest.self, from: data) else { return 0 }
+        return stored.entries.count
+    }
+
     /// Deletes an account's downloads. Cancels its transfers first: the
     /// shared session would otherwise keep writing into the deleted directory.
     func removeAll(forAccountKey key: String) {
