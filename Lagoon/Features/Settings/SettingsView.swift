@@ -73,8 +73,17 @@ struct SettingsView: View {
                 pendingAccountAction = nil
             }
         } message: {
-            Text("You’ll need to sign in again to use this Jellyfin account.")
+            Text(signOutMessage)
         }
+    }
+
+    private var signOutMessage: LocalizedStringKey {
+        #if os(iOS)
+        if let account = session.activeAccount, session.downloadCount(for: account) > 0 {
+            return "You’ll need to sign in again to use this Jellyfin account, and its downloads will be deleted from this device."
+        }
+        #endif
+        return "You’ll need to sign in again to use this Jellyfin account."
     }
 
     // MARK: - tvOS: identity | short settings hierarchy

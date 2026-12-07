@@ -15,6 +15,7 @@ struct SignInView: View {
     @State private var pollTask: Task<Void, Never>?
 
     #if os(iOS)
+    @State private var confirmingChangeServer = false
     private enum Field { case username, password }
     @FocusState private var focusedField: Field?
     #endif
@@ -141,13 +142,31 @@ struct SignInView: View {
 
     private var changeServerButton: some View {
         Button(changeServerTitle) {
-            pollTask?.cancel()
             #if os(iOS)
-            focusedField = nil
+            if let account = session.accountForgottenByChangingServer, session.downloadCount(for: account) > 0 {
+                confirmingChangeServer = true
+                return
+            }
             #endif
-            Task { await session.forgetServer() }
+            changeServer()
         }
         .accessibilityIdentifier("signin.changeServer")
+        #if os(iOS)
+        .confirmationDialog("Change Server?", isPresented: $confirmingChangeServer, titleVisibility: .visible) {
+            Button("Change Server", role: .destructive, action: changeServer)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the saved sign-in and the account’s downloads from this device.")
+        }
+        #endif
+    }
+
+    private func changeServer() {
+        pollTask?.cancel()
+        #if os(iOS)
+        focusedField = nil
+        #endif
+        Task { await session.forgetServer() }
     }
 
     #if os(iOS)
