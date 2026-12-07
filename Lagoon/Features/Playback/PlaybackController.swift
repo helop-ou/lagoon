@@ -309,6 +309,7 @@ final class PlaybackController {
             trackPlan = tracks.plan
 
             configureSystemMediaCallbacks()
+            startStage = .start
             try await waitForPreviousEngineToRetire()
             try audioSession.activate { [weak self] in
                 guard let engine = self?.engine else { return false }
@@ -318,7 +319,6 @@ final class PlaybackController {
             let engine = makeEngine(
                 for: media, resolved: resolved, startSeconds: startSeconds, tracks: tracks, client: client
             )
-            startStage = .start
             install(engine, for: media)
             watchStart(of: engine, at: startSeconds)
             beginAutomation(segments: info.segments, engine: engine)
@@ -590,8 +590,10 @@ final class PlaybackController {
     /// attach to it: stop and say so.
     private func failRetirement(scope: StaticString) {
         signpostRetirementTimeout(scope: scope)
+        let error = PlaybackStartError.previousEngineDidNotRetire
+        incidents.startFailed(error, delivery: delivery, stage: .start)
         beginStop()
-        errorMessage = PlaybackStartError.previousEngineDidNotRetire.errorDescription
+        errorMessage = error.errorDescription
     }
 
     private func signpostRetirementTimeout(scope: StaticString) {
