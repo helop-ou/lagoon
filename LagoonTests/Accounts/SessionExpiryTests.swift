@@ -168,6 +168,30 @@ struct SessionExpiryTests {
         #expect(KeychainStore.string(for: fixture.second.keychainAccount) == "second-token")
     }
 
+    #if os(iOS)
+    /// Change Server on the sign-in screen deletes that account's downloads,
+    /// so the screen asks first when there are any.
+    @Test func changingServerWhileReauthenticatingCountsThatAccountsDownloads() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let stores = AccountScopedStores.isolated(defaults: fixture.defaults)
+        let directory = stores.downloads.baseDirectory
+            .appending(path: DownloadStore.accountKey(for: fixture.first.id), directoryHint: .isDirectory)
+        var manifest = DownloadManifest()
+        manifest.insert(DownloadManifestTests.makeEntry(id: "film"))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        DownloadStore.saveManifest(manifest, at: directory.appending(path: "manifest.json"))
+        let store = fixture.store(stores: stores)
+        SessionExpiryProtocol.setReply(.http(401, ""))
+        _ = try? await store.client.getData("Users/Me")
+
+        let forgotten = try #require(store.accountForgottenByChangingServer)
+        #expect(forgotten.id == fixture.first.id)
+        #expect(store.downloadCount(for: forgotten) == 1)
+        #expect(store.downloadCount(for: fixture.second) == 0)
+    }
+    #endif
+
     @Test func signingOutOfTheLastAccountAsksForAServerNotAPassword() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
@@ -278,10 +302,10 @@ struct SessionExpiryTests {
             "{\"AccessToken\":\"replacement-token\",\"User\":{\"Id\":\"\(first.userId)\",\"Name\":\"First\"}}"
         }
 
-        func store() -> SessionStore {
+        func store(stores: AccountScopedStores? = nil) -> SessionStore {
             let config = URLSessionConfiguration.ephemeral
             config.protocolClasses = [SessionExpiryProtocol.self]
-            return SessionStore(defaults: defaults, sessionConfiguration: config, stores: .isolated(defaults: defaults))
+            return SessionStore(defaults: defaults, sessionConfiguration: config, stores: stores ?? .isolated(defaults: defaults))
         }
 
         /// A store whose activation reads have all been answered, so the

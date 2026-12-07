@@ -352,6 +352,19 @@ final class SessionStore {
         guard !draftCancelled, generation == connectionGeneration else { throw CancellationError() }
     }
 
+    #if os(iOS)
+    /// The downloads on this device that `remove` deletes with the account.
+    func downloadCount(for account: StoredAccount) -> Int {
+        stores.downloads.downloadCount(forAccountKey: DownloadStore.accountKey(for: account.id))
+    }
+    #endif
+
+    /// The account Change Server forgets: the one signing in again, never a
+    /// draft's.
+    var accountForgottenByChangingServer: StoredAccount? {
+        isAccountDraft ? nil : activeAccount ?? reauthenticationAccount
+    }
+
     func remove(_ account: StoredAccount) throws {
         localData.beginRemoval(accountID: account.id)
         #if os(iOS)
@@ -691,7 +704,7 @@ final class SessionStore {
         let server = client.serverURL
         // A re-authenticating account is never the active one. Keep it past
         // the reset or it stays in the picker with no way to remove it.
-        let reauthenticating = reauthenticationAccount
+        let forgotten = accountForgottenByChangingServer
         reauthenticationAccount = nil
         if isAccountDraft {
             client.clearSession()
@@ -706,7 +719,7 @@ final class SessionStore {
         // Invalidate now. After revocation, leave any later account alone.
         let remote = client.sessionSnapshot()
         let linkedRemote = seerr.client.sessionSnapshot()
-        if let account = activeAccount ?? reauthenticating { try? remove(account) }
+        if let forgotten { try? remove(forgotten) }
         client.clearSession()
         activeAccount = nil
         defaults.removeObject(forKey: DefaultsKey.activeAccountId)
