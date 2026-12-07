@@ -94,6 +94,18 @@ struct SentryTransportTests {
         #expect(Self.pendingCount(directory) == 0)
     }
 
+    /// Otherwise it waits for the next report or the next return to the
+    /// foreground.
+    @Test func anEnvelopeLeftByAnEarlierLaunchLeavesWhenReportingStarts() async throws {
+        let (transport, directory) = try Self.makeTransport()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("{}\n".utf8).write(to: directory.appending(path: "0000000000001-left.envelope"))
+        DiagnosticsHub(reportingEnabled: { true }).configure(sink: transport)
+        await Self.wait { SentryFixture.requests.count == 1 && Self.pendingCount(directory) == 0 }
+        #expect(SentryFixture.requests.count == 1)
+        #expect(Self.pendingCount(directory) == 0)
+    }
+
     @Test func turningReportingOffStopsUploadsAndDiscardsTheQueue() async throws {
         let enabled = OSAllocatedUnfairLock(initialState: true)
         let (transport, directory) = try Self.makeTransport(enabled: { enabled.withLock { $0 } })
