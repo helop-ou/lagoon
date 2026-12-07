@@ -242,6 +242,20 @@ struct PlaybackIncidentMonitorTests {
         #expect(sink.incidents[0].fields["outcome"] == .string("cancelled"))
     }
 
+    /// The viewer leaves while the next rung is still negotiating, before
+    /// its attempt begins.
+    @Test func aFallbackAbandonedBeforeTheNextRungBeginsIsStillReported() throws {
+        let sink = CapturingSink()
+        let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })
+        let monitor = PlaybackIncidentMonitor(hub: hub)
+        monitor.beginAttempt(delivery: .negotiated, method: .directPlay, source: try Self.source(), cached: true, disc: false, resumeSeconds: 0)
+        monitor.engineFailed(Self.failure(), delivery: .negotiated, next: .remux, engine: nil)
+        monitor.endAttempt(engine: nil, outcome: "fallback")
+        monitor.endAttempt(engine: nil, outcome: "stopped")
+        #expect(sink.incidents.map(\.code) == [.playbackFallback])
+        #expect(sink.incidents[0].fields["outcome"] == .string("cancelled"))
+    }
+
     @Test func aFallbackThatPlaysIsReportedAsRecovered() throws {
         let sink = CapturingSink()
         let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })

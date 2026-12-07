@@ -480,13 +480,14 @@ final class PlaybackIncidentMonitor {
     /// Evaluates the session counters once and stops sampling. Safe to call
     /// more than once.
     func endAttempt(engine: DiagnosableEngine?, outcome: String) {
-        guard !attemptEnded else { return }
-        attemptEnded = true
         // A fallback's outgoing engine ends here too, but its successor owes the
-        // verdict. Any other end abandons the fallback.
+        // verdict. Any other end abandons the fallback, even one that comes
+        // before the successor's attempt has begun.
         if outcome != "fallback" {
             resolvePendingFallback(outcome: "cancelled")
         }
+        guard !attemptEnded else { return }
+        attemptEnded = true
         if hub.isReportingEnabled, let engine {
             accumulate(engine: engine, at: uptime())
         }

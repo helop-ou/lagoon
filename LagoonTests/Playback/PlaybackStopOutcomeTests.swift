@@ -10,14 +10,16 @@ struct PlaybackStopOutcomeTests {
         finished: Bool = false,
         handingOff: Bool = false,
         fallingBack: Bool = false,
-        changingQuality: Bool = false
+        changingQuality: Bool = false,
+        closed: Bool = false
     ) -> String {
         PlaybackController.stopOutcome(
             failed: failed,
             finished: finished,
             handingOff: handingOff,
             fallingBack: fallingBack,
-            changingQuality: changingQuality
+            changingQuality: changingQuality,
+            closed: closed
         )
     }
 
@@ -32,5 +34,11 @@ struct PlaybackStopOutcomeTests {
         #expect(outcome(handingOff: true, fallingBack: true, changingQuality: true) == "handoff")
         #expect(outcome(fallingBack: true, changingQuality: true) == "fallback")
         #expect(outcome(changingQuality: true) == "quality")
+    }
+
+    /// Nothing will judge the fallback once the player has closed.
+    @Test func aPlayerClosedMidFallbackIsStopped() {
+        #expect(outcome(fallingBack: true, closed: true) == "stopped")
+        #expect(outcome(failed: true, fallingBack: true, closed: true) == "failed")
     }
 }
