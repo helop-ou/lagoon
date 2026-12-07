@@ -59,6 +59,17 @@ struct AccountPickerView: View {
     }
 
     var body: some View {
+        #if os(tvOS)
+        confirmsForget(picker, when: Binding(
+            get: { accountToForget != nil },
+            set: { if !$0 { accountToForget = nil } }
+        ))
+        #else
+        picker
+        #endif
+    }
+
+    private var picker: some View {
         ZStack {
             if drawsGround {
                 GroundBackground()
@@ -99,12 +110,14 @@ struct AccountPickerView: View {
         } message: {
             Text(errorMessage ?? "The saved credential could not be removed.")
         }
-        .confirmationDialog(
+    }
+
+    /// On iOS the confirmation hangs off the profile it forgets, so its
+    /// popover points at that profile rather than at the whole picker.
+    private func confirmsForget(_ content: some View, when presented: Binding<Bool>) -> some View {
+        content.confirmationDialog(
             "Forget \(accountToForget?.displayName ?? "This User")?",
-            isPresented: Binding(
-                get: { accountToForget != nil },
-                set: { if !$0 { accountToForget = nil } }
-            ),
+            isPresented: presented,
             titleVisibility: .visible
         ) {
             Button("Forget This User", role: .destructive) {
@@ -246,7 +259,7 @@ struct AccountPickerView: View {
     }
 
     private func portraitButton(_ account: StoredAccount, dimmed: Bool) -> some View {
-        PortraitButton(
+        let button = PortraitButton(
             title: account.displayName,
             subtitle: activity[account.id],
             identifier: "account.select.\(account.userId)",
@@ -261,6 +274,14 @@ struct AccountPickerView: View {
         } portrait: {
             ProfilePortrait(account: account, size: portraitSize)
         }
+        #if os(tvOS)
+        return button
+        #else
+        return confirmsForget(button, when: Binding(
+            get: { accountToForget?.id == account.id },
+            set: { if !$0 { accountToForget = nil } }
+        ))
+        #endif
     }
 
     private var focusNamespace: Namespace.ID? {
