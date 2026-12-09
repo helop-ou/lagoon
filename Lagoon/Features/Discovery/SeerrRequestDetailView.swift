@@ -21,6 +21,17 @@ struct SeerrRequestDetailView: View {
     private var qualityProfile: String? { model.qualityProfile }
 
     var body: some View {
+        #if os(tvOS)
+        confirms(page, when: Binding(
+            get: { confirmation != nil },
+            set: { if !$0 { confirmation = nil } }
+        ))
+        #else
+        page
+        #endif
+    }
+
+    private var page: some View {
         Group {
             if model.isLoading, !model.hasLoadedOnce {
                 LoadingView()
@@ -60,21 +71,6 @@ struct SeerrRequestDetailView: View {
         ) {
             await model.load(client: seerr.client, jellyfin: session.client, isRefresh: true)
         }
-        .confirmationDialog(
-            confirmation.map(confirmationTitle) ?? String(localized: "Update Request"),
-            isPresented: Binding(
-                get: { confirmation != nil },
-                set: { if !$0 { confirmation = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            if let confirmation {
-                Button(confirmationActionTitle(confirmation), role: confirmation.role) {
-                    apply(confirmation)
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        }
         .alert(
             currentRequest.downloadProgress?.isImporting == true
                 ? String(localized: "Importing")
@@ -86,6 +82,35 @@ struct SeerrRequestDetailView: View {
             Text(progressDetailMessage)
         }
         .accessibilityIdentifier("seerr.request.detail.\(request.id)")
+    }
+
+    /// On iOS each confirmation hangs off its own button, so its popover
+    /// points at that button rather than at the whole page.
+    @ViewBuilder
+    private func confirming(_ kind: Confirmation, from button: some View) -> some View {
+        #if os(tvOS)
+        button
+        #else
+        confirms(button, when: Binding(
+            get: { confirmation == kind },
+            set: { if !$0 { confirmation = nil } }
+        ))
+        #endif
+    }
+
+    private func confirms(_ content: some View, when presented: Binding<Bool>) -> some View {
+        content.confirmationDialog(
+            confirmation.map(confirmationTitle) ?? String(localized: "Update Request"),
+            isPresented: presented,
+            titleVisibility: .visible
+        ) {
+            if let confirmation {
+                Button(confirmationActionTitle(confirmation), role: confirmation.role) {
+                    apply(confirmation)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 
     /// Download count and what the server is fetching.
@@ -174,15 +199,15 @@ struct SeerrRequestDetailView: View {
                     .accessibilityIdentifier("seerr.request.open")
                 }
                 if currentRequest.requestStatus == .pending, canModerate {
-                    Button("Approve") { confirmation = .approve }
+                    confirming(.approve, from: Button("Approve") { confirmation = .approve })
                         .buttonStyle(.glass)
                         .accessibilityIdentifier("seerr.request.approve")
-                    Button("Decline", role: .destructive) { confirmation = .decline }
+                    confirming(.decline, from: Button("Decline", role: .destructive) { confirmation = .decline })
                         .buttonStyle(.glass)
                         .accessibilityIdentifier("seerr.request.decline")
                 }
                 if canRemove {
-                    Button(removeTitle, role: .destructive) { confirmation = .delete }
+                    confirming(.delete, from: Button(removeTitle, role: .destructive) { confirmation = .delete })
                         .buttonStyle(.glass)
                         .accessibilityIdentifier("seerr.request.cancel")
                 }
