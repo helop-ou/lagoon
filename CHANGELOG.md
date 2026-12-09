@@ -20,6 +20,10 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+### Improvements
+
+- On iPhone, a Seerr request's page puts its main action, such as Approve, in a wide button like a title page's Play, with the others centred beneath it. Each confirmation points at the button that opened it.
+
 ## 1.3.0 (128)
 
 December 2026
