@@ -168,50 +168,69 @@ struct SeerrRequestDetailView: View {
         return tokens
     }
 
-    /// Jellyseerr allows removing a request in any state, including a
-    /// manager's own pending one alongside Approve/Decline.
     @ViewBuilder
     private var actions: some View {
         if isMutating {
             ProgressView()
         } else {
-            AdaptiveActionStack {
-                // Nothing to act on while processing, so this takes focus.
-                if currentRequest.progress == .processing {
-                    Button {
-                        isShowingProgressDetail = true
-                    } label: {
-                        SeerrStatusLabel(
-                            title: processingBadgeTitle,
-                            symbol: processingSymbol,
-                            motion: processingMotion
-                        )
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier("seerr.request.progress")
-                }
-                // Leads when the title is watchable.
-                if let jellyfinItem {
-                    NavigationLink(value: SeerrNavigationRoute.jellyfinItem(jellyfinItem)) {
-                        Label("Open in Lagoon", systemImage: "play.fill")
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityIdentifier("seerr.request.open")
-                }
-                if currentRequest.requestStatus == .pending, canModerate {
-                    confirming(.approve, from: Button("Approve") { confirmation = .approve })
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("seerr.request.approve")
-                    confirming(.decline, from: Button("Decline", role: .destructive) { confirmation = .decline })
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("seerr.request.decline")
-                }
-                if canRemove {
-                    confirming(.delete, from: Button(removeTitle, role: .destructive) { confirmation = .delete })
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("seerr.request.cancel")
-                }
+            let actions = requestActions
+            // A viewer's own pending request has only Cancel, which must not
+            // look like Play.
+            let primary = actions.first.flatMap { $0.isDestructive ? nil : $0 }
+            DetailActionLayout {
+                if let primary { actionButton(primary, leads: true) }
+            } secondary: {
+                ForEach(actions.filter { $0 != primary }, id: \.self) { actionButton($0, leads: false) }
             }
+        }
+    }
+
+    /// In order of precedence: the first leads. Jellyseerr allows removing a
+    /// request in any state, including a manager's own pending one.
+    private var requestActions: [RequestAction] {
+        var actions: [RequestAction] = []
+        if currentRequest.progress == .processing { actions.append(.progress) }
+        if jellyfinItem != nil { actions.append(.open) }
+        if currentRequest.requestStatus == .pending, canModerate { actions += [.approve, .decline] }
+        if canRemove { actions.append(.remove) }
+        return actions
+    }
+
+    @ViewBuilder
+    private func actionButton(_ action: RequestAction, leads: Bool) -> some View {
+        switch action {
+        case .progress:
+            Button {
+                isShowingProgressDetail = true
+            } label: {
+                SeerrStatusLabel(title: processingBadgeTitle, symbol: processingSymbol, motion: processingMotion)
+                    .modifier(RequestActionLabel(leads: leads))
+            }
+            .modifier(RequestActionStyle(leads: leads))
+            .accessibilityIdentifier("seerr.request.progress")
+        case .open:
+            if let jellyfinItem {
+                NavigationLink(value: SeerrNavigationRoute.jellyfinItem(jellyfinItem)) {
+                    Label("Open in Lagoon", systemImage: "play.fill")
+                        .modifier(RequestActionLabel(leads: leads))
+                }
+                .modifier(RequestActionStyle(leads: leads))
+                .accessibilityIdentifier("seerr.request.open")
+            }
+        case .approve:
+            confirming(.approve, from: Button { confirmation = .approve } label: {
+                Text("Approve").modifier(RequestActionLabel(leads: leads))
+            })
+            .modifier(RequestActionStyle(leads: leads))
+            .accessibilityIdentifier("seerr.request.approve")
+        case .decline:
+            confirming(.decline, from: Button("Decline", role: .destructive) { confirmation = .decline })
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("seerr.request.decline")
+        case .remove:
+            confirming(.delete, from: Button(removeTitle, role: .destructive) { confirmation = .delete })
+                .buttonStyle(.glass)
+                .accessibilityIdentifier("seerr.request.cancel")
         }
     }
 
@@ -290,6 +309,16 @@ struct SeerrRequestDetailView: View {
         await model.load(client: seerr.client, jellyfin: session.client, isRefresh: true)
     }
 
+    private enum RequestAction: Hashable {
+        case progress
+        case open
+        case approve
+        case decline
+        case remove
+
+        var isDestructive: Bool { self == .decline || self == .remove }
+    }
+
     private enum Confirmation {
         case approve
         case decline
@@ -301,5 +330,24 @@ struct SeerrRequestDetailView: View {
             case .decline, .delete: .destructive
             }
         }
+    }
+}
+
+/// Play-sized when it leads, like a title page's main action.
+private struct RequestActionLabel: ViewModifier {
+    let leads: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if leads { content.detailPrimaryLabel() } else { content }
+    }
+}
+
+private struct RequestActionStyle: ViewModifier {
+    let leads: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if leads { content.detailPrimaryButton() } else { content.buttonStyle(.glass) }
     }
 }
