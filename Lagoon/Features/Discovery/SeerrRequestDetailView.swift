@@ -15,6 +15,12 @@ struct SeerrRequestDetailView: View {
         _model = State(initialValue: SeerrRequestDetailModel(request: request))
     }
 
+    /// Over a model that has already loaded, so a snapshot draws the page.
+    init(model: SeerrRequestDetailModel) {
+        request = model.currentRequest
+        _model = State(initialValue: model)
+    }
+
     private var currentRequest: SeerrMediaRequest { model.currentRequest }
     private var details: SeerrMediaDetails? { model.details }
     private var jellyfinItem: MediaItem? { model.jellyfinItem }
