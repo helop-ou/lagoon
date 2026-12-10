@@ -378,17 +378,7 @@ struct SeerrSeasonRequestView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        page
-            .confirmationDialog(
-                "Request \(selected.count) Season\(selected.count == 1 ? "" : "s")?",
-                isPresented: $isConfirmingRequest,
-                titleVisibility: .visible
-            ) {
-                Button("Cancel", role: .cancel) {}
-                Button("Send Request") { submit() }
-            } message: {
-                Text("Send a request for the selected season\(selected.count == 1 ? "" : "s") of \(details.displayTitle)?")
-            }
+        confirmingPage
             .alert("Couldn't Send Request", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -398,6 +388,30 @@ struct SeerrSeasonRequestView: View {
                 Text(errorMessage ?? "The request couldn't be sent.")
             }
             .accessibilityIdentifier("seerr.seasons")
+    }
+
+    /// On iOS the confirmation hangs off the Request button instead, so its
+    /// popover points at that button rather than at the whole sheet.
+    @ViewBuilder
+    private var confirmingPage: some View {
+        #if os(tvOS)
+        confirmsRequest(page)
+        #else
+        page
+        #endif
+    }
+
+    private func confirmsRequest(_ content: some View) -> some View {
+        content.confirmationDialog(
+            "Request \(selected.count) Season\(selected.count == 1 ? "" : "s")?",
+            isPresented: $isConfirmingRequest,
+            titleVisibility: .visible
+        ) {
+            Button("Cancel", role: .cancel) {}
+            Button("Send Request") { submit() }
+        } message: {
+            Text("Send a request for the selected season\(selected.count == 1 ? "" : "s") of \(details.displayTitle)?")
+        }
     }
 
     @ViewBuilder
@@ -432,8 +446,7 @@ struct SeerrSeasonRequestView: View {
                 Button("Cancel", systemImage: "xmark", role: .cancel) { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                requestButton
-                    .accessibilityIdentifier("seerr.seasons.submit")
+                confirmsRequest(requestButton.accessibilityIdentifier("seerr.seasons.submit"))
             }
         }
         #endif

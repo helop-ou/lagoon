@@ -26,16 +26,16 @@ struct DownloadsView: View {
                     Button("Delete All", systemImage: "trash", role: .destructive) {
                         confirmingDeleteAll = true
                     }
+                    .confirmationDialog(
+                        "Delete All Downloads?",
+                        isPresented: $confirmingDeleteAll,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Delete All", role: .destructive) { store.deleteAll() }
+                        Button("Cancel", role: .cancel) {}
+                    }
                 }
             }
-        }
-        .confirmationDialog(
-            "Delete All Downloads?",
-            isPresented: $confirmingDeleteAll,
-            titleVisibility: .visible
-        ) {
-            Button("Delete All", role: .destructive) { store.deleteAll() }
-            Button("Cancel", role: .cancel) {}
         }
     }
 
