@@ -24,6 +24,17 @@ struct SeerrSettingsView: View {
     }
 
     var body: some View {
+        #if os(tvOS)
+        confirms(settings, when: Binding(
+            get: { pendingConfirmation != nil },
+            set: { if !$0 { pendingConfirmation = nil } }
+        ))
+        #else
+        settings
+        #endif
+    }
+
+    private var settings: some View {
         Group {
             #if os(tvOS)
             TVSettingsPage(
@@ -42,12 +53,14 @@ struct SeerrSettingsView: View {
             serverAddress = saved.isEmpty ? suggestedAddress ?? "" : saved
         }
         .onDisappear { pollTask?.cancel() }
-        .confirmationDialog(
+    }
+
+    /// On iOS each confirmation hangs off its own button, so its popover
+    /// points at that button rather than at the whole page.
+    private func confirms(_ content: some View, when presented: Binding<Bool>) -> some View {
+        content.confirmationDialog(
             confirmationTitle,
-            isPresented: Binding(
-                get: { pendingConfirmation != nil },
-                set: { if !$0 { pendingConfirmation = nil } }
-            ),
+            isPresented: presented,
             titleVisibility: .visible
         ) {
             if pendingConfirmation == .disconnect {
@@ -185,23 +198,30 @@ struct SeerrSettingsView: View {
                     if let user = seerr.user {
                         LabeledContent("User", value: user.name)
                         LabeledContent("Access", value: permissionSummary(for: user))
-                        Button("Disconnect Seerr Account", role: .destructive) {
+                        confirming(.disconnect, from: Button("Disconnect Seerr Account", role: .destructive) {
                             pendingConfirmation = .disconnect
-                        }
+                        })
                     } else {
                         authenticationControls
                     }
                 }
 
                 Section {
-                    Button("Change Seerr Server", role: .destructive) {
+                    confirming(.changeServer, from: Button("Change Seerr Server", role: .destructive) {
                         pendingConfirmation = .changeServer
-                    }
+                    })
                 }
             }
 
 
         }
+    }
+
+    private func confirming(_ kind: Confirmation, from button: some View) -> some View {
+        confirms(button, when: Binding(
+            get: { pendingConfirmation == kind },
+            set: { if !$0 { pendingConfirmation = nil } }
+        ))
     }
     #endif
 

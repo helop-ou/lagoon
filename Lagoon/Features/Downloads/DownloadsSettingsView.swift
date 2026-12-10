@@ -41,15 +41,15 @@ struct DownloadsSettingsView: View {
                 }
                 .disabled(store.entries.isEmpty)
                 .accessibilityIdentifier("settings.downloads.deleteAll")
+                .confirmationDialog(
+                    "Delete All Downloads?",
+                    isPresented: $confirmingDeleteAll,
+                    titleVisibility: .visible
+                ) {
+                    Button("Delete All", role: .destructive) { store.deleteAll() }
+                    Button("Cancel", role: .cancel) {}
+                }
             }
-        }
-        .confirmationDialog(
-            "Delete All Downloads?",
-            isPresented: $confirmingDeleteAll,
-            titleVisibility: .visible
-        ) {
-            Button("Delete All", role: .destructive) { store.deleteAll() }
-            Button("Cancel", role: .cancel) {}
         }
     }
 
