@@ -13,6 +13,9 @@ struct SeriesDetailViewModelTests {
     private static let upNextInS2 = #"{"Items":[{"Id":"s2e3","Type":"Episode","SeasonId":"s2","ParentIndexNumber":2,"IndexNumber":3}]}"#
     private static let upNextInUnknownSeason = #"{"Items":[{"Id":"missing-e1","Type":"Episode","SeasonId":"missing","ParentIndexNumber":9,"IndexNumber":1}]}"#
 
+    private static let seasonsPath = "/Shows/show/Seasons"
+    private static let episodesPath = "/Shows/show/Episodes"
+
     private static let s1Episodes = #"""
     {"Items":[
         {"Id":"s1e1","Type":"Episode","SeasonId":"s1","ParentIndexNumber":1,"IndexNumber":1},
@@ -172,6 +175,103 @@ struct SeriesDetailViewModelTests {
         #expect(watched.value(server: false))
     }
 
+    @Test func failedSeasonsOfferARetryThatLoadsTheRail() async throws {
+        let client = makeClient()
+        SeriesDetailURLProtocol.set(nextUp: Self.upNextInS1, episodes: ["s1": Self.s1Episodes])
+        SeriesDetailURLProtocol.fail(Self.seasonsPath)
+        let viewModel = SeriesDetailViewModel()
+
+        await viewModel.load(client: client, seriesId: "show")
+        #expect(viewModel.errorMessage != nil)
+        #expect(viewModel.seasons.isEmpty)
+        #expect(viewModel.episodes.isEmpty)
+
+        SeriesDetailURLProtocol.stopFailing(Self.seasonsPath)
+        await viewModel.load(client: client, seriesId: "show")
+
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.seasons.map(\.id) == ["specials", "s1", "s2"])
+        #expect(viewModel.selectedSeasonId == "s1")
+        #expect(viewModel.episodes.map(\.id) == ["s1e1", "s1e2"])
+    }
+
+    @Test func aReReadFillsInSeasonsThatFailedToLoad() async throws {
+        let client = makeClient()
+        SeriesDetailURLProtocol.set(nextUp: Self.upNextInS2, episodes: ["s2": Self.s2Episodes])
+        SeriesDetailURLProtocol.fail(Self.seasonsPath)
+        let viewModel = SeriesDetailViewModel()
+        await viewModel.load(client: client, seriesId: "show")
+
+        #expect(await viewModel.reloadUserData(client: client, seriesId: "show") == false)
+        #expect(viewModel.errorMessage != nil)
+
+        SeriesDetailURLProtocol.stopFailing(Self.seasonsPath)
+        #expect(await viewModel.reloadUserData(client: client, seriesId: "show"))
+
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.seasons.map(\.id) == ["specials", "s1", "s2"])
+        #expect(viewModel.selectedSeasonId == "s2")
+        #expect(viewModel.episodes.map(\.id) == ["s2e1", "s2e2", "s2e3"])
+    }
+
+    @Test func episodesThatFailBeforeTheRailLoadsOfferARetry() async throws {
+        let client = makeClient()
+        SeriesDetailURLProtocol.set(nextUp: Self.upNextInS1, episodes: ["s1": Self.s1Episodes])
+        SeriesDetailURLProtocol.fail(Self.episodesPath)
+        let viewModel = SeriesDetailViewModel()
+
+        await viewModel.load(client: client, seriesId: "show")
+        #expect(viewModel.errorMessage != nil)
+        #expect(viewModel.selectedSeasonId == "s1")
+        #expect(viewModel.episodes.isEmpty)
+
+        SeriesDetailURLProtocol.stopFailing(Self.episodesPath)
+        await viewModel.load(client: client, seriesId: "show")
+
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.episodes.map(\.id) == ["s1e1", "s1e2"])
+    }
+
+    @Test func aFailedEpisodesReReadKeepsTheVisibleRail() async throws {
+        let client = makeClient()
+        SeriesDetailURLProtocol.set(nextUp: Self.upNextInS1, episodes: ["s1": Self.s1Episodes])
+        let viewModel = SeriesDetailViewModel()
+        await viewModel.load(client: client, seriesId: "show")
+
+        SeriesDetailURLProtocol.fail(Self.episodesPath)
+        await viewModel.reloadUserData(client: client, seriesId: "show")
+
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.episodes.map(\.id) == ["s1e1", "s1e2"])
+    }
+
+    @Test func aFailedSeasonsReReadKeepsTheVisibleSeasons() async throws {
+        let client = makeClient()
+        SeriesDetailURLProtocol.set(nextUp: Self.upNextInS1, episodes: ["s1": Self.s1Episodes])
+        let viewModel = SeriesDetailViewModel()
+        await viewModel.load(client: client, seriesId: "show")
+
+        SeriesDetailURLProtocol.fail(Self.seasonsPath)
+        await viewModel.load(client: client, seriesId: "show")
+
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.seasons.map(\.id) == ["specials", "s1", "s2"])
+        #expect(viewModel.episodes.map(\.id) == ["s1e1", "s1e2"])
+    }
+
+    @Test(arguments: ["/Users/user/Items/show", "/Shows/NextUp"])
+    func aFailedDetailOrUpNextAloneIsNoError(failingPath: String) async throws {
+        let client = makeClient()
+        SeriesDetailURLProtocol.set(nextUp: Self.upNextInS1, episodes: ["s1": Self.s1Episodes])
+        SeriesDetailURLProtocol.fail(failingPath)
+        let viewModel = SeriesDetailViewModel()
+
+        await viewModel.load(client: client, seriesId: "show")
+
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.firstEpisode?.id == "s1e1")
+    }
+
     private func makeClient() -> JellyfinClient {
         SeriesDetailURLProtocol.reset()
         let configuration = URLSessionConfiguration.ephemeral
@@ -214,6 +314,7 @@ private nonisolated final class SeriesDetailURLProtocol: URLProtocol, @unchecked
     static func holdNextEpisodes() { lock.withLock { state.holdNextEpisodes = true } }
     /// Answers every later request for `path` with a server error.
     static func fail(_ path: String) { lock.withLock { _ = state.failingPaths.insert(path) } }
+    static func stopFailing(_ path: String) { lock.withLock { _ = state.failingPaths.remove(path) } }
 
     static func release() {
         let pending = lock.withLock {
