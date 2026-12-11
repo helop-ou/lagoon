@@ -12,16 +12,8 @@ struct DownloadControl: View {
 
     @State private var transcodingAllowed: Bool?
     @State private var fetchedItem: MediaItem?
-    @State private var alertMessage: String?
-    @State private var pendingConfirmation: PendingDownload?
+    @State private var prompts = DownloadPrompts()
     @State private var confirmingDelete = false
-
-    private struct PendingDownload: Identifiable {
-        let source: MediaSource
-        let quality: DownloadQuality
-        let estimate: DownloadStore.Estimate
-        var id: String { quality.rawValue }
-    }
 
     private var entry: DownloadEntry? { store.entry(for: item.id) }
 
@@ -47,30 +39,7 @@ struct DownloadControl: View {
             guard item.mediaSources == nil else { return }
             fetchedItem = try? await session.client.item(id: item.id)
         }
-        .alert("Couldn't Download", isPresented: Binding(
-            get: { alertMessage != nil },
-            set: { if !$0 { alertMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(alertMessage ?? "")
-        }
-        .alert(
-            "Large Download",
-            isPresented: Binding(
-                get: { pendingConfirmation != nil },
-                set: { if !$0 { pendingConfirmation = nil } }
-            ),
-            presenting: pendingConfirmation
-        ) { pending in
-            Button("Download") {
-                begin(source: pending.source, quality: pending.quality)
-                pendingConfirmation = nil
-            }
-            Button("Cancel", role: .cancel) { pendingConfirmation = nil }
-        } message: { pending in
-            Text(largeDownloadMessage(for: pending))
-        }
+        .downloadPrompts(prompts, client: session.client)
     }
 
     // MARK: - No entry yet
@@ -104,62 +73,8 @@ struct DownloadControl: View {
     }
 
     private func pick(_ quality: DownloadQuality) {
-        guard let source = sourceItem.mediaSources?.first else {
-            alertMessage = String(localized: "This title can't be downloaded.")
-            return
-        }
-        let estimate = store.estimate(for: sourceItem, source: source, quality: quality)
-        if estimate.exceedsFreeSpace {
-            alertMessage = String(localized: "There isn't enough free space on this device for this download.")
-            return
-        }
-        if estimate.isLarge {
-            pendingConfirmation = PendingDownload(source: source, quality: quality, estimate: estimate)
-            return
-        }
-        begin(source: source, quality: quality)
-    }
-
-    private func largeDownloadMessage(for pending: PendingDownload) -> String {
-        guard let bytes = pending.estimate.bytes else {
-            return String(localized: "This download is large. Continue?")
-        }
-        let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-        return String(localized: "This download is about \(size). Continue?")
-    }
-
-    private func begin(source: MediaSource, quality: DownloadQuality) {
-        Task {
-            do {
-                try await store.start(item: sourceItem, source: source, quality: quality, client: session.client)
-            } catch is CancellationError {
-                // A newer start or deletion already expressed the viewer's intent.
-            } catch {
-                alertMessage = Self.message(for: error)
-            }
-        }
-    }
-
-    static func message(for error: Error) -> String {
-        guard let startError = error as? DownloadStore.StartError else {
-            return String(localized: "The download couldn't start. Try again.")
-        }
-        switch startError {
-        case .notPermitted:
-            return String(localized: "This account isn't allowed to download from this server.")
-        case .accountChanged:
-            return String(localized: "The account changed before the download could start. Try again.")
-        case .unsupportedItem:
-            return String(localized: "This title can't be downloaded.")
-        case .notSignedIn:
-            return String(localized: "Sign in again to start downloads.")
-        case .noSpace:
-            return String(localized: "There isn't enough free space on this device for this download.")
-        case .redirectedOffServer:
-            return String(localized: "The server's sign-in proxy sent the download to another address. Check the custom headers for this server.")
-        case .serverUnreachable:
-            return String(localized: "Couldn't reach the server to start the download. Check the connection and try again.")
-        }
+        guard let pending = prompts.review(sourceItem, quality: quality, in: store) else { return }
+        Task { await prompts.start(pending, in: store, client: session.client) }
     }
 
     // MARK: - Existing entry

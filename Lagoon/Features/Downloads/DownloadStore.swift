@@ -43,6 +43,17 @@ final class DownloadStore {
             guard let bytes, let freeBytes else { return false }
             return bytes * 2 > freeBytes
         }
+
+        enum Decision {
+            case refuse
+            case confirm
+            case start
+        }
+
+        var decision: Decision {
+            if exceedsFreeSpace { return .refuse }
+            return isLarge ? .confirm : .start
+        }
     }
 
     /// Empty while signed out. Not `private(set)`: the extensions in this
