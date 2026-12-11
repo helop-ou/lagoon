@@ -24,6 +24,10 @@ report. One marketing version spans many builds.
 
 - On iPhone, a Seerr request's page puts its main action, such as Approve, in a wide button like a title page's Play, with the others centred beneath it. Each confirmation points at the button that opened it.
 
+### Bug fixes
+
+- On Apple TV, pressing up from an episode near the end of a series page's row moves to the seasons and buttons above it. Focus used to stay on the episode.
+
 ## 1.3.0 (128)
 
 December 2026
