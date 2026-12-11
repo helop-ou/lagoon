@@ -29,6 +29,7 @@ report. One marketing version spans many builds.
 - On Apple TV, pressing up from an episode near the end of a series page's row moves to the seasons and buttons above it. Focus used to stay on the episode.
 - A series page whose episodes fail to load says so and offers Try Again. It used to show an empty row until you left the page.
 - When the Seerr server ends your session, Discover asks you to sign in again straight away. It used to show an error whose Try Again kept failing.
+- On iPhone and iPad, a download started from a poster's long-press menu says why it couldn't start, and asks before a large one, as a title page's download button does. It used to fail without a word.
 
 ## 1.3.0 (128)
 
