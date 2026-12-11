@@ -8,6 +8,9 @@ final class SeriesDetailViewModel {
     var selectedSeasonId: String?
     var episodes: [MediaItem] = []
     var isLoadingEpisodes = false
+    /// Set while the rail has nothing to show because the seasons or the
+    /// episodes failed to load.
+    private(set) var errorMessage: String?
     private var loadGeneration = 0
     private var episodeGeneration = 0
     private var loadedSeriesID: String?
@@ -41,6 +44,7 @@ final class SeriesDetailViewModel {
             episodes = []
             upNext = nil
             selectedSeasonId = nil
+            errorMessage = nil
         }
         loadedSeriesID = seriesId
         loadedIdentity = identity
@@ -48,17 +52,30 @@ final class SeriesDetailViewModel {
         async let seasonsTask = client.seasons(seriesId: seriesId)
         async let upNextTask = client.nextUpEpisode(seriesId: seriesId)
         let resolvedDetail = try? await detailTask
-        let resolvedSeasons = (try? await seasonsTask) ?? []
+        let resolvedSeasons = try? await seasonsTask
         let resolvedUpNext = try? await upNextTask
         guard generation == loadGeneration, identity == client.sessionIdentity, !Task.isCancelled else { return }
         detail = resolvedDetail
-        seasons = resolvedSeasons
         upNext = resolvedUpNext
+        await showSeasons(resolvedSeasons, client: client, seriesId: seriesId)
+    }
+
+    /// A failed read (nil) keeps the seasons already shown. Returns whether
+    /// the rail was re-read.
+    @discardableResult
+    private func showSeasons(_ resolved: [MediaItem]?, client: JellyfinClient, seriesId: String) async -> Bool {
+        if let resolved { seasons = resolved }
         if selectedSeasonId == nil {
             selectedSeasonId = openingSeasonId
         }
-        await loadEpisodes(client: client, seriesId: seriesId)
+        guard selectedSeasonId != nil else {
+            errorMessage = resolved == nil ? Self.loadFailure : nil
+            return resolved != nil
+        }
+        return await loadEpisodes(client: client, seriesId: seriesId)
     }
+
+    private static let loadFailure = String(localized: "Couldn't load the episodes.")
 
     /// The up-next episode's season. A finished show opens on its first
     /// regular season, skipping Specials, which the server sorts first.
@@ -91,15 +108,19 @@ final class SeriesDetailViewModel {
     }
 
     /// Re-reads the show's flags, the up-next episode and the rail, which a
-    /// toggle or playback can all move. Returns whether all three were re-read.
+    /// toggle or playback can all move, and the seasons if none loaded.
+    /// Returns whether all of them were re-read.
     @discardableResult
     func reloadUserData(client: JellyfinClient, seriesId: String) async -> Bool {
         let generation = loadGeneration
         let identity = client.sessionIdentity
         guard loadedSeriesID == seriesId, loadedIdentity == identity, !Task.isCancelled else { return false }
+        let needsSeasons = seasons.isEmpty
         async let detailTask = client.item(id: seriesId)
         async let upNextTask = client.nextUpEpisode(seriesId: seriesId)
+        async let seasonsTask = needsSeasons ? client.seasons(seriesId: seriesId) : []
         let refreshedDetail = try? await detailTask
+        let refreshedSeasons = try? await seasonsTask
         let refreshedUpNext: Result<MediaItem?, Error>
         do {
             refreshedUpNext = .success(try await upNextTask)
@@ -109,7 +130,11 @@ final class SeriesDetailViewModel {
         guard generation == loadGeneration, identity == client.sessionIdentity, !Task.isCancelled else { return false }
         if let refreshedDetail { detail = refreshedDetail }
         if case .success(let item) = refreshedUpNext { upNext = item }
-        let episodesRefreshed = await loadEpisodes(client: client, seriesId: seriesId)
+        let episodesRefreshed = if needsSeasons {
+            await showSeasons(refreshedSeasons, client: client, seriesId: seriesId)
+        } else {
+            await loadEpisodes(client: client, seriesId: seriesId)
+        }
         guard case .success = refreshedUpNext else { return false }
         return refreshedDetail != nil && episodesRefreshed
     }
@@ -132,7 +157,12 @@ final class SeriesDetailViewModel {
         guard generation == episodeGeneration, identity == client.sessionIdentity,
               self.selectedSeasonId == selectedSeasonId, !Task.isCancelled else { return false }
         // Keep the visible rail when the server fails to answer.
-        if let loaded { episodes = loaded }
+        if let loaded {
+            episodes = loaded
+            errorMessage = nil
+        } else if episodes.isEmpty {
+            errorMessage = Self.loadFailure
+        }
         return loaded != nil
     }
 }
@@ -168,8 +198,7 @@ struct SeriesDetailView: View {
             CastStrip(people: displayed.people ?? [])
         }
         .task(id: item.id) {
-            await viewModel.load(client: session.client, seriesId: item.id)
-            railPosition = subject?.id
+            await load()
             #if os(iOS)
             await DownloadStore.shared.refreshPermission(client: session.client)
             #endif
@@ -200,6 +229,11 @@ struct SeriesDetailView: View {
                 railPosition = subject?.id
             }
         })
+    }
+
+    private func load() async {
+        await viewModel.load(client: session.client, seriesId: item.id)
+        railPosition = subject?.id
     }
 
     /// A picked season's rail starts at its first episode.
@@ -337,32 +371,48 @@ struct SeriesDetailView: View {
                 .font(.title3.bold())
                 .padding(.leading, Metrics.screenGutter)
 
-            // Stays mounted across season switches. A spinner in its place
-            // collapses the layout and makes focus jump.
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: browseSpacing.card) {
-                    ForEach(viewModel.episodes) { episode in
-                        EpisodeCard(episode: episode) {
-                            highlighted = episode
-                        } action: {
-                            playerItem = PlayerItem(media: episode)
-                        }
-                        .itemUserDataMenu(item: episode) {
-                            await viewModel.reloadUserData(client: session.client, seriesId: item.id)
-                        }
+            if let message = viewModel.errorMessage {
+                InlineRetryView(message: message) {
+                    Task { await load() }
+                }
+                .padding(.horizontal, Metrics.screenGutter)
+                .padding(.top, browseSpacing.railTop)
+                #if os(tvOS)
+                // Full width, so Down from any header button reaches Try Again.
+                .focusSection()
+                #endif
+            } else {
+                episodesRail
+            }
+        }
+    }
+
+    // Stays mounted across season switches. A spinner in its place
+    // collapses the layout and makes focus jump.
+    private var episodesRail: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: browseSpacing.card) {
+                ForEach(viewModel.episodes) { episode in
+                    EpisodeCard(episode: episode) {
+                        highlighted = episode
+                    } action: {
+                        playerItem = PlayerItem(media: episode)
+                    }
+                    .itemUserDataMenu(item: episode) {
+                        await viewModel.reloadUserData(client: session.client, seriesId: item.id)
                     }
                 }
-                .scrollTargetLayout()
-                .padding(.top, browseSpacing.railTop)
-                .padding(.bottom, browseSpacing.railBottom)
             }
-            // A content margin, not padding: scrolling lands an episode at
-            // the gutter, and the full-width viewport keeps focus lift unclipped.
-            .contentMargins(.horizontal, Metrics.screenGutter, for: .scrollContent)
-            .scrollPosition(id: $railPosition, anchor: .leading)
-            .opacity(viewModel.isLoadingEpisodes ? 0.4 : 1)
-            .animation(.easeInOut(duration: Motion.fast), value: viewModel.isLoadingEpisodes)
+            .scrollTargetLayout()
+            .padding(.top, browseSpacing.railTop)
+            .padding(.bottom, browseSpacing.railBottom)
         }
+        // A content margin, not padding: scrolling lands an episode at
+        // the gutter, and the full-width viewport keeps focus lift unclipped.
+        .contentMargins(.horizontal, Metrics.screenGutter, for: .scrollContent)
+        .scrollPosition(id: $railPosition, anchor: .leading)
+        .opacity(viewModel.isLoadingEpisodes ? 0.4 : 1)
+        .animation(.easeInOut(duration: Motion.fast), value: viewModel.isLoadingEpisodes)
     }
 }
 
