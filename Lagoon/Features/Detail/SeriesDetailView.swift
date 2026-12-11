@@ -266,6 +266,11 @@ struct SeriesDetailView: View {
         } accessory: {
             seasonChips
         }
+        #if os(tvOS)
+        // Up from the far end of the row below lands here, not nowhere.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .focusSection()
+        #endif
     }
 
     private func playButton(for episode: MediaItem) -> some View {
