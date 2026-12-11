@@ -167,27 +167,4 @@ private struct DownloadProgressRing: View {
         .frame(width: Metrics.downloadMarkSize, height: Metrics.downloadMarkSize)
     }
 }
-
-/// Starts a download from a context menu: no estimate or confirmation.
-/// Returns the failure for the caller to log, since a menu has no alert.
-enum DownloadActions {
-    @discardableResult
-    static func start(item: MediaItem, quality: DownloadQuality, session: SessionStore) async -> String? {
-        do {
-            let resolved: MediaItem
-            if item.mediaSources != nil {
-                resolved = item
-            } else {
-                resolved = try await session.client.item(id: item.id)
-            }
-            guard let source = resolved.mediaSources?.first else {
-                return "no media source for \(item.id)"
-            }
-            try await DownloadStore.shared.start(item: resolved, source: source, quality: quality, client: session.client)
-            return nil
-        } catch {
-            return String(describing: error)
-        }
-    }
-}
 #endif

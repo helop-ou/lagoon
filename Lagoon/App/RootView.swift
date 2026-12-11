@@ -36,6 +36,7 @@ struct RootView: View {
         .environment(\.jellyfinClient, session.client)
         #if os(iOS)
         .environment(\.itemDownloads, DownloadStore.shared)
+        .downloadPrompts(DownloadStore.shared.menuPrompts, client: session.client)
         #endif
         .environment(seerr)
         .environment(syncPlay)

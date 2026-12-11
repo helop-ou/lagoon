@@ -136,6 +136,10 @@ the per-account manifest, the background `URLSession` and each file's artwork.
   manifest. Generation and attempt checks guard anything that suspends.
 - `DownloadArtworkIndex` is a separate lock-protected snapshot for background
   image loaders.
+- A card's menu closes before its download is decided, so the store keeps
+  that download's alerts in `menuPrompts` and `RootView` presents them. An
+  alert from the root cannot show over a sheet or cover, so a card with the
+  download menu never sits in one.
 
 ## Refresh and navigation
 

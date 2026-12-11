@@ -1,11 +1,25 @@
 #if os(iOS)
-import os
 import SwiftUI
 
 /// Downloads as shared cards and menus show them.
 extension DownloadStore: ItemDownloadPresenting {
     func contextMenuItems(for item: MediaItem) -> AnyView {
         AnyView(DownloadContextMenuItems(item: item, store: self))
+    }
+}
+
+extension DownloadStore {
+    /// A card's item carries no media sources, so it is fetched first.
+    func startFromMenu(_ item: MediaItem, quality: DownloadQuality, client: JellyfinClient) async {
+        let resolved: MediaItem
+        do {
+            resolved = if item.mediaSources != nil { item } else { try await client.item(id: item.id) }
+        } catch {
+            menuPrompts.show(error)
+            return
+        }
+        guard let pending = menuPrompts.review(resolved, quality: quality, in: self) else { return }
+        await menuPrompts.start(pending, in: self, client: client)
     }
 }
 
@@ -35,11 +49,7 @@ private struct DownloadContextMenuItems: View {
                 Menu {
                     ForEach(qualities) { quality in
                         Button(quality.title) {
-                            Task {
-                                if let failure = await DownloadActions.start(item: item, quality: quality, session: session) {
-                                    DownloadStore.log.error("Context menu download failed: \(failure, privacy: .public)")
-                                }
-                            }
+                            Task { await store.startFromMenu(item, quality: quality, client: session.client) }
                         }
                     }
                 } label: {
