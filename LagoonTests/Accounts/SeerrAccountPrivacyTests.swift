@@ -138,6 +138,86 @@ struct SeerrAccountPrivacyTests {
         #expect(fixture.credentials.string(for: fixture.cookieB) == "cookie-b")
     }
 
+    @Test func aSessionTheServerEndsIsForgottenButTheServerIsKept() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        await fixture.store.activate(for: fixture.a)
+        let server = try #require(fixture.store.configuredURL)
+        #expect(fixture.store.isConnected)
+        SeerrPrivacyProtocol.fail("/api/v1/discover/trending", with: .status(401))
+        await #expect(throws: SeerrError.unauthenticated) { _ = try await fixture.store.client.trending() }
+        #expect(fixture.store.user == nil)
+        #expect(!fixture.store.isConnected)
+        #expect(fixture.store.client.sessionCookie == nil)
+        #expect(fixture.credentials.string(for: fixture.cookieA) == nil)
+        #expect(fixture.credentials.string(for: fixture.cookieB) == "cookie-b")
+        #expect(fixture.store.configuredURL == server)
+        #expect(fixture.store.client.serverURL == server)
+        #expect(fixture.store.hasSavedServer(for: fixture.a))
+    }
+
+    @Test func aLateRejectionOfTheOldCookieLeavesANewSignInAlone() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        await fixture.store.activate(for: fixture.a)
+        SeerrPrivacyProtocol.fail("/api/v1/discover/trending", with: .status(401))
+        SeerrPrivacyProtocol.hold("/api/v1/discover/trending")
+        let stale = Task { _ = try await fixture.store.client.trending() }
+        try await SeerrPrivacyProtocol.waitUntilHeld()
+        try await fixture.store.signIn(username: "A", password: "synthetic")
+        SeerrPrivacyProtocol.releaseHeld()
+        await #expect(throws: SeerrError.unauthenticated) { try await stale.value }
+        #expect(fixture.store.user?.name == "Late A")
+        #expect(fixture.store.client.sessionCookie == "late-a")
+        #expect(fixture.credentials.string(for: fixture.cookieA) == "late-a")
+    }
+
+    @Test func aLateRefreshRejectionLeavesANewSignInAlone() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        await fixture.store.activate(for: fixture.a)
+        SeerrPrivacyProtocol.fail("/api/v1/auth/me", with: .status(401))
+        SeerrPrivacyProtocol.hold("/api/v1/auth/me")
+        let refresh = Task { await fixture.store.refreshUser() }
+        try await SeerrPrivacyProtocol.waitUntilHeld()
+        try await fixture.store.signIn(username: "A", password: "synthetic")
+        SeerrPrivacyProtocol.releaseHeld()
+        await refresh.value
+        #expect(fixture.store.user?.name == "Late A")
+        #expect(fixture.store.client.sessionCookie == "late-a")
+        #expect(fixture.credentials.string(for: fixture.cookieA) == "late-a")
+    }
+
+    @Test func aSnapshotsRejectionCannotEndTheNextAccountsSession() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        await fixture.store.activate(for: fixture.a)
+        let outgoing = fixture.store.client.sessionSnapshot()
+        await fixture.store.activate(for: fixture.b)
+        SeerrPrivacyProtocol.fail("/api/v1/discover/trending", with: .status(401))
+        await #expect(throws: SeerrError.unauthenticated) { _ = try await outgoing.trending() }
+        #expect(fixture.store.user?.name == "B")
+        #expect(fixture.store.client.sessionCookie == "cookie-b")
+        #expect(fixture.credentials.string(for: fixture.cookieB) == "cookie-b")
+    }
+
+    @Test func expiriesShareTheActivationsOneAutomaticSignIn() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        await fixture.store.activate(for: fixture.a)
+        let jellyfin = JellyfinClient(deviceId: "privacy", sessionConfiguration: fixture.configuration)
+        jellyfin.configure(serverURL: fixture.a.serverURL)
+        jellyfin.activateSession(token: "synthetic", userId: fixture.a.userId)
+        SeerrPrivacyProtocol.fail("/api/v1/discover/trending", with: .status(401))
+        _ = try? await fixture.store.client.trending()
+        await fixture.store.signInUsingJellyfinIfNeeded(jellyfin)
+        try await fixture.store.signIn(username: "A", password: "synthetic")
+        _ = try? await fixture.store.client.trending()
+        #expect(!fixture.store.isConnected)
+        await fixture.store.signInUsingJellyfinIfNeeded(jellyfin)
+        #expect(SeerrPrivacyProtocol.requests.filter { $0.url?.path == "/QuickConnect/Enabled" }.count == 1)
+    }
+
     private final class Fixture {
         let suite = "SeerrAccountPrivacyTests.\(UUID().uuidString)"
         let defaults: UserDefaults
