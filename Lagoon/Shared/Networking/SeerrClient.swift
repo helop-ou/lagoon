@@ -35,6 +35,9 @@ enum SeerrError: LocalizedError, Equatable {
 final class SeerrClient {
     private(set) var serverURL: URL?
     private(set) var sessionCookie: String?
+    /// Seerr rejected the cookie this client still holds. Session snapshots
+    /// never carry it.
+    var onSessionExpired: (() -> Void)?
 
     private let session: URLSession
     private let serverHeaders: ServerHeaderStore
@@ -402,9 +405,10 @@ final class SeerrClient {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
+        let sentCookie = sessionCookie
         if authenticated {
-            guard let sessionCookie else { throw SeerrError.unauthenticated }
-            request.setValue("connect.sid=\(sessionCookie)", forHTTPHeaderField: "Cookie")
+            guard let sentCookie else { throw SeerrError.unauthenticated }
+            request.setValue("connect.sid=\(sentCookie)", forHTTPHeaderField: "Cookie")
         }
         // Sign-in included: a forward-auth proxy answers before Seerr does.
         serverHeaders.apply(to: &request)
@@ -446,6 +450,9 @@ final class SeerrClient {
         guard (200..<300).contains(http.statusCode) else {
             APIDiagnostics.statusFailed(http.statusCode, request: request, serverURL: serverURL, client: "seerr", startedAt: startedAt)
             if authenticated && http.statusCode == 401 {
+                // A sign-in replaces the cookie without a new generation, so
+                // a late 401 for the old one must not end the new session.
+                if sessionCookie == sentCookie { onSessionExpired?() }
                 throw SeerrError.unauthenticated
             }
             let message = ServerErrorMessage.from(data)
