@@ -2,7 +2,8 @@
 import SwiftUI
 
 /// A download request's two alerts: why it couldn't start, and whether to
-/// start a large one.
+/// start a large one. The detail page owns one, and `DownloadStore` one for
+/// card menus.
 @MainActor
 @Observable
 final class DownloadPrompts {

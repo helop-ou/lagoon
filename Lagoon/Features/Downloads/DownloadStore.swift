@@ -71,6 +71,9 @@ final class DownloadStore {
     /// `DownloadControl`: a control with nothing to show renders no view, so
     /// its own task would never run to resolve the permission.
     private(set) var permitted: Bool?
+    /// A card's menu closes before its download is decided, so its alerts
+    /// wait here for `RootView`.
+    let menuPrompts = DownloadPrompts()
     /// `Application Support/Lagoon/Downloads`.
     let baseDirectory: URL
     /// Shared by every account for the life of the process.
