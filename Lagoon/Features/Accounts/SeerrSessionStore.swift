@@ -33,6 +33,7 @@ final class SeerrSessionStore {
         self.defaults = defaults
         self.serverHeaders = serverHeaders
         self.localData = localData ?? AccountLocalData(defaults: defaults, credentials: SystemAccountCredentials())
+        client.onSessionExpired = { [weak self] in self?.sessionExpired() }
     }
 
     var isConfigured: Bool { configuredURL != nil }
@@ -269,11 +270,8 @@ final class SeerrSessionStore {
             user = refreshedUser
             try persistCurrentCookie()
             errorMessage = nil
-        } catch is CancellationError {
-        } catch SeerrError.unauthenticated {
-            guard activationToken == token, activeAccount?.id == accountID else { return }
-            clearSavedCookie()
-            user = nil
+        } catch is CancellationError, SeerrError.unauthenticated {
+            // The client reports a rejected current cookie to `sessionExpired()`.
         } catch {
             guard activationToken == token, activeAccount?.id == accountID else { return }
             errorMessage = error.localizedDescription
@@ -358,13 +356,8 @@ final class SeerrSessionStore {
             guard activationToken == token, activeAccount?.id == account.id else { return }
             user = restoredUser
             try persistCurrentCookie()
-        } catch is CancellationError {
-        } catch SeerrError.unauthenticated {
-            guard activationToken == token, activeAccount?.id == account.id else { return }
-            do { try localData.removeSeerrCookie(key) }
-            catch { errorMessage = "The expired Seerr credential could not be deleted. Sign in again to replace it." }
-            client.setSessionCookie(nil)
-            user = nil
+        } catch is CancellationError, SeerrError.unauthenticated {
+            // The client reports a rejected current cookie to `sessionExpired()`.
         } catch {
             guard activationToken == token, activeAccount?.id == account.id else { return }
             // A transient network failure must not destroy a valid session.
@@ -387,6 +380,13 @@ final class SeerrSessionStore {
         let key = cookieKey(account: activeAccount, serverURL: configuredURL)
         guard !localData.pendingAccountIDs.contains(activeAccount.id) else { throw CancellationError() }
         try localData.saveSeerrCookie(cookie, for: key)
+    }
+
+    /// Never re-arms the automatic sign-in, so a Seerr that rejects every
+    /// session it issues cannot loop through Quick Connect.
+    private func sessionExpired() {
+        clearSavedCookie()
+        user = nil
     }
 
     private func clearSavedCookie() {
