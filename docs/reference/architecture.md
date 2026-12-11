@@ -124,6 +124,12 @@ Seerr is an optional second service, separate from `JellyfinClient`.
   they can write into the next session.
 - Automatic URLSession cookie handling is off, so only the selected cookie is
   sent. A failed cookie deletion is quarantined, not left restorable.
+- A 401 on an authenticated call forgets the session that sent it: the
+  cookie, its Keychain copy and the user, never the address, so Discover asks
+  to sign in at once. A late 401 for a cookie a sign-in has since replaced, or
+  one from a session snapshot, ends nothing. An expiry never re-arms the
+  activation's one automatic Quick Connect sign-in, so a Seerr that rejects
+  every session cannot loop.
 
 ## Navigation
 
