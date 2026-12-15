@@ -277,8 +277,9 @@ direct play from the file on disk, with no cache scope in front of it.
   server's. Start from beginning still starts at 0. Stopping records the
   position with `DownloadStore.recordPosition`, cleared in the last 2% of the
   runtime.
-- For any item, a stop report the server refuses or cannot reach is queued as
-  a `PendingPlaybackReport` and flushed on reconnect.
+- A failed stop can queue a `PendingPlaybackReport` for any item while the
+  original sign-in and download manifest are still active. Flush these on
+  reconnect only for the matching server and user.
 
 ### Group transport hooks
 
@@ -365,6 +366,10 @@ notes](https://github.com/helop-ou/lagoon-engine/blob/main/docs/reference/frame-
   `Sessions/Playing/Stopped` exactly once after capturing the final position.
   Use the `Ticks` helpers.
 - A reporting failure never interrupts playback.
+- Bind reports to the sign-in that began playback. Recheck it across waits
+  and close the ledger even when a profile change discards a pending stop.
+  On iOS, the download store's generation also guards local writes across a
+  switch away and back to the same profile.
 - Presenting screens await `client.playbackReports.settle()` before fetching
   watch state after dismissal. API cache bypass and `MediaItem` value equality
   are both needed for the new resume point to reach the UI.
