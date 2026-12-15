@@ -1,8 +1,8 @@
 {
   "scope": "All declared native framework slices, including non-shipped macOS slices. Import presence is not runtime-use proof.",
   "engine": {
-    "version": "2.4.0",
-    "revision": "76812040f20630153f568aedf82fe1efa095c805"
+    "version": "2.5.0",
+    "revision": "08e5e505d26b6dc4b453fb72bcff5c3f4780ac74"
   },
   "package_sha256": "e87ece2418421834788c015fdaefd3df0d4723e896b78bc455a593117e5c4fb5",
   "dependencies": [

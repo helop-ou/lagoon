@@ -731,7 +731,7 @@ final class PlaybackController {
     /// Ends the attempt with an error. It never moves down the delivery
     /// ladder: that takes the engine's verdict on the samples.
     private func watchStart(of engine: SampleBufferPlayerEngine, at startSeconds: Double) {
-        startWatch.begin(engine, isNetwork: !isLocalPlayback) { [weak self, weak engine] stall in
+        startWatch.begin(engine) { [weak self, weak engine] stall in
             guard let self, let engine, self.engine === engine, !self.engineHasStarted else { return }
             self.incidents.startStalled(
                 stall.reason,
