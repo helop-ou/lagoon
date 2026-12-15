@@ -40,6 +40,57 @@ struct PlaybackStartWatchdogTests {
         #expect(watchdog.observe(Self.progress(bytes: bytes), isAppActive: true, at: now) == .stalled(.tooSlow, seconds: 120))
     }
 
+    @Test(arguments: [PlaybackStartupPhase.connecting, .openingContainer, .probingStreams])
+    func aNetworkOpenOnTheOlderEngineGetsOneBoundedRetryWindow(phase: PlaybackStartupPhase) {
+        let progress = PlaybackStartWatchdog.Progress(phase: phase)
+        var watchdog = PlaybackStartWatchdog(allowNetworkOpen: true)
+        _ = watchdog.observe(progress, isAppActive: true, at: 0)
+        _ = watchdog.observe(progress, isAppActive: false, at: 10)
+        _ = watchdog.observe(progress, isAppActive: true, at: 100)
+        #expect(watchdog.observe(progress, isAppActive: true, at: 159) == .waiting)
+        #expect(watchdog.observe(progress, isAppActive: true, at: 160) == .stalled(.noProgress, seconds: 60))
+    }
+
+    @Test func anUncachedReopenAndPhaseChangesCountEvenWithoutCounters() {
+        var watchdog = PlaybackStartWatchdog(allowNetworkOpen: true)
+        var progress = PlaybackStartWatchdog.Progress(phase: .connecting, hasCache: true)
+        _ = watchdog.observe(progress, isAppActive: true, at: 0)
+        progress.hasCache = false
+        #expect(watchdog.observe(progress, isAppActive: true, at: 35) == .waiting)
+        #expect(watchdog.observe(progress, isAppActive: true, at: 65) == .waiting)
+        progress.phase = .priming
+        #expect(watchdog.observe(progress, isAppActive: true, at: 70) == .waiting)
+        #expect(watchdog.observe(progress, isAppActive: true, at: 100) == .stalled(.noProgress, seconds: 100))
+    }
+
+    @Test func aLocalOpenOrAnOpenKnownNotToBeRetryingStillTimesOutPromptly() {
+        var watchdog = PlaybackStartWatchdog()
+        let progress = PlaybackStartWatchdog.Progress(phase: .connecting)
+        _ = watchdog.observe(progress, isAppActive: true, at: 0)
+        #expect(watchdog.observe(progress, isAppActive: true, at: 30) == .stalled(.noProgress, seconds: 30))
+    }
+
+    @Test func activeRetriesCanOutlastIdleButNeverTheStartCeiling() {
+        var watchdog = PlaybackStartWatchdog()
+        let progress = PlaybackStartWatchdog.Progress(phase: .priming)
+        _ = watchdog.observe(progress, isAppActive: true, at: 0)
+        for now in [30.0, 60, 90, 119] {
+            #expect(watchdog.observe(progress, retrying: .httpStatus(503), isAppActive: true, at: now) == .waiting)
+        }
+        let verdict = watchdog.observe(progress, retrying: .httpStatus(503), isAppActive: true, at: 120)
+        #expect(verdict == .stalled(.tooSlow, seconds: 120))
+    }
+
+    @Test func recoveryLeavesTimeForTheFirstFrameButDoesNotDisableIdleDetection() {
+        var watchdog = PlaybackStartWatchdog()
+        let progress = PlaybackStartWatchdog.Progress(phase: .openingContainer)
+        _ = watchdog.observe(progress, isAppActive: true, at: 0)
+        let timeout = PlaybackTransportFailure.urlError(URLError.timedOut.rawValue)
+        #expect(watchdog.observe(progress, retrying: timeout, isAppActive: true, at: 35) == .waiting)
+        #expect(watchdog.observe(progress, isAppActive: true, at: 37) == .waiting)
+        #expect(watchdog.observe(progress, isAppActive: true, at: 65) == .stalled(.noProgress, seconds: 65))
+    }
+
     @Test func timeAwayFromTheAppDoesNotCount() {
         var watchdog = PlaybackStartWatchdog()
         _ = watchdog.observe(Self.progress(), isAppActive: true, at: 0)

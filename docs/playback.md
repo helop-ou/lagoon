@@ -70,8 +70,9 @@ failure-driven delivery ladder go direct play → remux → video transcode.
   a dropped connection still descends.
 - **A start that stops getting anywhere ends in an error, not a rung.** The
   engine has no stall detection before its first frame, so the controller's
-  start watchdog gives up and reports `playback.startStalled`. It is not a
-  verdict on the samples. See the [diagnostics
+  start watchdog gives up and reports `playback.startStalled`. Give the
+  transport time to retry before declaring the start idle. Only an engine
+  failure can advance the ladder. See the [diagnostics
   reference](reference/playback/diagnostics.md#detectors-and-thresholds).
 
 The engine guards its own verdicts: a reclaimed decode session is rebuilt,

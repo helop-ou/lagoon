@@ -440,6 +440,30 @@ struct PlaybackIncidentMonitorTests {
         #expect(incident.fields["underlyingCode"] == .int(-12860))
     }
 
+    @Test(arguments: [PlaybackTransportFailure.httpStatus(503), .urlError(URLError.timedOut.rawValue)])
+    func aRetryAtTheStartCeilingReportsOnlyTheNetworkCode(failure: PlaybackTransportFailure) throws {
+        let sink = CapturingSink()
+        let monitor = PlaybackIncidentMonitor(hub: DiagnosticsHub(sink: sink, reportingEnabled: { true }))
+        monitor.startStalled(
+            .tooSlow, waitedSeconds: 120, startSeconds: 0, bytesRead: 0,
+            retrying: failure, delivery: .negotiated, engine: nil
+        )
+        let incident = try #require(sink.incidents.first)
+        #expect(incident.fingerprint == ["playback.startStalled", "tooSlow"])
+        #expect(incident.fields["schemaRejected"] == nil)
+        switch failure {
+        case .httpStatus(let status):
+            #expect(incident.fields["httpStatus"] == .int(status))
+            #expect(incident.fields["underlyingCode"] == nil)
+        case .urlError(let code):
+            #expect(incident.fields["underlyingDomain"] == .string(NSURLErrorDomain))
+            #expect(incident.fields["underlyingCode"] == .int(code))
+            #expect(incident.fields["httpStatus"] == nil)
+        @unknown default:
+            Issue.record("Unexpected transport failure")
+        }
+    }
+
     @Test func anAbandonedStartSaysWhereItWasHeadedAndWhatArrived() throws {
         let sink = CapturingSink()
         let hub = DiagnosticsHub(sink: sink, reportingEnabled: { true })

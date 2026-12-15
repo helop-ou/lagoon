@@ -32,6 +32,7 @@ report. One marketing version spans many builds.
 - Home shows your library rows while it waits for extra rows from the Home Screen Sections plugin.
 - When the Seerr server ends your session, Discover asks you to sign in again straight away. It used to show an error whose Try Again kept failing.
 - On iPhone and iPad, a download started from a poster's long-press menu says why it couldn't start, and asks before a large one, as a title page's download button does. It used to fail without a word.
+- Playback gives a slow or briefly unreachable server time to recover before showing a startup error.
 
 ## 1.3.0 (128)
 
