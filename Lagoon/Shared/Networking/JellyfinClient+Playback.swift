@@ -190,33 +190,36 @@ extension JellyfinClient {
         )
     }
 
-    func streamURL(itemId: String, source: MediaSource) throws -> (url: URL, method: PlayMethod) {
-        if source.supportsDirectPlay == true, accessToken != nil {
-            return (
-                try url(path: "Videos/\(itemId)/stream", query: staticStreamQuery(source: source)),
-                .directPlay
-            )
-        }
-        // Direct stream: playable bytes served through the server (.strm,
-        // static-bitrate limits). The container can be an ffprobe list
-        // ("mov,mp4,m4a"). Use the first.
-        if source.supportsDirectStream == true, accessToken != nil,
-           let container = source.container?.split(separator: ",").first {
-            return (
-                try url(path: "Videos/\(itemId)/stream.\(container)", query: staticStreamQuery(source: source)),
-                .directStream
-            )
-        }
-        if let transcodingUrl = source.transcodingUrl, serverURL != nil {
-            guard let resolvedURL = serverRelativeURL(transcodingUrl) else {
-                throw JellyfinError.unplayable(.noRoute)
+    func streamURL(
+        itemId: String, source: MediaSource, delivery: PlaybackDelivery
+    ) throws -> (url: URL, method: PlayMethod) {
+        // Both direct routes serve a static file. Even a remux needs the
+        // server's playlist when its response still advertises direct play.
+        if delivery == .negotiated, accessToken != nil {
+            if source.supportsDirectPlay == true {
+                return (
+                    try url(path: "Videos/\(itemId)/stream", query: staticStreamQuery(source: source)),
+                    .directPlay
+                )
             }
-            // Strip a server-stamped api_key/ApiKey. The header carries the
-            // credential. Cross-origin URLs are left alone.
-            let url = mediaRequestAuthorization()?.sanitizedURL(resolvedURL) ?? resolvedURL
-            return (url, .transcode)
+            // The container can be an ffprobe list ("mov,mp4,m4a"). Use the first.
+            if source.supportsDirectStream == true,
+               let container = source.container?.split(separator: ",").first {
+                return (
+                    try url(path: "Videos/\(itemId)/stream.\(container)", query: staticStreamQuery(source: source)),
+                    .directStream
+                )
+            }
         }
-        throw JellyfinError.unplayable(.noRoute)
+        guard let transcodingUrl = source.transcodingUrl,
+              !transcodingUrl.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let resolvedURL = serverRelativeURL(transcodingUrl) else {
+            throw JellyfinError.unplayable(.noRoute)
+        }
+        // Strip a server-stamped api_key/ApiKey. The header carries the
+        // credential. Cross-origin URLs are left alone.
+        let url = mediaRequestAuthorization()?.sanitizedURL(resolvedURL) ?? resolvedURL
+        return (url, .transcode)
     }
 
     func externalSubtitleURL(deliveryUrl: String?) -> URL? {

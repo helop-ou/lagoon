@@ -476,7 +476,7 @@ final class PlaybackController {
             skipDelivery(to: refused.rung, refusal: refused.refusal)
             negotiated = try await negotiatedSource(for: media, client: client)
         }
-        let (streamURL, method) = try client.streamURL(itemId: media.id, source: negotiated.source)
+        let (streamURL, method) = try client.streamURL(itemId: media.id, source: negotiated.source, delivery: delivery)
         return ResolvedSource(
             info: negotiated.info,
             source: negotiated.source,

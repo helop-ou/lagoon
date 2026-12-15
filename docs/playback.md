@@ -52,7 +52,9 @@ its libavformat has no network stack. The app supplies the credential.
 failure-driven delivery ladder go direct play → remux → video transcode.
 
 - Only the transcode rung has the 1080p ceiling.
-- Remux selection is not `SupportsDirectStream`.
+- Both remux and transcode require the server's `TranscodingUrl`. Ignore
+  `SupportsDirectPlay` and `SupportsDirectStream` on those attempts. Without
+  a playlist, stop with `noRoute` so the player cannot reopen the same file.
 - Moving down a rung keeps the failure cause and the resume position.
 - **Descend only on the engine's verdict about the samples.** `.undecodable`
   skips remux and is one-way: it costs a reload, the embedded subtitle tracks

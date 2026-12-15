@@ -12,8 +12,9 @@ guide](../../playback.md). See also the [notes index](README.md).
    lands back inside the same envelope, so a fallback is never answered with
    something undecodable. The literal in `DeviceProfile.swift` is the
    authority on codecs, and the server decides.
-2. Take the first `MediaSource` and resolve a URL with
-   `JellyfinClient.streamURL`:
+2. Take the first `MediaSource` and pass the requested delivery to
+   `JellyfinClient.streamURL`. Only `negotiated` considers the two direct
+   routes. Remux and transcode go straight to the playlist.
    - `SupportsDirectPlay` → `Videos/{id}/stream?static=true&mediaSourceId=…`
      (+ `deviceId`, `Tag`), PlayMethod `DirectPlay`.
    - else `SupportsDirectStream` → `Videos/{id}/stream.{container}` with the
@@ -189,11 +190,12 @@ resumes at the interrupted position. The viewer sees a reload, not an error.
 | `remux` | `EnableDirectPlay=false` | HLS fMP4, video **stream-copied**: a container rewrite, no encoder |
 | `transcode` | also `EnableDirectStream=false`, `AllowVideoStreamCopy=false` | HLS fMP4, video re-encoded |
 
-**The middle rung is not `SupportsDirectStream`.** Withdrawing direct play
-returns both flags false and a `TranscodingUrl` either way. On 10.11 the remux
-and transcode URLs differ only by `allowVideoStreamCopy=false`. That flag is
-the difference between a container rewrite and minutes of server CPU per
-viewer.
+**The middle rung uses `TranscodingUrl`.** Both direct routes serve a
+static file, so a fallback ignores their flags even if the server leaves
+them set. A missing or blank playlist URL ends the attempt with `noRoute`.
+On 10.11 the remux and transcode URLs differ only by
+`allowVideoStreamCopy=false`. That flag is the difference between a
+container rewrite and minutes of server CPU per viewer.
 
 The next rung depends on `PlaybackEngineFailure.Cause`, i.e. whether
 redelivering the same samples could help:
