@@ -143,7 +143,7 @@ final class PlaybackSuccessorPreparation {
         // playback start.
         let layout = PlaybackSourceLayout(videoType: source.videoType, isoType: source.isoType)
         guard !layout.isDisc, DolbyVisionBaseLayer.directPlayRefusal(for: source) == nil else { return nil }
-        let (url, method) = try client.streamURL(itemId: itemID, source: source)
+        let (url, method) = try client.streamURL(itemId: itemID, source: source, delivery: .negotiated)
         return PreparedPlayback(
             mediaID: itemID, info: info, source: source, streamURL: url, method: method, offer: offer
         )

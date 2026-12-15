@@ -4,12 +4,54 @@ import Testing
 
 @Suite("Jellyfin URL resolution")
 struct JellyfinURLResolutionTests {
-    /// The credential travels as a header (`MediaRequestAuthorization`), so no
-    /// resolved media URL carries `ApiKey` or `api_key`, even when the server put one in.
-    @Test func playbackURLResolutionNeverCarriesTheCredentialInTheQuery() throws {
+    private func playbackClient() -> JellyfinClient {
         let client = JellyfinClient(deviceId: "stream-resolution-test")
         client.configure(serverURL: URL(string: "https://media.test/jellyfin")!)
         client.activateSession(token: "token", userId: "user")
+        return client
+    }
+
+    @Test(arguments: [PlaybackDelivery.remux, .transcode], [true, false])
+    func fallbackUsesThePlaylistEvenWhenTheServerOffersDirectRoutes(
+        delivery: PlaybackDelivery, supportsDirectPlay: Bool
+    ) throws {
+        let client = playbackClient()
+        let source = try mediaSource(#"""
+        {
+          "Id":"file", "Container":"mkv",
+          "SupportsDirectPlay":\#(supportsDirectPlay), "SupportsDirectStream":true,
+          "TranscodingUrl":"/Videos/item/master.m3u8?PlaySessionId=session&api_key=legacy-token"
+        }
+        """#)
+
+        let initial = try client.streamURL(itemId: "item", source: source, delivery: .negotiated)
+        #expect(initial.method == (supportsDirectPlay ? .directPlay : .directStream))
+        let fallback = try client.streamURL(itemId: "item", source: source, delivery: delivery)
+        #expect(fallback.method == .transcode)
+        #expect(fallback.url.absoluteString == "https://media.test/jellyfin/Videos/item/master.m3u8?PlaySessionId=session")
+    }
+
+    @Test(arguments: [PlaybackDelivery.remux, .transcode])
+    func fallbackWithoutAPlaylistHasNoRoute(delivery: PlaybackDelivery) throws {
+        let client = playbackClient()
+        for json in [
+            #"{"Id":"file","SupportsDirectPlay":true}"#,
+            #"{"Id":"file","Container":"mkv","SupportsDirectStream":true,"TranscodingUrl":"  "}"#
+        ] {
+            let source = try mediaSource(json)
+            do {
+                _ = try client.streamURL(itemId: "item", source: source, delivery: delivery)
+            } catch JellyfinError.unplayable(.noRoute) {
+                continue
+            }
+            Issue.record("Fallback needs a playlist")
+        }
+    }
+
+    /// The credential travels as a header (`MediaRequestAuthorization`), so no
+    /// resolved media URL carries `ApiKey` or `api_key`, even when the server put one in.
+    @Test func playbackURLResolutionNeverCarriesTheCredentialInTheQuery() throws {
+        let client = playbackClient()
 
         let directPlay = try mediaSource(#"""
         {
@@ -17,7 +59,7 @@ struct JellyfinURLResolutionTests {
           "SupportsDirectPlay":true, "SupportsDirectStream":true
         }
         """#)
-        let directPlayResult = try client.streamURL(itemId: "item", source: directPlay)
+        let directPlayResult = try client.streamURL(itemId: "item", source: directPlay, delivery: .negotiated)
         #expect(directPlayResult.method == .directPlay)
         #expect(directPlayResult.url.path == "/jellyfin/Videos/item/stream")
         #expect(queryValue("ApiKey", in: directPlayResult.url) == nil)
@@ -29,7 +71,7 @@ struct JellyfinURLResolutionTests {
           "SupportsDirectPlay":false, "SupportsDirectStream":true
         }
         """#)
-        let directStreamResult = try client.streamURL(itemId: "item", source: directStream)
+        let directStreamResult = try client.streamURL(itemId: "item", source: directStream, delivery: .negotiated)
         #expect(directStreamResult.method == .directStream)
         #expect(directStreamResult.url.path == "/jellyfin/Videos/item/stream.mov")
         #expect(queryValue("ApiKey", in: directStreamResult.url) == nil)
@@ -42,7 +84,7 @@ struct JellyfinURLResolutionTests {
           "TranscodingUrl":"/Videos/item/master.m3u8?PlaySessionId=session&api_key=legacy-token"
         }
         """#)
-        let transcodeResult = try client.streamURL(itemId: "item", source: transcode)
+        let transcodeResult = try client.streamURL(itemId: "item", source: transcode, delivery: .negotiated)
         #expect(transcodeResult.method == .transcode)
         // A server-relative TranscodingUrl keeps the reverse-proxy base path.
         #expect(transcodeResult.url.path == "/jellyfin/Videos/item/master.m3u8")
