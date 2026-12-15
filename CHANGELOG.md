@@ -20,6 +20,12 @@ report. One marketing version spans many builds.
 
 ## Unreleased
 
+## 1.3.1 (129)
+
+December 2026
+
+**A quick christmas patch incoming! Enjoy improved loading, improved playback and clearer subtitle sync notifications.**
+
 ### Improvements
 
 - Subtitle sync's notices say how far the subtitles moved, and no longer appear when sync starts or pauses on its own. A sync you start from the Subtitles panel tells you if it can't find a match.
