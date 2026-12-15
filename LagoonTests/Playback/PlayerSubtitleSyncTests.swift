@@ -117,6 +117,22 @@ struct PlayerSubtitleSyncTests {
         #expect(undone.requested.isEmpty)
     }
 
+    /// Only the file the viewer asked about, until an undo takes it back.
+    @Test func aRequestIsKnownForItsFileOnly() {
+        let sync = PlayerSubtitleSync()
+        let engine = SyncingEngine()
+        sync.attach(engine, itemID: "sync-is-requested", enabled: true) { [Self.english, Self.french] }
+        engine.select(1)
+        #expect(!sync.isRequested)
+        sync.request()
+        #expect(sync.isRequested)
+        engine.select(2)
+        #expect(!sync.isRequested)
+        engine.select(1)
+        sync.undo()
+        #expect(!sync.isRequested)
+    }
+
     @Test func aPauseIsNewsOncePerItem() {
         let sync = PlayerSubtitleSync()
         sync.attach(SyncingEngine(), itemID: "sync-pause-a", enabled: true) { [] }
@@ -144,19 +160,25 @@ struct PlayerSubtitleSyncTests {
 
 @Suite("Subtitle sync text")
 struct SubtitleSyncTextTests {
-    @Test func listeningIsAnnouncedOnce() {
-        #expect(SubtitleSyncText.notice(from: .idle, to: .listening) == "Syncing subtitles to the audio")
-        #expect(SubtitleSyncText.notice(from: .listening, to: .listening) == nil)
+    @Test func listeningIsNoNews() {
+        #expect(SubtitleSyncText.notice(from: .idle, to: .listening) == nil)
+        #expect(SubtitleSyncText.notice(from: .idle, to: .listening, requested: true) == nil)
     }
 
     @Test func aSyncSaysWhichWayTheSubtitlesMoved() {
         #expect(SubtitleSyncText.notice(from: .listening, to: .synced(SubtitleTiming(offset: 2.4)))
-            == "Subtitles synced, \(Self.seconds(2.4)) s later. Undo in Subtitles.")
+            == "Subtitles now appear \(Self.seconds(2.4)) s later")
         #expect(SubtitleSyncText.notice(from: .listening, to: .synced(SubtitleTiming(offset: -1.3)))
-            == "Subtitles synced, \(Self.seconds(1.3)) s earlier. Undo in Subtitles.")
+            == "Subtitles now appear \(Self.seconds(1.3)) s earlier")
         #expect(SubtitleSyncText.notice(from: .listening, to: .synced(SubtitleTiming(scale: 25 / 23.976, offset: 0.4)))
-            == "Subtitles synced to the audio. Undo in Subtitles.")
-        #expect(SubtitleSyncText.notice(from: .listening, to: .synced(.unchanged)) == "Subtitles are already in sync")
+            == "Subtitle timing adjusted to the audio")
+    }
+
+    /// Nothing moved, so only a viewer who asked needs to hear it.
+    @Test func anUnchangedTimingIsNewsOnlyWhenAsked() {
+        #expect(SubtitleSyncText.notice(from: .listening, to: .synced(.unchanged)) == nil)
+        #expect(SubtitleSyncText.notice(from: .listening, to: .synced(.unchanged), requested: true)
+            == "Subtitles are already in sync")
     }
 
     /// A timing restored when the track loads arrives without listening first.
@@ -164,11 +186,16 @@ struct SubtitleSyncTextTests {
         #expect(SubtitleSyncText.notice(from: .idle, to: .synced(SubtitleTiming(offset: 2.4))) == nil)
     }
 
+    /// A jump names the whole shift, as the first sync did.
     @Test func onlyAJumpIsAnnouncedAfterTheFirstSync() {
         let applied = SubtitleTiming(offset: 1.5)
         #expect(SubtitleSyncText.notice(from: .synced(applied), to: .synced(SubtitleTiming(offset: 1.62))) == nil)
         #expect(SubtitleSyncText.notice(from: .synced(applied), to: .synced(SubtitleTiming(offset: 3)))
-            == "Subtitles synced to the audio again")
+            == "Subtitles now appear \(Self.seconds(3)) s later")
+        #expect(SubtitleSyncText.notice(from: .synced(applied), to: .synced(SubtitleTiming(scale: 24 / 25, offset: 1.5)))
+            == "Subtitle timing adjusted to the audio")
+        #expect(SubtitleSyncText.notice(from: .synced(applied), to: .synced(.unchanged))
+            == "Subtitles back to their original timing")
         #expect(SubtitleSyncText.notice(from: .synced(applied), to: .idle) == nil)
     }
 
@@ -176,32 +203,44 @@ struct SubtitleSyncTextTests {
         typealias Moment = SubtitleSyncText.Moment
         let synced = SubtitleSyncState.synced(SubtitleTiming(offset: 1.5))
         func notice(_ old: Moment, _ new: Moment) -> String? {
-            SubtitleSyncText.notice(from: old, to: new, announcesPause: false)
+            SubtitleSyncText.notice(from: old, to: new, requested: true, announcesPause: false)
         }
-        #expect(notice(Moment(state: synced, track: 3), Moment(state: .listening, track: 4))
-            == "Syncing subtitles to the audio")
-        #expect(notice(Moment(state: .listening, track: 3), Moment(state: .listening, track: 4))
-            == "Syncing subtitles to the audio")
         // Switching back to a track brings its timing back unannounced.
         #expect(notice(Moment(state: .listening, track: 4), Moment(state: synced, track: 3)) == nil)
+        // A track that already found no fit says nothing on the way in.
+        #expect(notice(Moment(state: synced, track: 3), Moment(state: .idle, track: 4, gaveUp: true)) == nil)
         #expect(notice(Moment(state: synced, track: 3), Moment(state: .synced(SubtitleTiming(offset: 3)), track: 3))
-            == "Subtitles synced to the audio again")
+            == "Subtitles now appear \(Self.seconds(3)) s later")
     }
 
-    /// Strain comes and goes, so only its first pause is news, and listening
-    /// again after one is no news at all.
+    /// The viewer who asked hears how it ended, even with nothing found.
+    @Test func noFitIsNewsOnlyWhenAsked() {
+        typealias Moment = SubtitleSyncText.Moment
+        let listening = Moment(state: .listening, track: 3)
+        let gaveUp = Moment(state: .idle, track: 3, gaveUp: true)
+        #expect(SubtitleSyncText.notice(from: listening, to: gaveUp, requested: true, announcesPause: false)
+            == "Couldn't sync these subtitles")
+        #expect(SubtitleSyncText.notice(from: listening, to: gaveUp, requested: false, announcesPause: false) == nil)
+        #expect(SubtitleSyncText.notice(from: gaveUp, to: gaveUp, requested: true, announcesPause: false) == nil)
+        #expect(SubtitleSyncText.notice(from: gaveUp, to: listening, requested: true, announcesPause: false) == nil)
+    }
+
+    /// Strain comes and goes, so only its first pause is news, only for a
+    /// sync the viewer asked for, and listening again after one is no news.
     @Test func aPauseIsAnnouncedWhenAskedAndAResumeNever() {
         typealias Moment = SubtitleSyncText.Moment
         let listening = Moment(state: .listening, track: 3)
         let paused = Moment(state: .idle, track: 3, paused: true)
-        #expect(SubtitleSyncText.notice(from: listening, to: paused, announcesPause: true)
+        #expect(SubtitleSyncText.notice(from: listening, to: paused, requested: true, announcesPause: true)
             == "Subtitle sync paused to keep playback smooth")
-        #expect(SubtitleSyncText.notice(from: listening, to: paused, announcesPause: false) == nil)
-        #expect(SubtitleSyncText.notice(from: paused, to: listening, announcesPause: false) == nil)
+        #expect(SubtitleSyncText.notice(from: listening, to: paused, requested: false, announcesPause: true) == nil)
+        #expect(SubtitleSyncText.notice(from: listening, to: paused, requested: true, announcesPause: false) == nil)
+        #expect(SubtitleSyncText.notice(from: paused, to: listening, requested: true, announcesPause: false) == nil)
         let synced = SubtitleSyncState.synced(SubtitleTiming(offset: 1.5))
         #expect(SubtitleSyncText.notice(
             from: Moment(state: synced, track: 3, paused: true),
             to: Moment(state: synced, track: 3),
+            requested: true,
             announcesPause: false
         ) == nil)
     }
@@ -210,12 +249,13 @@ struct SubtitleSyncTextTests {
         #expect(SubtitleSyncText.status(.idle) == nil)
         #expect(SubtitleSyncText.status(.listening) == "Listening…")
         #expect(SubtitleSyncText.status(.synced(.unchanged)) == "In sync")
-        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: 2.4))) == "\(Self.seconds(2.4)) s later")
-        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: -0.5))) == "\(Self.seconds(0.5)) s earlier")
-        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(scale: 24 / 25, offset: 0))) == "Retimed to the audio")
+        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: 2.4))) == "Moved \(Self.seconds(2.4)) s later")
+        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: -0.5))) == "Moved \(Self.seconds(0.5)) s earlier")
+        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(scale: 24 / 25, offset: 0))) == "Timing adjusted")
         #expect(SubtitleSyncText.status(.idle, paused: true) == "Paused to keep playback smooth")
         // A timing found before the pause stays, and is what matters.
-        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: 2.4)), paused: true) == "\(Self.seconds(2.4)) s later")
+        #expect(SubtitleSyncText.status(.synced(SubtitleTiming(offset: 2.4)), paused: true)
+            == "Moved \(Self.seconds(2.4)) s later")
         #expect(SubtitleSyncText.status(.idle, gaveUp: true) == "No match found")
     }
 
