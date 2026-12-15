@@ -405,17 +405,21 @@ engine does the listening and decides when the subtitles move; see the
 engine guide's Subtitle sync. The app only turns it on, tells the viewer and
 remembers the result:
 
-- `SubtitleSyncNoticeToast` says "Syncing subtitles to the audio" when the
-  engine starts listening, including on a switch to another file, and how
-  far the subtitles moved when it applies a timing. A later move under 0.5 s
-  is a refinement and says nothing, and a restored timing says nothing
-  either. The toast is a leaf that reads `subtitleSync` in its own body, and
-  never takes focus.
+- `SubtitleSyncNoticeToast` speaks when the subtitles move, saying the whole
+  shift from the file's own timing ("Subtitles now appear 1.2 s later"), so a
+  later move reads like the first. Listening starting, a later move under
+  0.5 s and a restored timing say nothing. The toast is a leaf that reads
+  `subtitleSync` in its own body, and never takes focus.
+- A sync the viewer asked for with Sync to Audio
+  (`PlayerSubtitleSync.isRequested`) also says how it ended when nothing
+  moved: "Subtitles are already in sync", or "Couldn't sync these
+  subtitles" when the engine gives up (`subtitleSyncGaveUp`). An automatic
+  sync stays quiet about both.
 - When the engine pauses listening because playback is under strain
-  (`subtitleSyncPaused`), the notice says "Subtitle sync paused to keep
-  playback smooth" the first time for an item while the app runs
-  (`PlayerSubtitleSync.announcesPause()`), and never when it listens again.
-  The panel says so until a timing is found, then shows the timing.
+  (`subtitleSyncPaused`), a sync the viewer asked for says "Subtitle sync
+  paused to keep playback smooth" the first time for an item while the app
+  runs (`PlayerSubtitleSync.announcesPause()`), and never when it listens
+  again. The panel says so until a timing is found, then shows the timing.
 - The Subtitles tab shows the state under the track list, with Undo Sync once
   the subtitles have moved. Undo returns the file to its own timing for the
   rest of the app's run. Subtitle Offset still nudges on top of a synced

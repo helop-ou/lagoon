@@ -9,7 +9,7 @@ import UIKit
 struct SubtitleSyncSnapshotTests {
     @Test func theNoticeOverThePicture() async throws {
         try await Snapshot.verify(
-            SubtitleSyncToastLabel(text: "Subtitles synced, 2.4 s later. Undo in Subtitles.")
+            SubtitleSyncToastLabel(text: "Subtitles now appear 2.4 s later")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(white: 0.55)),
             named: "subtitle-sync-notice",

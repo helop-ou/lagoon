@@ -22,6 +22,7 @@ report. One marketing version spans many builds.
 
 ### Improvements
 
+- Subtitle sync's notices say how far the subtitles moved, and no longer appear when sync starts or pauses on its own. A sync you start from the Subtitles panel tells you if it can't find a match.
 - On iPhone, a Seerr request's page puts its main action, such as Approve, in a wide button like a title page's Play, with the others centred beneath it. Each confirmation points at the button that opened it.
 
 ### Bug fixes

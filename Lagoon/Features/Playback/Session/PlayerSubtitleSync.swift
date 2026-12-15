@@ -99,6 +99,12 @@ final class PlayerSubtitleSync {
         Self.memory.remember(.timing(timing), for: track, itemID: itemID)
     }
 
+    /// The viewer asked for the selected file's sync in the Subtitles panel.
+    var isRequested: Bool {
+        guard let track = selectedTrack() else { return false }
+        return Self.memory.requests(for: itemID).contains(track)
+    }
+
     /// True the first time playback pauses sync for an item while the app
     /// runs: strain that comes back is not news.
     func announcesPause() -> Bool {

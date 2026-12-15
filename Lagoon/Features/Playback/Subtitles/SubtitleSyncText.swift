@@ -1,46 +1,55 @@
 import Foundation
 import LagoonEngine
 
-/// What the player says about automatic subtitle sync: the notice when it
-/// starts or moves the subtitles, and its status in the Subtitles panel.
+/// What the player says about subtitle sync: the notice when it moves the
+/// subtitles or ends a sync the viewer asked for, and its status in the
+/// Subtitles panel.
 nonisolated enum SubtitleSyncText {
     /// After the first sync, a smaller move is a refinement nobody needs to
     /// hear about.
     static let resyncSeconds = 0.5
 
-    /// Nil when the change is not worth a notice: a restored timing, a
-    /// refinement, or sync stopping.
-    static func notice(from old: SubtitleSyncState, to new: SubtitleSyncState) -> String? {
+    /// Nil when the change is not worth a notice: listening starting, a
+    /// restored timing, a refinement, or sync stopping. Finding nothing to
+    /// change is news only when the viewer asked.
+    static func notice(from old: SubtitleSyncState, to new: SubtitleSyncState, requested: Bool = false) -> String? {
         switch (old, new) {
-        case (.idle, .listening):
-            return String(localized: "Syncing subtitles to the audio")
         case (.listening, .synced(let timing)):
-            return synced(timing)
+            if timing == .unchanged {
+                return requested ? String(localized: "Subtitles are already in sync") : nil
+            }
+            return moved(timing)
         case (.synced(let before), .synced(let after))
             where before.scale != after.scale || abs(before.offset - after.offset) >= resyncSeconds:
-            return String(localized: "Subtitles synced to the audio again")
+            return after == .unchanged ? String(localized: "Subtitles back to their original timing") : moved(after)
         default:
             return nil
         }
     }
 
     /// What the notice watches: the sync, the selected track, and whether
-    /// playback paused the listening.
+    /// playback paused the listening or it found no fit.
     struct Moment: Equatable {
         var state: SubtitleSyncState
         var track: Int?
         var paused = false
+        var gaveUp = false
     }
 
     /// A switch to another track starts afresh: its restored timing is no
-    /// news, and its listening is. A pause is news only when `announcesPause`,
-    /// and listening again after one is not news at all.
-    static func notice(from old: Moment, to new: Moment, announcesPause: Bool) -> String? {
+    /// news. A pause or no fit is news only for a sync the viewer asked for,
+    /// a pause only when `announcesPause`, and listening again after one is
+    /// not news at all.
+    static func notice(from old: Moment, to new: Moment, requested: Bool, announcesPause: Bool) -> String? {
         if new.paused, !old.paused {
-            return announcesPause ? String(localized: "Subtitle sync paused to keep playback smooth") : nil
+            return requested && announcesPause ? String(localized: "Subtitle sync paused to keep playback smooth") : nil
         }
         guard !old.paused, !new.paused else { return nil }
-        return notice(from: old.track == new.track ? old.state : .idle, to: new.state)
+        let sameTrack = old.track == new.track
+        if new.gaveUp, !old.gaveUp, sameTrack {
+            return requested ? String(localized: "Couldn't sync these subtitles") : nil
+        }
+        return notice(from: sameTrack ? old.state : .idle, to: new.state, requested: requested)
     }
 
     /// Nil while sync is idle, not paused and has not given up. A timing
@@ -56,11 +65,11 @@ nonisolated enum SubtitleSyncText {
             return String(localized: "Listening…")
         case .synced(let timing):
             if timing == .unchanged { return String(localized: "In sync") }
-            if timing.scale != 1 { return String(localized: "Retimed to the audio") }
+            if timing.scale != 1 { return String(localized: "Timing adjusted") }
             let seconds = abs(timing.offset).formatted(.number.precision(.fractionLength(1)))
             return timing.offset > 0
-                ? String(localized: "\(seconds) s later")
-                : String(localized: "\(seconds) s earlier")
+                ? String(localized: "Moved \(seconds) s later")
+                : String(localized: "Moved \(seconds) s earlier")
         }
     }
 
@@ -77,17 +86,18 @@ nonisolated enum SubtitleSyncText {
         return selected.source == .external || selected.source == .downloaded
     }
 
-    private static func synced(_ timing: SubtitleTiming) -> String {
-        if timing == .unchanged { return String(localized: "Subtitles are already in sync") }
-        if timing.scale != 1 { return String(localized: "Subtitles synced to the audio. Undo in Subtitles.") }
+    /// The whole shift from the file's own timing, so a later refinement
+    /// reads the same as the first sync.
+    private static func moved(_ timing: SubtitleTiming) -> String {
+        if timing.scale != 1 { return String(localized: "Subtitle timing adjusted to the audio") }
         let seconds = abs(timing.offset).formatted(.number.precision(.fractionLength(1)))
         return timing.offset > 0
-            ? String(localized: "Subtitles synced, \(seconds) s later. Undo in Subtitles.")
-            : String(localized: "Subtitles synced, \(seconds) s earlier. Undo in Subtitles.")
+            ? String(localized: "Subtitles now appear \(seconds) s later")
+            : String(localized: "Subtitles now appear \(seconds) s earlier")
     }
 }
 
-private extension SubtitleSyncState {
+nonisolated private extension SubtitleSyncState {
     var isSynced: Bool {
         if case .synced = self { true } else { false }
     }
