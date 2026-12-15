@@ -152,7 +152,7 @@ event this build has no code for yet), `audio.interruption`, `audio.route`, `api
 | `playback.degraded` | warning | sorted reasons | session ended over thresholds |
 | `playback.subtitleLoadFailed` | warning | stage, domain, code | an external subtitle did not load. A refused download adds the server's status as `httpStatus`, a number and nothing else |
 | `playback.handoffFailed` | error | none | next-episode handoff outcome `failed` |
-| `playback.startStalled` | error | `noProgress` / `tooSlow` | idle for 30 s (60 s during a network open on engine 2.4.0), or no first frame after 120 s |
+| `playback.startStalled` | error | `noProgress` / `tooSlow` | 30 s without progress or an active retry, or no first frame after 120 s |
 | `api.requestFailed` | warning (5xx) / error | client, route token, status or domain+code | non-2xx, or a transport error that is not expected |
 | `api.decodeFailed` | error | client, route token, kind, key | a 2xx body the app could not decode |
 | `engine.unknown` | the engine's | the engine's variant | an engine incident this build has no code for yet; none of the engine's current ones lands here |
@@ -212,11 +212,9 @@ own in `PlaybackFailureDetail+AppStages.swift`: `negotiate`, `start` and
 - **Start** (`PlaybackStartWatchdog`), sampled every 2 s from the engine's
   install to its first frame. Startup phase changes, switching from cached
   to uncached, bytes served, video intake and both queues count as progress.
-  Engine 2.4.0 cannot signal a retry. During a network connection, container
-  open or probe, allow 15 s for a request, 30 s of retries from its first
-  failure and 15 s for the last request. Local files and priming keep the
-  30 s idle limit. With live retry reporting, an active retry resets the idle
-  clock. The 120 s ceiling always applies. Time away restarts both clocks.
+  An active foreground retry (`PlayerEngine.retryingTransportFailure`) resets
+  the 30 s idle clock in any phase. This signal excludes background cache fills.
+  The 120 s ceiling always applies. Time away restarts both clocks.
   A verdict reports `playback.startStalled` with `position`, `elapsedMs` and
   `bytesRead`. A retry still active at the ceiling adds `httpStatus` or the
   URL error domain and code. The attempt ends without advancing the ladder.
