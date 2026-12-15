@@ -58,6 +58,7 @@ final class HomeViewModel {
     private var hasLoaded = false
     private var loadedAccountID: String?
     private var loadGeneration = 0
+    @ObservationIgnored private var pluginGeneration = 0
     private var isRefreshing = false
     /// Discovery rails load after the primary content. Held here so an
     /// account switch can cancel them, and readable so tests can await them.
@@ -116,7 +117,6 @@ final class HomeViewModel {
         let movieGenreCandidates: [MediaItem]
         let showGenreCandidates: [MediaItem]
         let latestRails: [LibraryRail]
-        let pluginRails: [LibraryRail]
         /// Nil when the stored lists could not be read.
         let queues: QueueSnapshot?
     }
@@ -172,7 +172,6 @@ final class HomeViewModel {
         let resolvedShowGenres = await showGenreCatalog ?? []
         let resolvedMovieGenreCandidates = await movieGenreArtworkCandidates?.items ?? []
         let resolvedShowGenreCandidates = await showGenreArtworkCandidates?.items ?? []
-        let resolvedPluginRails = await loadPluginRails(client: client, preferences: preferences)
         return PrimaryContent(
             resume: resolvedResume,
             nextUp: resolvedNextUp,
@@ -182,7 +181,6 @@ final class HomeViewModel {
             movieGenreCandidates: resolvedMovieGenreCandidates,
             showGenreCandidates: resolvedShowGenreCandidates,
             latestRails: rails,
-            pluginRails: resolvedPluginRails,
             queues: await queueSnapshot
         )
     }
@@ -210,7 +208,6 @@ final class HomeViewModel {
         if let resolvedResume = content.resume {
             TopShelfStore.publish(resolvedResume, client: client, identity: identity)
         }
-        pluginRails = content.pluginRails
         heroItems = HeroSelection.select(tiers: heroTiers)
     }
 
@@ -267,6 +264,7 @@ final class HomeViewModel {
                 await self.loadPlaylists(client: client, generation: generation)
             },
         ]
+        startPluginLoad(client: client, preferences: preferences)
     }
 
     func retry(
@@ -332,10 +330,7 @@ final class HomeViewModel {
         async let latest: Void = refreshLatestRails(
             client: client, showsWatched: homeSectionPreferences.showsWatched
         )
-        async let plugin: Void = refreshPluginRails(
-            client: client,
-            preferences: homeSectionPreferences
-        )
+        startPluginLoad(client: client, preferences: homeSectionPreferences)
         async let curated: Void = loadCuratedRails(
             client: client,
             generation: generation,
@@ -353,18 +348,45 @@ final class HomeViewModel {
             client: client,
             generation: generation
         )
-        _ = await (progress, latest, plugin, curated, topTen, refreshedCollections, refreshedPlaylists)
+        _ = await (progress, latest, curated, topTen, refreshedCollections, refreshedPlaylists)
+    }
+
+    private func startPluginLoad(client: JellyfinClient, preferences: HomeSectionPreferenceValues) {
+        let generation = loadGeneration
+        let identity = client.sessionIdentity
+        let request = pluginGeneration
+        discoveryTasks.append(Task { [weak self] in
+            guard let self, self.pluginGeneration == request,
+                  self.isCurrent(generation, identity: identity, client: client) else { return }
+            await self.refreshPluginRails(client: client, preferences: preferences)
+        })
     }
 
     func refreshPluginRails(
         client: JellyfinClient,
-        preferences: HomeSectionPreferenceValues
+        preferences: HomeSectionPreferenceValues,
+        timeout: Duration = .seconds(10)
     ) async {
-        guard hasLoaded, !isLoading else { return }
+        guard hasLoaded, !isLoading, !Task.isCancelled else { return }
         let generation = loadGeneration
         let identity = client.sessionIdentity
-        let rails = await loadPluginRails(client: client, preferences: preferences)
-        guard isCurrent(generation, identity: identity, client: client) else { return }
+        // Returning from Settings can change the arrangement within the same load.
+        pluginGeneration &+= 1
+        let request = pluginGeneration
+        // One deadline for the catalogue and all its sections. A timeout keeps the last good rows.
+        let rails = await withTaskGroup(of: [LibraryRail]?.self) { group in
+            group.addTask {
+                await self.loadPluginRails(client: client, preferences: preferences, identity: identity)
+            }
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+                return nil
+            }
+            defer { group.cancelAll() }
+            return await group.next() ?? nil
+        }
+        guard let rails, request == pluginGeneration,
+              isCurrent(generation, identity: identity, client: client) else { return }
         pluginRails = rails
         if heroItems.isEmpty {
             heroItems = HeroSelection.select(tiers: heroTiers)
@@ -889,14 +911,16 @@ final class HomeViewModel {
 
     private func loadPluginRails(
         client: JellyfinClient,
-        preferences: HomeSectionPreferenceValues
+        preferences: HomeSectionPreferenceValues,
+        identity: JellyfinClient.SessionIdentity?
     ) async -> [LibraryRail] {
+        guard !Task.isCancelled, identity == client.sessionIdentity else { return [] }
         let sections = HomeSectionPreferenceResolver.sections(
             from: await client.homeSections(),
             preferences: preferences,
             nativelyCovered: Self.nativelyCoveredSections
         )
-        guard !sections.isEmpty else { return [] }
+        guard !Task.isCancelled, identity == client.sessionIdentity, !sections.isEmpty else { return [] }
 
         return await withTaskGroup(of: (index: Int, rail: LibraryRail)?.self) { group in
             for (index, section) in sections.enumerated() {

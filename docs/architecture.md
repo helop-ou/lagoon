@@ -44,8 +44,11 @@ Home's row order is data. `HomeSectionPreferenceResolver` owns the default
 order, the viewer's arrangement and which rows are hidden. `HomeView` draws
 one row per resolved identifier. A new row needs both an entry in the
 resolver's list and a branch to draw it, and the unit suite fails if either is
-missing. Server plugin rows join the same arrangement: see [Home Screen
-Sections](jellyfin-api.md#home-screen-sections-plugin).
+missing. [Home Screen Sections](jellyfin-api.md#home-screen-sections-plugin)
+rows join that arrangement as discovery content. First load and refresh
+publish the native rows independently. The plugin catalogue and its sections
+share a ten-second deadline. A timeout preserves existing rows, and only the
+latest request for the current sign-in and arrangement can change them.
 
 ## State and ownership
 
