@@ -129,16 +129,14 @@ extension DownloadStore {
     /// Oldest first. Stops at the first failure. Rechecks the account after
     /// every await so a sign-out mid-flush never touches another manifest.
     func flushPendingReports(client: JellyfinClient) async {
-        let account = accountKey
-        let generation = accountGeneration
-        let client = client.sessionSnapshot()
+        guard let identity = client.sessionIdentity, let generation = playbackGeneration(for: identity) else { return }
         for report in manifest.pendingReports {
             do {
                 try await client.reportPlaybackStopped(.init(
                     itemId: report.itemID, mediaSourceId: report.mediaSourceID,
                     playSessionId: nil, positionTicks: report.positionTicks
                 ))
-                guard accountGeneration == generation, accountKey == account else { return }
+                guard accountGeneration == generation, client.sessionIdentity == identity else { return }
                 manifest.removePendingReport(report)
                 save()
             } catch {

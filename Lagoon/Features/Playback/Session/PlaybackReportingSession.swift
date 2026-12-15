@@ -17,6 +17,11 @@ final class PlaybackReportingSession {
     static let progressInterval: Duration = .seconds(10)
 
     private let client: JellyfinClient
+    private let identity: JellyfinClient.SessionIdentity?
+    #if os(iOS)
+    private let downloads: DownloadStore
+    private let downloadGeneration: Int?
+    #endif
     private let itemID: String
     private let mediaSourceID: String
     private let playSessionID: String?
@@ -28,6 +33,10 @@ final class PlaybackReportingSession {
     private var progressTask: Task<Void, Never>?
     private(set) var isActive = true
 
+    private var canReport: Bool {
+        isActive && identity != nil && client.sessionIdentity == identity
+    }
+
     init(
         client: JellyfinClient,
         itemID: String,
@@ -36,9 +45,15 @@ final class PlaybackReportingSession {
         method: PlayMethod,
         signpostID: OSSignpostID,
         runtimeTicks: Int64? = nil,
+        stores: AccountScopedStores,
         progressSleep: @escaping ProgressSleep = { try await Task.sleep(for: $0) }
     ) {
         self.client = client
+        identity = client.sessionIdentity
+        #if os(iOS)
+        downloads = stores.downloads
+        downloadGeneration = stores.downloads.playbackGeneration(for: identity)
+        #endif
         self.itemID = itemID
         self.mediaSourceID = mediaSourceID
         self.playSessionID = playSessionID
@@ -55,7 +70,7 @@ final class PlaybackReportingSession {
 
     func reportStart(at seconds: Double) async throws {
         try Task.checkCancellation()
-        guard isActive else { throw CancellationError() }
+        guard canReport else { throw CancellationError() }
         try await client.reportPlaybackStart(.init(
             itemId: itemID,
             mediaSourceId: mediaSourceID,
@@ -64,6 +79,7 @@ final class PlaybackReportingSession {
             playMethod: method.rawValue,
             canSeek: true
         ))
+        guard canReport else { throw CancellationError() }
     }
 
     /// Reads a value snapshot before each report, so nothing retains an engine.
@@ -72,7 +88,7 @@ final class PlaybackReportingSession {
         didReport: @escaping @MainActor () -> Void
     ) {
         cancelProgress()
-        guard isActive else { return }
+        guard canReport else { return }
         let sleep = progressSleep
         progressTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -81,7 +97,7 @@ final class PlaybackReportingSession {
                 } catch {
                     return
                 }
-                guard let self, self.isActive, let progress = snapshot() else { return }
+                guard let self, self.canReport, let progress = snapshot() else { return }
                 let memory = MemorySnapshot.current()
                 os_signpost(
                     .event,
@@ -101,7 +117,7 @@ final class PlaybackReportingSession {
                     isPaused: progress.isPaused,
                     playMethod: self.method.rawValue
                 ))
-                guard !Task.isCancelled, self.isActive else { return }
+                guard !Task.isCancelled, self.canReport else { return }
                 didReport()
             }
         }
@@ -124,6 +140,11 @@ final class PlaybackReportingSession {
         guard isActive else { return nil }
         isActive = false
         let client = client
+        let identity = identity
+        #if os(iOS)
+        let downloads = downloads
+        let downloadGeneration = downloadGeneration
+        #endif
         let itemID = itemID
         let mediaSourceID = mediaSourceID
         let playSessionID = playSessionID
@@ -132,18 +153,26 @@ final class PlaybackReportingSession {
         let runtimeTicks = runtimeTicks
         let positionTicks = Ticks.ticks(seconds)
         return Task {
+            defer { client.playbackReports.close(ledgerSession) }
+            guard let identity, client.sessionIdentity == identity else { return }
             os_signpost(
                 .begin, log: PlaybackPerformance.log,
                 name: "Playback Stopped Report", signpostID: signpostID
             )
+            defer {
+                os_signpost(
+                    .end, log: PlaybackPerformance.log,
+                    name: "Playback Stopped Report", signpostID: signpostID
+                )
+            }
             #if os(iOS)
             // The local resume point is kept whether or not the report below lands, and
             // cleared once the title played through.
-            if DownloadStore.shared.entry(for: itemID) != nil {
+            if let downloadGeneration {
                 let recorded = Self.isPlayedThrough(positionTicks: positionTicks, runtimeTicks: runtimeTicks)
                     ? nil
                     : positionTicks
-                DownloadStore.shared.recordPosition(itemID: itemID, ticks: recorded)
+                downloads.recordPosition(itemID: itemID, ticks: recorded, generation: downloadGeneration)
             }
             #endif
             do {
@@ -155,21 +184,18 @@ final class PlaybackReportingSession {
                 ))
                 reportLog.notice("stopped at \(seconds, format: .fixed(precision: 1)) s reported")
             } catch {
+                guard client.sessionIdentity == identity else { return }
                 reportLog.error("stopped report failed: \(error.localizedDescription, privacy: .public)")
                 #if os(iOS)
-                DownloadStore.shared.enqueuePendingReport(PendingPlaybackReport(
+                guard let downloadGeneration else { return }
+                downloads.enqueuePendingReport(PendingPlaybackReport(
                     itemID: itemID,
                     mediaSourceID: mediaSourceID,
                     positionTicks: positionTicks,
                     createdAt: Date()
-                ))
+                ), generation: downloadGeneration)
                 #endif
             }
-            os_signpost(
-                .end, log: PlaybackPerformance.log,
-                name: "Playback Stopped Report", signpostID: signpostID
-            )
-            client.playbackReports.close(ledgerSession)
         }
     }
 }

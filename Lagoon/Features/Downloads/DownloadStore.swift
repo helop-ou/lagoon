@@ -337,14 +337,23 @@ final class DownloadStore {
 
     // MARK: - Playback
 
+    /// A stop can arrive after this store has switched profiles, even away
+    /// and back to the same one.
+    func playbackGeneration(for identity: JellyfinClient.SessionIdentity?) -> Int? {
+        guard let identity, accountID == "\(identity.serverURL.absoluteString)|\(identity.userId)" else { return nil }
+        return accountGeneration
+    }
+
     /// The resume point of local playback, nil once played through.
-    func recordPosition(itemID: String, ticks: Int64?) {
+    func recordPosition(itemID: String, ticks: Int64?, generation: Int) {
+        guard generation == accountGeneration, entry(for: itemID) != nil else { return }
         manifest.recordPosition(itemID, ticks: ticks)
         save()
     }
 
     /// A stop report the server could not be given now. Flushed later.
-    func enqueuePendingReport(_ report: PendingPlaybackReport) {
+    func enqueuePendingReport(_ report: PendingPlaybackReport, generation: Int) {
+        guard generation == accountGeneration else { return }
         manifest.enqueue(report)
         save()
     }

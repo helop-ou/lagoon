@@ -267,6 +267,7 @@ final class PlaybackController {
         startPaused: Bool = false
     ) async {
         guard !isClosed else { return }
+        let identity = client.sessionIdentity
         beginStartSignpost(itemID: media.id)
         defer { endStartSignpost() }
         beginStart(media: media, client: client, startPosition: startPosition, startPaused: startPaused)
@@ -313,6 +314,7 @@ final class PlaybackController {
             configureSystemMediaCallbacks()
             startStage = .start
             try await waitForPreviousEngineToRetire()
+            guard identity == client.sessionIdentity else { throw CancellationError() }
             try audioSession.activate { [weak self] in
                 guard let engine = self?.engine else { return false }
                 return !engine.isPaused
@@ -338,6 +340,7 @@ final class PlaybackController {
             try await startHooks.delayStartup()
             try await reportStart(reporting, at: startSeconds)
             try Task.checkCancellation()
+            guard identity == client.sessionIdentity else { throw CancellationError() }
             guard self.engine === engine, self.reporting === reporting, reporting.isActive else {
                 return
             }
@@ -807,7 +810,8 @@ final class PlaybackController {
             playSessionID: resolved.info?.playSessionId,
             method: resolved.method,
             signpostID: performanceSignpostID,
-            runtimeTicks: resolved.source.runTimeTicks ?? media.runTimeTicks
+            runtimeTicks: resolved.source.runTimeTicks ?? media.runTimeTicks,
+            stores: .shared
         )
         self.reporting = reporting
         return reporting

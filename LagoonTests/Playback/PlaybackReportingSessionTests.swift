@@ -7,6 +7,154 @@ import Testing
 @Suite("Playback reporting session", .serialized)
 @MainActor
 struct PlaybackReportingSessionTests {
+    private let stores = AccountScopedStores.isolated(
+        defaults: UserDefaults(suiteName: "PlaybackReportingSessionTests.\(UUID().uuidString)")!
+    )
+
+    @Test func aReplacedSignInCannotStartReportingOrPollForProgress() async throws {
+        let client = makeClient()
+        let reporter = makeReporter(client: client)
+        client.activateSession(token: "replacement", userId: "viewer")
+
+        await #expect(throws: CancellationError.self) { try await reporter.reportStart(at: 12) }
+        let lifetime = installProgress(on: reporter, calls: ProgressCalls())
+        #expect(lifetime.value == nil)
+        let stop = try #require(reporter.stop(at: 16))
+        await stop.value
+        #expect(ReportingURLProtocol.requests.isEmpty)
+        #expect(!client.playbackReports.hasOpenSessions)
+    }
+
+    @Test func switchingProfilesBeforeTheStopTaskRunsSkipsTheReportAndResumePoint() async throws {
+        let client = makeClient()
+        let reporter = makeReporter(client: client)
+        let stop = try #require(reporter.stop(at: 28))
+        client.activateSession(token: "second-token", userId: "second")
+        #if os(iOS)
+        activateDownloads(for: client)
+        #endif
+        await stop.value
+
+        #expect(ReportingURLProtocol.requests.isEmpty)
+        #expect(!client.playbackReports.hasOpenSessions)
+        #if os(iOS)
+        let entry = try #require(stores.downloads.entry(for: "item"))
+        #expect(entry.localPositionTicks == nil)
+        #expect(stores.downloads.manifest.pendingReports.isEmpty)
+        #endif
+    }
+
+    @Test(arguments: [false, true])
+    func switchingProfilesEndsTheProgressLoop(duringRequest: Bool) async throws {
+        let path = "/Sessions/Playing/Progress"
+        let client = makeClient(holding: duringRequest ? [path] : [])
+        defer { ReportingURLProtocol.release(path) }
+        let clock = ProgressClock()
+        let reporter = makeReporter(client: client, clock: clock)
+        let calls = ProgressCalls()
+        let lifetime = installProgress(on: reporter, calls: calls)
+        try await waitUntil { clock.isSleeping }
+        if duringRequest {
+            clock.advance()
+            try await waitUntil { ReportingURLProtocol.isHolding(path) }
+        }
+        client.activateSession(token: "second-token", userId: "second")
+        if duringRequest {
+            ReportingURLProtocol.release(path)
+        } else {
+            clock.advance()
+        }
+        try await waitUntil { lifetime.value == nil || calls.reports > 0 }
+
+        #expect(calls.snapshots == (duringRequest ? 1 : 0))
+        #expect(calls.reports == 0)
+        #expect(ReportingURLProtocol.requests.count == (duringRequest ? 1 : 0))
+        let stop = try #require(reporter.stop(at: 18))
+        await stop.value
+    }
+
+    @Test func aRejectedStopExpiresOnlyTheCurrentSession() async throws {
+        let client = makeClient(stopStatus: 401)
+        let identity = try #require(client.sessionIdentity)
+        var expired: JellyfinClient.SessionIdentity?
+        client.onSessionExpired = { expired = $0 }
+        let reporter = makeReporter(client: client)
+        let stop = try #require(reporter.stop(at: 28))
+        await stop.value
+
+        #expect(expired == identity)
+        #expect(client.sessionIdentity == nil)
+        #expect(!client.playbackReports.hasOpenSessions)
+        #if os(iOS)
+        #expect(stores.downloads.manifest.pendingReports.isEmpty)
+        #endif
+    }
+
+    #if os(iOS)
+    private func activateDownloads(for client: JellyfinClient) {
+        let account = StoredAccount(
+            serverURL: client.serverURL!, serverName: nil, userId: client.userId!, userName: nil
+        )
+        let store = stores.downloads
+        store.activate(accountID: account.id, owner: nil)
+        store.manifest.insert(DownloadManifestTests.makeEntry(id: "item"))
+        store.manifest.markComplete("item", bytes: 1_000, at: Date())
+    }
+
+    @Test func switchingProfilesDuringAStopCannotQueueThePositionForTheNextProfile() async throws {
+        let path = "/Sessions/Playing/Stopped"
+        let client = makeClient(holding: [path])
+        defer { ReportingURLProtocol.release(path) }
+        let reporter = makeReporter(client: client)
+        let stop = try #require(reporter.stop(at: 42.75))
+        try await waitUntil { ReportingURLProtocol.isHolding(path) }
+        #expect(stores.downloads.entry(for: "item")?.localPositionTicks == Ticks.ticks(42.75))
+        client.activateSession(token: "second-token", userId: "second")
+        activateDownloads(for: client)
+        ReportingURLProtocol.release(path)
+        await stop.value
+
+        #expect(!client.playbackReports.hasOpenSessions)
+        #expect(stores.downloads.manifest.pendingReports.isEmpty)
+        await stores.downloads.flushPendingReports(client: client)
+        #expect(ReportingURLProtocol.requests.map(\.path) == [path])
+    }
+
+    @Test func reactivatingTheSameDownloadsCannotReviveAnOldStop() async throws {
+        let client = makeClient(stopStatus: 503)
+        let reporter = makeReporter(client: client)
+        let store = stores.downloads
+        store.activate(accountID: nil, owner: nil)
+        activateDownloads(for: client)
+        let stop = try #require(reporter.stop(at: 42.75))
+        await stop.value
+        #expect(store.entry(for: "item")?.localPositionTicks == nil)
+        #expect(store.manifest.pendingReports.isEmpty)
+    }
+
+    @Test func aFailedStopRetriesOnlyForItsOwnAccount() async throws {
+        let client = makeClient(stopStatus: 503)
+        let reporter = makeReporter(client: client)
+        let stop = try #require(reporter.stop(at: 42.75))
+        await stop.value
+        let store = stores.downloads
+        let pending = try #require(store.manifest.pendingReports.first)
+        #expect(pending.positionTicks == Ticks.ticks(42.75))
+        #expect(store.entry(for: "item")?.localPositionTicks == pending.positionTicks)
+
+        ReportingURLProtocol.reset(holding: [], stopStatus: 204)
+        client.activateSession(token: "second-token", userId: "second")
+        await store.flushPendingReports(client: client)
+        #expect(ReportingURLProtocol.requests.isEmpty)
+        #expect(store.manifest.pendingReports == [pending])
+
+        client.activateSession(token: "replacement", userId: "viewer")
+        await store.flushPendingReports(client: client)
+        #expect(ReportingURLProtocol.requests.map(\.path) == ["/Sessions/Playing/Stopped"])
+        #expect(store.manifest.pendingReports.isEmpty)
+    }
+    #endif
+
     @Test func stopIsClaimedOnceAndCapturesTheFinalPosition() async throws {
         let client = makeClient(holding: ["/Sessions/Playing/Stopped"])
         defer { ReportingURLProtocol.release("/Sessions/Playing/Stopped") }
@@ -182,6 +330,9 @@ struct PlaybackReportingSessionTests {
         let client = JellyfinClient(deviceId: "reporting-tests", sessionConfiguration: configuration)
         client.configure(serverURL: URL(string: "https://playback-reporting.test")!)
         client.activateSession(token: "synthetic-token", userId: "viewer")
+        #if os(iOS)
+        activateDownloads(for: client)
+        #endif
         return client
     }
 
@@ -196,6 +347,7 @@ struct PlaybackReportingSessionTests {
             playSessionID: "session",
             method: .directPlay,
             signpostID: .exclusive,
+            stores: stores,
             progressSleep: { try await clock.sleep(for: $0) }
         )
     }
