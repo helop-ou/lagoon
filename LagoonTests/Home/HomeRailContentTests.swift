@@ -131,6 +131,7 @@ struct HomeRailContentTests {
 
         HomeRailURLProtocol.set(parents: #"{"Items":[]}"#, parentStatus: 200)
         await model.refreshServerContent(client: client, homeSectionPreferences: HomeSectionPreferenceValues())
+        for task in model.discoveryTasks { await task.value }
         #expect(model.latestRails.first?.items.isEmpty == true)
     }
 
@@ -155,8 +156,7 @@ struct HomeRailContentTests {
         #expect(model.resume.map(\.id) == ["second"])
         #expect(!model.isLoading)
         #expect(model.errorMessage == nil)
-        // Refresh joins its discovery tasks, so none leak into another fixture.
-        await model.refreshServerContent(client: client, homeSectionPreferences: .init())
+        for task in model.discoveryTasks { await task.value }
     }
 
     @Test(arguments: ["latest", "parents"])
@@ -228,8 +228,8 @@ struct HomeRailContentTests {
         #expect(model.curatedRails[HomeCuratedRows.ID.topMovies] == nil)
 
         HomeRailURLProtocol.release()
-        // Refresh joins its discovery tasks, so none leak into another fixture.
         await model.refreshServerContent(client: client, homeSectionPreferences: .init(), seerr: seerr)
+        for task in model.discoveryTasks { await task.value }
         #expect(model.curatedRails[HomeCuratedRows.ID.topMovies]?.items.map(\.id) == ["d", "c", "b", "a"])
         #expect(model.curatedRails[HomeCuratedRows.ID.topShows] == nil)
     }
@@ -280,24 +280,56 @@ struct HomeRailContentTests {
         #expect(model.heroItems.isEmpty)
     }
 
-    @Test func collectionsStillLoadingForTheLastAccountNeverReachTheNextOne() async throws {
+    @Test(arguments: ["collections", "section"])
+    func discoveryStillLoadingForTheLastAccountNeverReachesTheNextOne(heldStage: String) async throws {
         let client = makeClient()
         let model = HomeViewModel()
         HomeRailURLProtocol.set(
-            collections: #"[{"Id":"box","Type":"BoxSet","Name":"Box","ChildCount":2,"BackdropImageTags":["b"]}]"#
+            collections: #"[{"Id":"box","Type":"BoxSet","Name":"Box","ChildCount":2,"BackdropImageTags":["b"]}]"#,
+            homeSections: #"[{"Section":"MyList"}]"#,
+            homeSectionItems: #"[{"Id":"listed","Type":"Movie"}]"#
         )
-        HomeRailURLProtocol.hold("collections")
+        HomeRailURLProtocol.hold(heldStage)
         defer { HomeRailURLProtocol.release() }
 
         await model.load(client: client, accountID: "first")
         let stale = model.discoveryTasks
-        while !HomeRailURLProtocol.hasPending { await Task.yield() }
+        try await Polling.untilMainActor(timeout: .seconds(5)) { HomeRailURLProtocol.hasPending }
+        try #require(HomeRailURLProtocol.hasPending)
         HomeRailURLProtocol.set(viewsStatus: 500)
         await model.load(client: client, accountID: "second")
         HomeRailURLProtocol.release()
         for task in stale { await task.value }
 
         #expect(model.collections.isEmpty)
+        #expect(model.pluginRails.isEmpty)
+    }
+
+    @Test(arguments: ["catalogue", "section"])
+    func aSlowPluginDoesNotHoldUpHome(heldStage: String) async throws {
+        let client = makeClient()
+        let model = HomeViewModel()
+        HomeRailURLProtocol.set(
+            resume: #"{"Items":[{"Id":"ready","Type":"Movie","Overview":"A","BackdropImageTags":["a"]}]}"#,
+            homeSections: #"[{"Section":"MyList"}]"#,
+            homeSectionItems: #"[{"Id":"listed","Type":"Movie","Overview":"B","BackdropImageTags":["b"]}]"#
+        )
+        HomeRailURLProtocol.hold(heldStage)
+        defer { HomeRailURLProtocol.release() }
+
+        let load = Task { await model.load(client: client, accountID: "account") }
+        try await Polling.untilMainActor(timeout: .seconds(5)) { HomeRailURLProtocol.hasPending }
+        try #require(HomeRailURLProtocol.hasPending)
+        #expect(!model.isLoading)
+        #expect(model.resume.map(\.id) == ["ready"])
+        #expect(model.heroItems.map(\.id) == ["ready"])
+        #expect(model.pluginRails.isEmpty)
+
+        HomeRailURLProtocol.release()
+        await load.value
+        for task in model.discoveryTasks { await task.value }
+        #expect(model.pluginRails.first?.items.map(\.id) == ["listed"])
+        #expect(model.heroItems.map(\.id) == ["ready"])
     }
 
     @Test func pluginRailsAreFiledUnderTheSectionHomeDrawsThemFor() async throws {
@@ -309,9 +341,54 @@ struct HomeRailContentTests {
         )
 
         await model.load(client: client, accountID: "account")
+        for task in model.discoveryTasks { await task.value }
 
         #expect(model.pluginRails.map(\.title) == ["My List"])
         #expect(model.pluginRails.map(\.pluginSection) == ["MyList"])
+    }
+
+    @Test func aPluginRefreshCannotOverwriteANewerArrangement() async throws {
+        let client = makeClient()
+        let model = HomeViewModel()
+        HomeRailURLProtocol.set(
+            homeSections: #"[{"Section":"MyList"}]"#,
+            homeSectionItems: #"[{"Id":"listed","Type":"Movie"}]"#
+        )
+        await model.load(client: client, accountID: "account")
+        for task in model.discoveryTasks { await task.value }
+        try #require(model.pluginRails.count == 1)
+
+        HomeRailURLProtocol.hold("section")
+        defer { HomeRailURLProtocol.release() }
+        HomeRailURLProtocol.set(resume: #"{"Items":[{"Id":"fresh","Type":"Movie"}]}"#)
+        await model.refreshServerContent(client: client, homeSectionPreferences: .init())
+        try await Polling.untilMainActor(timeout: .seconds(5)) { HomeRailURLProtocol.hasPending }
+        try #require(HomeRailURLProtocol.hasPending)
+        #expect(model.resume.first?.id == "fresh")
+        #expect(model.pluginRails.count == 1)
+
+        let hidden = HomeSectionPreferenceValues(layout: [.init(id: "MyList", isEnabled: false)])
+        await model.refreshPluginRails(client: client, preferences: hidden)
+        HomeRailURLProtocol.release()
+        for task in model.discoveryTasks { await task.value }
+        #expect(model.pluginRails.isEmpty)
+    }
+
+    @Test func aPluginDeadlineKeepsTheLastGoodRows() async throws {
+        let client = makeClient()
+        let model = HomeViewModel()
+        HomeRailURLProtocol.set(
+            homeSections: #"[{"Section":"MyList"}]"#,
+            homeSectionItems: #"[{"Id":"listed","Type":"Movie"}]"#
+        )
+        await model.load(client: client, accountID: "account")
+        for task in model.discoveryTasks { await task.value }
+        try #require(model.pluginRails.count == 1)
+
+        HomeRailURLProtocol.hold("section")
+        defer { HomeRailURLProtocol.release() }
+        await model.refreshPluginRails(client: client, preferences: .init(), timeout: .milliseconds(100))
+        #expect(model.pluginRails.first?.items.map(\.id) == ["listed"])
     }
 
     @Test func pluginTitlesAreFoundInSeerrOnceForTheirPageAndBackdrop() async throws {
@@ -335,6 +412,7 @@ struct HomeRailContentTests {
         ])
         let seerr = try makeSeerr()
         await model.load(client: client, accountID: "account", seerr: seerr)
+        for task in model.discoveryTasks { await task.value }
 
         await model.matchExternalTitles(seerr: seerr)
 
@@ -371,6 +449,7 @@ struct HomeRailContentTests {
         )
 
         await model.load(client: client, accountID: "account")
+        for task in model.discoveryTasks { await task.value }
 
         #expect(model.pluginRails.map(\.title) == [
             "Starring Mark Hamill", "Starring Marlene Forte", "Drama Movies",
@@ -402,6 +481,7 @@ struct HomeRailContentTests {
         )
 
         await model.load(client: client, accountID: "account")
+        for task in model.discoveryTasks { await task.value }
 
         let rail = try #require(model.pluginRails.first)
         #expect(rail.items.isEmpty)
@@ -871,6 +951,8 @@ private nonisolated final class HomeRailURLProtocol: URLProtocol, @unchecked Sen
     }
 
     private static func stage(of url: URL) -> String {
+        if url.path == "/HomeScreen/Sections" { return "catalogue" }
+        if url.path.hasPrefix("/HomeScreen/Section/") { return "section" }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if query.contains(where: { $0.name == "Fields" && $0.value?.hasPrefix("ProviderIds,") == true }) {
             return "topTen"
@@ -958,5 +1040,7 @@ private nonisolated final class HomeRailURLProtocol: URLProtocol, @unchecked Sen
         client?.urlProtocolDidFinishLoading(self)
     }
 
-    override func stopLoading() {}
+    override func stopLoading() {
+        Self.lock.withLock { Self.state.pending.removeAll { $0 === self } }
+    }
 }
