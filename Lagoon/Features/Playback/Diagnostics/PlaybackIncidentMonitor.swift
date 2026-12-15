@@ -393,17 +393,7 @@ final class PlaybackIncidentMonitor {
         fields["cause"] = .string(failure.cause == .undecodable ? "undecodable" : "delivery")
         fields["delivery"] = .string(delivery.rawValue)
         fields["from"] = .string(delivery.rawValue)
-        // A failed read is libavformat's EIO, which says nothing of the
-        // network. An underlying error the engine named itself stays.
-        switch failure.transport {
-        case .httpStatus(let status)?:
-            fields["httpStatus"] = .int(status)
-        case .urlError(let code)? where fields["underlyingCode"] == nil:
-            fields["underlyingDomain"] = .string(NSURLErrorDomain)
-            fields["underlyingCode"] = .int(code)
-        default:
-            break
-        }
+        Self.addTransport(failure.transport, to: &fields)
         if let engine {
             fields.merge(Self.pipelineFields(engine)) { _, new in new }
         }
@@ -425,6 +415,19 @@ final class PlaybackIncidentMonitor {
         }
     }
 
+    /// Keep a more specific underlying error the engine named itself.
+    private static func addTransport(_ failure: PlaybackTransportFailure?, to fields: inout [String: DiagnosticValue]) {
+        switch failure {
+        case .httpStatus(let status)?:
+            fields["httpStatus"] = .int(status)
+        case .urlError(let code)? where fields["underlyingCode"] == nil:
+            fields["underlyingDomain"] = .string(NSURLErrorDomain)
+            fields["underlyingCode"] = .int(code)
+        default:
+            break
+        }
+    }
+
     /// The engine never presented a first frame and the start was abandoned.
     /// `startSeconds` is where it was asked to start: the engine's own
     /// position reads 0 until its first frame.
@@ -433,6 +436,7 @@ final class PlaybackIncidentMonitor {
         waitedSeconds: Double,
         startSeconds: Double,
         bytesRead: Int64,
+        retrying: PlaybackTransportFailure? = nil,
         delivery: PlaybackDelivery,
         engine: DiagnosableEngine?
     ) {
@@ -442,6 +446,7 @@ final class PlaybackIncidentMonitor {
         fields["position"] = .double(startSeconds.rounded(toPlaces: 1))
         fields["elapsedMs"] = .double((waitedSeconds * 1_000).rounded())
         fields["bytesRead"] = .int(Int(bytesRead))
+        Self.addTransport(retrying, to: &fields)
         fields["outcome"] = .string("failed")
         hub.record(.playbackFailure, fields)
         // A stalled fallback rung is that fallback's verdict.

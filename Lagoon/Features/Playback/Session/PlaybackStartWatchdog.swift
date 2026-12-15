@@ -2,10 +2,19 @@ import Foundation
 import LagoonEngine
 import UIKit
 
+// The 2.4.0 pin predates the protocol requirement. Once the package declares
+// it, the requirement takes precedence over this extension on the existential.
+private extension PlayerEngine {
+    var retryingTransportFailure: PlaybackTransportFailure? { nil }
+}
+
 /// Until the first frame the engine has no stall detection, so a stream that
 /// stops sending keeps the spinner up for as long as the viewer waits.
 nonisolated struct PlaybackStartWatchdog: Equatable, Sendable {
     struct Progress: Equatable, Sendable {
+        var phase: PlaybackStartupPhase = .idle
+        /// A cached open can hand off to a fresh, uncached open before any bytes arrive.
+        var hasCache = false
         /// Bytes the cache has served. Zero without one, as for HLS.
         var bytes: Int64 = 0
         var videoIntake = 0
@@ -28,14 +37,23 @@ nonisolated struct PlaybackStartWatchdog: Equatable, Sendable {
     static let idleLimit: Double = 30
     static let overallLimit: Double = 120
 
+    /// Before live retry reporting, allow the first request, the retry budget
+    /// from its failure, and the final request (15 + 30 + 15 seconds).
+    var allowNetworkOpen = false
+
     private(set) var startedAt: TimeInterval?
     private(set) var lastProgress: Progress?
     private(set) var lastProgressAt: TimeInterval?
 
     /// Time away from the app does not count: both clocks restart on return.
-    mutating func observe(_ progress: Progress, isAppActive: Bool, at now: TimeInterval) -> Verdict {
+    mutating func observe(
+        _ progress: Progress,
+        retrying: PlaybackTransportFailure? = nil,
+        isAppActive: Bool,
+        at now: TimeInterval
+    ) -> Verdict {
         guard isAppActive else {
-            self = PlaybackStartWatchdog()
+            self = PlaybackStartWatchdog(allowNetworkOpen: allowNetworkOpen)
             return .waiting
         }
         guard let startedAt, let lastProgressAt else {
@@ -45,17 +63,19 @@ nonisolated struct PlaybackStartWatchdog: Equatable, Sendable {
             return .waiting
         }
         var idleSince = lastProgressAt
-        if progress != lastProgress {
+        if progress != lastProgress || retrying != nil {
             lastProgress = progress
             self.lastProgressAt = now
             idleSince = now
         }
         let waited = now - startedAt
-        if now - idleSince >= Self.idleLimit {
-            return .stalled(.noProgress, seconds: waited)
-        }
         if waited >= Self.overallLimit {
             return .stalled(.tooSlow, seconds: waited)
+        }
+        let opening = progress.phase == .connecting || progress.phase == .openingContainer || progress.phase == .probingStreams
+        let limit = allowNetworkOpen && opening ? 60 : Self.idleLimit
+        if now - idleSince >= limit {
+            return .stalled(.noProgress, seconds: waited)
         }
         return .waiting
     }
@@ -69,6 +89,7 @@ final class PlaybackStartWatch {
         let reason: PlaybackStartWatchdog.Reason
         let seconds: Double
         let progress: PlaybackStartWatchdog.Progress
+        var retrying: PlaybackTransportFailure?
     }
 
     private enum Check {
@@ -99,11 +120,11 @@ final class PlaybackStartWatch {
 
     /// Replaces any earlier watch. Neither the engine nor this watch is held
     /// between samples, and a gone engine ends the watch.
-    func begin(_ engine: DiagnosableEngine, onStall: @escaping @MainActor (Stall) -> Void) {
+    func begin(_ engine: DiagnosableEngine, isNetwork: Bool = false, onStall: @escaping @MainActor (Stall) -> Void) {
         end()
         let sleep = self.sleep
         task = Task { [weak self, weak engine] in
-            var watchdog = PlaybackStartWatchdog()
+            var watchdog = PlaybackStartWatchdog(allowNetworkOpen: isNetwork && EngineVersion.current == "2.4.0")
             while !Task.isCancelled {
                 switch self?.check(engine, with: &watchdog) {
                 case .waiting?:
@@ -126,6 +147,8 @@ final class PlaybackStartWatch {
     static func progress(of engine: DiagnosableEngine) -> PlaybackStartWatchdog.Progress {
         let cache = engine.playbackCacheMetrics
         return PlaybackStartWatchdog.Progress(
+            phase: engine.startupPhase,
+            hasCache: cache != nil,
             bytes: (cache?.networkBytes ?? 0) + (cache?.cacheHitBytes ?? 0),
             videoIntake: engine.videoIntakeCountDiagnostic,
             videoQueued: engine.videoQueueCountDiagnostic,
@@ -136,11 +159,12 @@ final class PlaybackStartWatch {
     private func check(_ engine: DiagnosableEngine?, with watchdog: inout PlaybackStartWatchdog) -> Check? {
         guard let engine else { return nil }
         let progress = Self.progress(of: engine)
-        switch watchdog.observe(progress, isAppActive: isAppActive(), at: uptime()) {
+        let retrying = engine.retryingTransportFailure
+        switch watchdog.observe(progress, retrying: retrying, isAppActive: isAppActive(), at: uptime()) {
         case .waiting:
             return .waiting
         case .stalled(let reason, let seconds):
-            return .stalled(Stall(reason: reason, seconds: seconds, progress: progress))
+            return .stalled(Stall(reason: reason, seconds: seconds, progress: progress, retrying: retrying))
         }
     }
 }
