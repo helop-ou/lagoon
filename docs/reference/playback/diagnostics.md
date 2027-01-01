@@ -194,7 +194,8 @@ own in `PlaybackFailureDetail+AppStages.swift`: `negotiate`, `start` and
   the last 3 s, and more than 2 s remaining. Under those conditions:
   - position moves ≤ 0.05 s for 8 s → one `playback.frozen` (`playhead`)
   - position advances but the renderer's frame count does not for 8 s → one
-    `playback.frozen` (`picture`)
+    `playback.frozen` (`picture`). A lower count is the renderer starting
+    over, and becomes the new baseline
   Matching progress resets it.
   A third case needs no progress to be expected. An audio interruption
   pauses the title until the system says to resume, and the system may never

@@ -97,7 +97,9 @@ nonisolated struct PlaybackFreezeDetector: Equatable, Sendable {
         stalledSince = now
         reported = false
         guard let frames = sample.framesPresented else { return .idle }
-        if let lastFrames, frames <= lastFrames {
+        // The renderer's count starts over when video restarts, so a lower one
+        // is a new baseline, not a stuck picture.
+        if let lastFrames, frames == lastFrames {
             let since = pictureStalledSince ?? now
             pictureStalledSince = since
             let elapsed = now - since
