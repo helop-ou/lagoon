@@ -53,6 +53,21 @@ struct PlaybackFreezeDetectorTests {
         #expect(blind.observe(noMetric, at: 29) == .idle)
     }
 
+    @Test func aFrameCountThatStartsOverIsNotAFreezeUntilItSticks() {
+        var detector = PlaybackFreezeDetector()
+        var sample = Self.playing(position: 10)
+        sample.framesPresented = 70_093
+        _ = detector.observe(sample, at: 0)
+        // Back from the background: the count restarts far below the old one.
+        for second in stride(from: 2, through: 12, by: 2) {
+            sample.position = 10 + Double(second)
+            sample.framesPresented = second * 24
+            #expect(detector.observe(sample, at: Double(second)) == .idle)
+        }
+        sample.position = 30
+        #expect(detector.observe(sample, at: 20) == .frozen(seconds: 8, kind: .picture))
+    }
+
     @Test func normalReasonsForNoProgressAreNotFreezes() {
         var detector = PlaybackFreezeDetector()
         var sample = Self.playing(position: 12)
